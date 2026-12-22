@@ -10,8 +10,8 @@ const Block = styled.section`
   padding-top: 76px;
 
   p {
-    max-width: 640px;
     margin-top: 12px;
+    text-wrap: pretty;
   }
 
   ${media.narrow} {

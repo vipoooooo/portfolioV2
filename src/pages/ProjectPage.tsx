@@ -12,6 +12,7 @@ import NotFoundPage from "./NotFoundPage";
 
 const Article = styled.article`
   max-width: 820px;
+  margin: 0 auto;
 `;
 
 const Title = styled(PageTitle)`
@@ -20,7 +21,7 @@ const Title = styled(PageTitle)`
 `;
 
 const Lead = styled.p`
-  max-width: 600px;
+  text-wrap: pretty;
 `;
 
 const Facts = styled.dl`
