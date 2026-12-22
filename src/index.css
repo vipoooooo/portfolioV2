@@ -32,13 +32,17 @@
 }
 
 :root {
-  font-family: "Open Runde", "Inter", "Helvetica", sans-serif;
+  font-family: "Inter", "Helvetica", sans-serif;
   line-height: 1.5;
   font-weight: 400;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+html[data-site="legacy"] {
+  font-family: "Open Runde", "Inter", "Helvetica", sans-serif;
 }
 
 * {
@@ -48,6 +52,86 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: #0a0a0a;
+  background-color: #ffffff;
+  color: #474645;
+}
+
+html[data-site="legacy"] body {
+  background-color: #0b0c0d;
   color: #ffffff;
+}
+
+/* New site. :where() keeps these weaker than any styled component. */
+:where(html[data-site="new"]) {
+  overflow-x: clip;
+  color-scheme: light;
+
+  :where(body) {
+    font: 400 17px/26px Inter, system-ui, sans-serif;
+    letter-spacing: -0.22px;
+    overflow-x: clip;
+  }
+
+  :where(body[data-moving] main) {
+    pointer-events: none;
+  }
+
+  /* The Ask panel is a sheet here, so the page behind it stays put. The lock
+     is on the root: on the body it would undo the sticky top bar. */
+  @media (max-width: 860px) {
+    &:has(body[data-asking]) {
+      overflow: hidden;
+    }
+  }
+
+  :where(*) {
+    min-width: 0;
+  }
+
+  :where(h1, h2, h3, p, ul, figure, dl, dd) {
+    margin: 0;
+    padding: 0;
+  }
+
+  :where(ul) {
+    list-style: none;
+  }
+
+  :where(a) {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  :where(button, input) {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+
+  :where(button) {
+    cursor: pointer;
+  }
+
+  :where(img, video) {
+    display: block;
+  }
+
+  :where(:focus-visible) {
+    outline: 2px solid #0a6cd6;
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
 }

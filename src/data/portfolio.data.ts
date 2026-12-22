@@ -1,0 +1,297 @@
+/**
+ * Everything the site says about the work. The AI answers from the same text,
+ * so /api/ask loads this file too: keep it free of other imports.
+ */
+export type ProjectId = "smartnas" | "eccc-website" | "filelog";
+
+export type SectionExtra =
+  | { kind: "image"; src: string; alt: string; ratio: string }
+  | { kind: "video"; src: string; poster: string; caption: string }
+  | {
+      kind: "videos";
+      items: { src: string; poster: string; caption: string }[];
+    }
+  | { kind: "quotes"; items: { title: string; text: string }[] }
+  | { kind: "screens"; items: { src: string; label: string }[] }
+  | { kind: "link"; href: string; label: string };
+
+export interface Section {
+  nav: string;
+  title: string;
+  text: string;
+  extra?: SectionExtra;
+}
+
+export interface Project {
+  id: ProjectId;
+  name: string;
+  meta: string;
+  thumb: string;
+  title: string;
+  lead: string;
+  facts: { label: string; value: string }[];
+  suggested: string[];
+  sections: Section[];
+}
+
+export const projects: Project[] = [
+  {
+    id: "smartnas",
+    name: "SmartNas 4.0",
+    meta: "Shipped 2025",
+    thumb: "/work/s-thumb.jpg",
+    title: "A telecom app that starts\nwith what you need",
+    lead: "A ground-up redesign of Smart Axiata’s app, for users of all ages.",
+    facts: [
+      { label: "Role", value: "Product designer" },
+      {
+        label: "Team",
+        value: "Customer Experience and Digital Touchpoint",
+      },
+      { label: "Timeline", value: "Dec 2023 to Apr 2025" },
+    ],
+    suggested: ["What did Viphou change in SmartNas?", "What was hard about it?"],
+    sections: [
+      {
+        nav: "Overview",
+        title: "Why we rebuilt it",
+        text:
+          "SmartNas 3.0 started as a modular, flexible app. Years of added products, plans and features made it drift from that structure. Inconsistencies grew, navigation got harder, and without a modern design system the app felt outdated and confusing.",
+      },
+      {
+        nav: "Feedback",
+        title: "What people told us",
+        text: "The same frustrations kept coming back in reviews.",
+        extra: {
+          kind: "quotes",
+          items: [
+            {
+              title: "Buried",
+              text:
+                "SmartNas used to be simple, but now everything feels buried.",
+            },
+            {
+              title: "Too many steps",
+              text: "Just to top up or check data usage takes 3-4 screens.",
+            },
+            {
+              title: "Not for everyone",
+              text:
+                "My parents use Smart too, but they always ask me where to check their balance.",
+            },
+          ],
+        },
+      },
+      {
+        nav: "New home",
+        title: "A home screen built around what matters",
+        text:
+          "Balance, plans, benefits and shortcuts come first. They’re personalised, accessible and easy to understand at a glance.",
+        extra: {
+          kind: "video",
+          src: "/projects/smartnas/screenRecord.mp4",
+          poster: "/work/smart.jpg",
+          caption: "A walk through the new app",
+        },
+      },
+      {
+        nav: "Screens",
+        title: "One system, every corner of the app",
+        text:
+          "The new design supports the full range of the business, from home internet to loyalty rewards, without feeling like separate apps.",
+        extra: {
+          kind: "screens",
+          items: [
+            { src: "/projects/smartnas/1.webp", label: "Home" },
+            { src: "/projects/smartnas/5.webp", label: "Home Internet" },
+            { src: "/projects/smartnas/7.webp", label: "SmartVIP" },
+            { src: "/projects/smartnas/10.webp", label: "History" },
+            {
+              src: "/projects/smartnas/11.webp",
+              label: "Service detail",
+            },
+            { src: "/projects/smartnas/12.webp", label: "Games" },
+            { src: "/projects/smartnas/9.webp", label: "Find a shop" },
+            { src: "/projects/smartnas/15.webp", label: "iOS widget" },
+          ],
+        },
+      },
+      {
+        nav: "Looking back",
+        title: "What stayed with me",
+        text:
+          "It took months of user research, design iteration, internal reviews and usability testing. This project reinforced my belief that research and iteration are what make a complex app feel simple.",
+      },
+    ],
+  },
+  {
+    id: "eccc-website",
+    name: "ECCC website",
+    meta: "Web design 2023",
+    thumb: "/work/eccc.jpg",
+    title: "A tribunal’s record, open to everyone",
+    lead:
+      "A living historical archive for the Extraordinary Chambers in the Courts of Cambodia.",
+    facts: [
+      { label: "Role", value: "Web designer at Melon Rouge Agency" },
+      {
+        label: "Team",
+        value: "Two UX/UI designers and one brand designer",
+      },
+      { label: "Timeline", value: "Jul to Nov 2023" },
+    ],
+    suggested: [
+      "What was Viphou’s role on the ECCC website?",
+      "How did Viphou handle such a sensitive subject?",
+    ],
+    sections: [
+      {
+        nav: "Overview",
+        title: "Joining halfway through",
+        text:
+          "The brand identity and visual direction were already final when I joined. My job was to turn them into a working, interactive website that respected the weight of the content and stayed accessible to the public.",
+        extra: {
+          kind: "image",
+          src: "/work/eccc.jpg",
+          ratio: "1200 / 675",
+          alt: "The ECCC home page on a laptop",
+        },
+      },
+      {
+        nav: "My part",
+        title: "From vision to web",
+        text:
+          "I designed the interface components, refined the interactions, and structured pages for archives, documents and non-linear storytelling. I worked closely with the brand director and the developers to keep the tone right and the history precise.",
+      },
+      {
+        nav: "Stories",
+        title: "Three stories, told with care",
+        text:
+          "The history is told as three interactive stories, alongside pages for cases, documents and archives.",
+        extra: {
+          kind: "videos",
+          items: [
+            {
+              src: "/projects/eccc/khmerrouge/animation.mp4",
+              poster: "/projects/eccc/khmerrouge/poster.jpg",
+              caption: "Who were the Khmer Rouge?",
+            },
+            {
+              src: "/projects/eccc/3y8m20d/animation.mp4",
+              poster: "/projects/eccc/3y8m20d/poster.jpg",
+              caption: "3 years, 8 months, 20 days",
+            },
+            {
+              src: "/projects/eccc/justice/animation.mp4",
+              poster: "/projects/eccc/justice/poster.jpg",
+              caption: "Pursuit of justice",
+            },
+          ],
+        },
+      },
+      {
+        nav: "Looking back",
+        title: "What stayed with me",
+        text:
+          "This project challenged me to balance sensitivity with function. The website is a tool for education and remembrance, and I’m proud to have helped make those stories easier to reach.",
+        extra: {
+          kind: "link",
+          href: "https://eccc.gov.kh/en",
+          label: "Visit eccc.gov.kh",
+        },
+      },
+    ],
+  },
+  {
+    id: "filelog",
+    name: "Filelog",
+    meta: "Concept 2023",
+    thumb: "/work/final.jpg",
+    title: "Every document, in one place",
+    lead:
+      "A file system concept for the Ministry of Economy and Finance, designed during my internship.",
+    facts: [
+      { label: "Role", value: "Web designer and developer" },
+      { label: "Team", value: "Just me" },
+      { label: "Timeline", value: "Jan to Jun 2023" },
+    ],
+    suggested: ["What problem does Filelog solve?", "Was Filelog ever built?"],
+    sections: [
+      {
+        nav: "Overview",
+        title: "A desk full of paper",
+        text:
+          "Every document in the office went through one assistant, who tracked who sent it, when it arrived and where it went next. That meant scans in Google Drive, originals in folders and a log typed by hand in Google Sheets.",
+      },
+      {
+        nav: "Idea",
+        title: "One place to send, sign and track",
+        text:
+          "The process was slow, easy to get wrong and overwhelming. I proposed one digital system for storage, approvals and tracking, designed to grow across departments.",
+        extra: {
+          kind: "image",
+          src: "/work/f-final.jpg",
+          ratio: "1600 / 1232",
+          alt: "Filelog on a tablet and a phone",
+        },
+      },
+      {
+        nav: "Components",
+        title: "Building the parts first",
+        text:
+          "I designed a full component library, from sidebars to status badges, so every screen would speak the same language.",
+        extra: {
+          kind: "image",
+          src: "/work/f-comp.jpg",
+          ratio: "1400 / 1416",
+          alt: "The Filelog component library",
+        },
+      },
+      {
+        nav: "Screens",
+        title: "Every size, planned",
+        text: "Each screen was designed for desktop, tablet and phone.",
+        extra: {
+          kind: "image",
+          src: "/work/f-screens.jpg",
+          ratio: "1600 / 1134",
+          alt: "Filelog screens at each breakpoint",
+        },
+      },
+      {
+        nav: "Looking back",
+        title: "What stayed with me",
+        text:
+          "My six-month internship ended before Filelog could be developed. I left the next intern the research and a complete blueprint to build from. It taught me to look for the slow, manual work that people have stopped noticing.",
+      },
+    ],
+  },
+];
+
+export const getProject = (id?: string) =>
+  projects.find((project) => project.id === id);
+
+export const jobs: { when: string; where: string; role: string }[] = [
+  { when: "Now", where: "ABA Bank", role: "Product designer" },
+  {
+    when: "Dec 2023 to Apr 2025",
+    where: "Smart Axiata",
+    role: "Product designer",
+  },
+  {
+    when: "Jul to Nov 2023",
+    where: "Melon Rouge Agency",
+    role: "Web designer",
+  },
+  {
+    when: "Jan to Jun 2023",
+    where: "Ministry of Economy and Finance",
+    role: "Designer and developer, internship",
+  },
+];
+
+export const contact = {
+  email: "vipoopoopoo@gmail.com",
+  linkedin: "https://www.linkedin.com/in/viphou-chhun-aab64b198/",
+  telegram: "https://t.me/viph0u",
+};

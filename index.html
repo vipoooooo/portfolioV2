@@ -2,15 +2,40 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/hello/viphoulogo.svg" />
+    <link rel="icon" href="/work/face-icon.png" />
+    <script>
+      // Set before first paint so neither site flashes the other's look.
+      if (/^\/legacy(\/|$)/.test(location.pathname)) {
+        document.documentElement.dataset.site = "legacy";
+        document.querySelector('link[rel="icon"]').href =
+          "/global/viphoulogo.svg";
+      } else {
+        document.documentElement.dataset.site = "new";
+      }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <title>portfolio</title>
+    <title>Viphou Chhun | Product Designer</title>
+    <meta
+      name="description"
+      content="Viphou Chhun designs and builds digital products. Selected work for Smart Axiata, the ECCC and Cambodia's Ministry of Economy and Finance."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://viphou.vercel.app/" />
+    <meta property="og:title" content="Viphou Chhun | Product Designer" />
+    <meta
+      property="og:description"
+      content="Product designer at ABA Bank who builds things too. See the work, or ask about it."
+    />
+    <meta property="og:image" content="https://viphou.vercel.app/global/og-2026.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="root"></div>
