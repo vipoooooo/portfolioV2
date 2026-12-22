@@ -2,18 +2,6 @@ import type { Project } from "../types/project.types";
 
 export const projects: Project[] = [
   {
-    id: "billzone",
-    active: false,
-    title: "Centralize Profile in BillZone",
-    client: "ABA Bank",
-    date: "Jan 01, 2026",
-    description:
-      "System that unifies all merchant profiles such as Bill payment, Mini-app, Storefront & GiftVoucher into one streamlined platform.",
-    image: "/projects/centralize/thumbnail.webp",
-    badge: "UNLOCK SOON",
-    color: "#FC6B6A",
-  },
-  {
     id: "smartnas",
     active: true,
     title: "SmartNas 4.0",

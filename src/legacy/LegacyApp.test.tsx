@@ -60,6 +60,21 @@ describe("LegacyApp", () => {
     ).toBe("/legacy");
   });
 
+  it("shows the three public projects and no BillZone", async () => {
+    const { container } = open("/legacy");
+    await screen.findByRole("link", { name: /SmartNas/i }, { timeout: 5000 });
+    const links = screen
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"))
+      .filter((href) => href?.startsWith("/legacy/project/"));
+    expect(links).toEqual([
+      "/legacy/project/smartnas",
+      "/legacy/project/eccc-website",
+      "/legacy/project/filelog",
+    ]);
+    expect(container.textContent).not.toMatch(/billzone|merchant profiles/i);
+  });
+
   it("keeps billzone hidden", async () => {
     open("/legacy/project/billzone");
     expect(await screen.findByText("Project not found")).toBeTruthy();
