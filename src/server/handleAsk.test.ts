@@ -116,6 +116,26 @@ describe("handleAsk", () => {
     await expect(response.json()).resolves.toEqual({ error: "rate_limited" });
   });
 
+  it("stops a spammer before the AI is asked", async () => {
+    const stream = answering("ok");
+    const allow = vi.fn((visitor: string) => visitor !== "203.0.113.7");
+    const ask = (address: string, body: unknown = { messages: [user("Hi?")] }) =>
+      handleAsk(post(body, { "x-vercel-forwarded-for": address }), {
+        stream,
+        allow,
+      });
+    const refused = await ask("203.0.113.7");
+    expect(refused.status).toBe(429);
+    await expect(refused.json()).resolves.toEqual({ error: "rate_limited" });
+    expect(stream).not.toHaveBeenCalled();
+    expect((await ask("203.0.113.8")).status).toBe(200);
+
+    // Mistakes never reach the AI, so they don't use up a visitor's share.
+    allow.mockClear();
+    expect((await ask("203.0.113.8", "{")).status).toBe(400);
+    expect(allow).not.toHaveBeenCalled();
+  });
+
   it("stops asking the AI when the visitor leaves", async () => {
     let signal: AbortSignal | undefined;
     const stream: StreamAnswer = async function* (_, given) {

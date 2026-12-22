@@ -4,6 +4,7 @@ import {
   type AskError,
   type AskMessage,
 } from "../ask/contract.js";
+import { visitorOf } from "./visitorLimit.js";
 
 export type StreamAnswer = (
   messages: AskMessage[],
@@ -66,11 +67,15 @@ const statusOf = (error: unknown) =>
 /** Checks a question, then streams the AI's answer as plain text. */
 export const handleAsk = async (
   request: Request,
-  { stream }: { stream: StreamAnswer }
+  {
+    stream,
+    allow = () => true,
+  }: { stream: StreamAnswer; allow?: (visitor: string) => boolean }
 ): Promise<Response> => {
   if (!isSameSite(request)) return refuse("forbidden");
   const messages = await readMessages(request);
   if (!messages) return refuse("invalid");
+  if (!allow(visitorOf(request.headers))) return refuse("rate_limited");
 
   const leaving = new AbortController();
   request.signal.addEventListener("abort", () => leaving.abort());

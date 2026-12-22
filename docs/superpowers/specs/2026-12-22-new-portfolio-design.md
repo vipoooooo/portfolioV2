@@ -92,7 +92,7 @@ A pill at the bottom right opens a panel: it pushes the page aside on wide scree
 | Question length | 400 characters |
 | Conversation sent | last 8 messages, 1,200 characters each |
 | Answer length | 1,024 tokens, including the model's thinking |
-| Requests | 10 a minute per visitor, by a Vercel Firewall rule |
+| Requests | 10 a minute and 40 a day per visitor, and 30 a minute from everyone, counted by each running copy of the function, plus a Vercel Firewall rule of 10 a minute |
 | Money | none: Cloudflare's Workers Free plan stops at its daily free amount, and written answers take over |
 
 The API key lives only in Vercel's settings. It never reaches the browser or the repository.

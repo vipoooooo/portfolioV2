@@ -176,7 +176,7 @@ describe("Ask panel", () => {
     await type("Favourite colour?");
     expect(
       await screen.findByText(
-        "That’s a lot of questions at once. Try again in a minute."
+        "That’s a lot of questions! Try again later, or email me instead."
       )
     ).toBeTruthy();
   });

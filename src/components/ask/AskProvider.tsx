@@ -32,7 +32,7 @@ const instead = (question: string, error: unknown): Answer => {
   const limited = error instanceof AskFailure && error.code === "rate_limited";
   return {
     answer: limited
-      ? "That’s a lot of questions at once. Try again in a minute."
+      ? "That’s a lot of questions! Try again later, or email me instead."
       : "I couldn’t get an answer just now. Try again, or pick one of these.",
     cards: [],
     next: starters,
