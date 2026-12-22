@@ -71,7 +71,7 @@ describe("handleAsk", () => {
       { messages: [user("a"), assistant("x".repeat(1201)), user("b")] },
     ],
     ["over 16 KB", { messages: [user("a")], extra: "x".repeat(17_000) }],
-  ])("refuses bad input before calling Claude: %s", async (_, body) => {
+  ])("refuses bad input before calling the AI: %s", async (_, body) => {
     const stream = answering("no");
     const response = await handleAsk(post(body), { stream });
     expect(response.status).toBe(400);
@@ -96,7 +96,7 @@ describe("handleAsk", () => {
     ]);
   });
 
-  it("returns 503 when Claude fails before any text", async () => {
+  it("returns 503 when the AI fails before any text", async () => {
     vi.spyOn(console, "error").mockReturnValue();
     for (const stream of [failing(new Error("down")), answering()]) {
       const response = await handleAsk(post({ messages: [user("Hi?")] }), {
@@ -107,7 +107,7 @@ describe("handleAsk", () => {
     }
   });
 
-  it("returns 429 when Claude is rate limited", async () => {
+  it("returns 429 when the AI is rate limited", async () => {
     vi.spyOn(console, "error").mockReturnValue();
     const response = await handleAsk(post({ messages: [user("Hi?")] }), {
       stream: failing(Object.assign(new Error("slow"), { status: 429 })),
@@ -116,7 +116,7 @@ describe("handleAsk", () => {
     await expect(response.json()).resolves.toEqual({ error: "rate_limited" });
   });
 
-  it("stops asking Claude when the visitor leaves", async () => {
+  it("stops asking the AI when the visitor leaves", async () => {
     let signal: AbortSignal | undefined;
     const stream: StreamAnswer = async function* (_, given) {
       signal = given;

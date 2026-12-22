@@ -44,8 +44,8 @@ const send = async (messages: AskMessage[], signal: AbortSignal) => {
   return response.body;
 };
 
-/** Asks Claude through /api/ask. Rejects with an `AskFailure`. */
-export const askClaude = async (
+/** Asks the AI through /api/ask. Rejects with an `AskFailure`. */
+export const askApi = async (
   messages: AskMessage[],
   { signal, onText }: AskOptions
 ): Promise<string> => {

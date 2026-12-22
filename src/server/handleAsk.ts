@@ -63,7 +63,7 @@ const readMessages = async (request: Request) => {
 const statusOf = (error: unknown) =>
   (error as { status?: unknown } | null)?.status;
 
-/** Checks a question, then streams Claude's answer as plain text. */
+/** Checks a question, then streams the AI's answer as plain text. */
 export const handleAsk = async (
   request: Request,
   { stream }: { stream: StreamAnswer }
@@ -87,7 +87,7 @@ export const handleAsk = async (
   } catch (error) {
     const status = statusOf(error);
     // Only the status: an error's message could quote the visitor.
-    console.error("ask: Claude failed", { status: status ?? "none" });
+    console.error("ask: AI failed", { status: status ?? "none" });
     return refuse(status === 429 ? "rate_limited" : "unavailable");
   }
 

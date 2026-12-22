@@ -80,7 +80,7 @@ The approved prototype is saved in [`2026-12-22-new-portfolio-prototype/`](2026-
 A pill at the bottom right opens a panel: it pushes the page aside on wide screens, floats over it at 1180px and below, and is a bottom sheet at 860px and below.
 
 - **Suggested questions** use written answers. They are instant, free and always accurate.
-- **Typed questions** go to `/api/ask`, which asks Claude using only the facts in the site's own content.
+- **Typed questions** go to `/api/ask`, which asks an open AI model using only the facts in the site's own content.
 - An answer can show up to three project cards and two follow-up questions.
 - If the AI is unavailable, the panel gives the closest written answer, or says so and offers the suggestions.
 - The AI calls Viphou by name or "they". It never guesses numbers, results, salary or availability, and it treats the tribunal project with respect.
@@ -93,7 +93,7 @@ A pill at the bottom right opens a panel: it pushes the page aside on wide scree
 | Conversation sent | last 8 messages, 1,200 characters each |
 | Answer length | 1,024 tokens, including the model's thinking |
 | Requests | 10 a minute per visitor, by a Vercel Firewall rule |
-| Money | a monthly spend limit on its own Claude Console workspace, set by Viphou |
+| Money | none: Cloudflare's Workers Free plan stops at its daily free amount, and written answers take over |
 
 The API key lives only in Vercel's settings. It never reaches the browser or the repository.
 
@@ -103,7 +103,7 @@ The API key lives only in Vercel's settings. It never reaches the browser or the
 
 **Project transition.** (a) Move the real picture with the Web Animations API. *Chosen: this is the approved feel.* (b) The browser's View Transitions: less code, but it cross-fades two snapshots, which is the roughness Viphou rejected. (c) Shared layout animation in Motion: familiar in React, but it remounts the video, so playback restarts.
 
-**AI.** (a) Written answers plus Claude for typed questions. *Chosen: rachelchen.tech's feel at the lowest cost.* (b) Claude for everything: slower, and it costs money for questions we already know. (c) Written answers only: free, but not really an AI feature.
+**AI.** (a) Written answers plus an AI for typed questions. *Chosen: rachelchen.tech's feel at the lowest cost.* Viphou then chose a free open model (Gemma 4 on Cloudflare) over Claude. (b) AI for everything: slower, and it costs money for questions we already know. (c) Written answers only: free, but not really an AI feature.
 
 ## Calls made without asking
 
@@ -114,8 +114,8 @@ The API key lives only in Vercel's settings. It never reaches the browser or the
 
 ## Needed from Viphou before launch
 
-1. **Which Claude model answers typed questions.** See the plan's cost table.
-2. A Claude Console account, an API key and a spend limit.
+1. A free Cloudflare account, with its account ID and a Workers AI token added in Vercel.
+2. A read-through of real answers on the preview, in English and Khmer.
 3. Confirm "ABA Bank, Product designer, Now". That line is a guess.
 4. The SmartNas recording shows the phone number 093 759 714. It is already public on today's site. Keep it or blur it?
 5. A read through the About text and the written answers.

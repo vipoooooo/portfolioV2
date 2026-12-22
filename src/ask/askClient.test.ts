@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { askClaude, type AskMessage } from "./askClient";
+import { askApi, type AskMessage } from "./askClient";
 
 const question: AskMessage[] = [{ role: "user", content: "Hi?" }];
 const reply = (response: Response) => {
@@ -8,11 +8,11 @@ const reply = (response: Response) => {
   return fetch;
 };
 const ask = (messages = question, onText: (text: string) => void = () => {}) =>
-  askClaude(messages, { signal: new AbortController().signal, onText });
+  askApi(messages, { signal: new AbortController().signal, onText });
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("askClaude", () => {
+describe("askApi", () => {
   it("reports the answer as it grows", async () => {
     const parts = ["Vip", "hou ", "សួស្តី"];
     const bytes = new TextEncoder().encode(parts.join(""));

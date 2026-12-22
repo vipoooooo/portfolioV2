@@ -4,7 +4,7 @@ import type { ProjectId } from "../../data/portfolio.data";
 export interface AskEntry {
   id: number;
   question: string;
-  /** Empty while Claude is still thinking. */
+  /** Empty while the AI is still thinking. */
   answer: string;
   cards: ProjectId[];
   next: string[];

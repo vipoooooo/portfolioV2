@@ -1,5 +1,5 @@
 import React from "react";
-import { askClaude, AskFailure, type AskMessage } from "../../ask/askClient";
+import { AskFailure, askApi, type AskMessage } from "../../ask/askClient";
 import { LIMITS } from "../../ask/contract";
 import { localAnswer } from "../../ask/localAnswer";
 import { parseAnswer } from "../../ask/parseAnswer";
@@ -95,7 +95,7 @@ const AskProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       await pause();
     } else {
       try {
-        const raw = await askClaude(
+        const raw = await askApi(
           [...conversation(entries), { role: "user", content: question }],
           {
             signal: job.signal,
