@@ -1,7 +1,8 @@
 import React from "react";
 import styled from "@emotion/styled";
 import { getProject } from "../../data/portfolio.data";
-import { color, media } from "../../theme/tokens";
+import { color, ease, FLOAT_PANEL, media } from "../../theme/tokens";
+import { useAsk } from "../ask/askContext";
 import ContactLinks from "./ContactLinks";
 import Rail from "./Rail";
 import { sectionId, useActiveSection } from "./useActiveSection";
@@ -19,6 +20,16 @@ const Shell = styled.div`
   max-width: 1440px;
   margin: 0 auto;
   padding: 0 32px;
+  transition: padding 0.5s ${ease.out};
+
+  /* Beside an open Ask panel, unless there is no room and it floats. */
+  @media (min-width: ${FLOAT_PANEL + 1}px) {
+    &[data-asking] {
+      max-width: none;
+      margin-right: 0;
+      padding-right: 432px;
+    }
+  }
 
   ${media.narrow} {
     display: block;
@@ -55,6 +66,7 @@ const PhoneFoot = styled.div`
 
 const SiteLayout: React.FC<SiteLayoutProps> = ({ path, children }) => {
   const project = getProject(path.match(/^\/project\/([^/]+)\/?$/)?.[1]);
+  const { open } = useAsk();
   const activeSection = useActiveSection(project?.sections.length ?? 0, path);
 
   const scrollToSection = (index: number) => {
@@ -65,7 +77,7 @@ const SiteLayout: React.FC<SiteLayoutProps> = ({ path, children }) => {
   };
 
   return (
-    <Shell>
+    <Shell data-asking={open ? "" : undefined}>
       <Rail
         project={project}
         activeSection={activeSection}

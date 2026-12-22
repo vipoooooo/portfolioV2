@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "@emotion/styled";
+import AskChips from "../components/ask/AskChips";
 import NextProject from "../components/project/NextProject";
 import ProjectHero from "../components/project/ProjectHero";
 import ProjectSection from "../components/project/ProjectSection";
@@ -68,6 +69,7 @@ const CaseStudy: React.FC<{ project: Project }> = ({ project }) => {
           </div>
         ))}
       </Facts>
+      <AskChips questions={project.suggested} />
       {project.sections.map((section, index) => (
         <ProjectSection key={section.nav} section={section} index={index} />
       ))}
