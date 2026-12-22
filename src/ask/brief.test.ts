@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { projects } from "../data/portfolio.data";
+import { about, education, jobs, projects } from "../data/portfolio.data";
 import { buildBrief } from "./brief";
 
 it("includes every project's facts and never mentions BillZone or he/him", () => {
@@ -20,4 +20,14 @@ it("tells the AI not to upgrade Viphou's role", () => {
   expect(buildBrief()).toContain(
     "Give Viphou's role exactly as the facts do. Never say or suggest that they led, helped lead, managed or did something alone unless the facts say so."
   );
+});
+
+it("tells the AI about every job, the degree and what Viphou cares about", () => {
+  const brief = buildBrief();
+  for (const { when, where, role } of [...jobs, ...education]) {
+    expect(brief).toContain(`${when}, ${where}, ${role}`);
+  }
+  for (const text of [about.title, ...about.text]) {
+    expect(brief).toContain(text);
+  }
 });

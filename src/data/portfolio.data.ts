@@ -271,7 +271,22 @@ export const projects: Project[] = [
 export const getProject = (id?: string) =>
   projects.find((project) => project.id === id);
 
-export const jobs: { when: string; where: string; role: string }[] = [
+export const about = {
+  title: "I want to design products that make a big difference to a lot of people.",
+  text: [
+    "I’m a product designer who also builds. What I enjoy most is design systems: the shared pieces and rules that help a whole team move faster, and make a product feel like one thing.",
+    "I care just as much about where they end up: in apps people rely on every day, clear enough for anyone to use.",
+    "I started out at Edemy, leading the design of a learning app for students. Today I’m at ABA Bank, and studying for a master’s in global innovation management.",
+  ],
+};
+
+interface Milestone {
+  when: string;
+  where: string;
+  role: string;
+}
+
+export const jobs: Milestone[] = [
   { when: "Now", where: "ABA Bank", role: "Product designer" },
   {
     when: "Dec 2023 to Apr 2025",
@@ -287,6 +302,19 @@ export const jobs: { when: string; where: string; role: string }[] = [
     when: "Jan to Jun 2023",
     where: "Ministry of Economy and Finance",
     role: "Designer and developer, internship",
+  },
+  {
+    when: "Jan to Sep 2021",
+    where: "Edemy",
+    role: "UX/UI designer on Tesdopi, a learning app",
+  },
+];
+
+export const education: Milestone[] = [
+  {
+    when: "Since Mar 2026",
+    where: "National University of Management",
+    role: "Master in Global Innovation Management",
   },
 ];
 

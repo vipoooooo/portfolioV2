@@ -6,7 +6,7 @@ import {
   PillRow,
   SectionTitle,
 } from "../components/site/ui";
-import { contact, jobs } from "../data/portfolio.data";
+import { about, contact, education, jobs } from "../data/portfolio.data";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { color, media } from "../theme/tokens";
 
@@ -16,10 +16,14 @@ const Page = styled.div`
   p {
     margin-top: 16px;
   }
+
+  p + h2 {
+    margin-top: 52px;
+  }
 `;
 
-const Jobs = styled.ul`
-  margin: 52px 0;
+const Milestones = styled.ul`
+  margin: 20px 0 52px;
 
   li {
     display: grid;
@@ -48,32 +52,37 @@ const Jobs = styled.ul`
   }
 `;
 
+const Timeline: React.FC<{ title: string; items: typeof jobs }> = ({
+  title,
+  items,
+}) => (
+  <>
+    <SectionTitle>{title}</SectionTitle>
+    <Milestones aria-label={title}>
+      {items.map(({ when, where, role }) => (
+        <li key={where}>
+          <span>{when}</span>
+          <div>
+            <b>{where}</b>
+            {role}
+          </div>
+        </li>
+      ))}
+    </Milestones>
+  </>
+);
+
 const AboutPage: React.FC = () => {
   usePageTitle("About");
 
   return (
     <Page>
-      <PageTitle>I like finding where people get stuck, then fixing it.</PageTitle>
-      <p>
-        I’m a product designer who also builds. So far that has meant a telecom
-        app used by all ages, a public archive for a tribunal, and a filing
-        system for a ministry.
-      </p>
-      <p>
-        I look for clarity first, then polish the small moments that make a
-        product feel good to use.
-      </p>
-      <Jobs>
-        {jobs.map((job) => (
-          <li key={job.where}>
-            <span>{job.when}</span>
-            <div>
-              <b>{job.where}</b>
-              {job.role}
-            </div>
-          </li>
-        ))}
-      </Jobs>
+      <PageTitle>{about.title}</PageTitle>
+      {about.text.map((text) => (
+        <p key={text}>{text}</p>
+      ))}
+      <Timeline title="Work" items={jobs} />
+      <Timeline title="Education" items={education} />
       <SectionTitle>Say hi</SectionTitle>
       <p>Have a role or a project in mind? I’d like to hear about it.</p>
       <PillRow>
