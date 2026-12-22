@@ -2,7 +2,8 @@ import React, { Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 import { Box, CircularProgress } from "@mui/material";
 import { routes } from "./routes.config";
-import { usePageTitle } from "../hooks/usePageTitle";
+import { LEGACY_BASE } from "../paths";
+import { usePageTitle } from "../../hooks/usePageTitle";
 
 import ScrollToTop from "../components/scroll/ScrollToTop";
 const LoadingFallback: React.FC = () => (
@@ -51,7 +52,7 @@ const NotFoundPage: React.FC = () => {
     </Box>
     <Box
       component="a"
-      href="/"
+      href={LEGACY_BASE}
       sx={{
         bgcolor: "primary.main",
         color: "black",

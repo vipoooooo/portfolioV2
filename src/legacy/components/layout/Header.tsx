@@ -3,6 +3,7 @@ import { Box, Typography } from "@mui/material";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { navigationLinks } from "../../routes/routes.config";
 import { CONTENT_MAX_WIDTH } from "../../theme/layout";
+import { LEGACY_BASE, isLegacyHome } from "../../paths";
 import FloatingCTAButton from "../shared/FloatingCTAButton";
 import { contacts as contactLinks } from "../../data/contacts.data";
 
@@ -30,7 +31,7 @@ const Header: React.FC = () => {
 
   React.useEffect(() => {
     // Only the home page has a hero, so never poll for it elsewhere.
-    if (location.pathname !== "/") {
+    if (!isLegacyHome(location.pathname)) {
       setHeroInView(false);
       return;
     }
@@ -90,7 +91,7 @@ const Header: React.FC = () => {
   }, []);
 
   React.useEffect(() => {
-    if (location.pathname === "/" && pendingScrollSection) {
+    if (isLegacyHome(location.pathname) && pendingScrollSection) {
       const timeoutId = window.setTimeout(() => {
         scrollToSection(pendingScrollSection);
         setPendingScrollSection(null);
@@ -102,9 +103,9 @@ const Header: React.FC = () => {
 
   const handleNavigationClick = React.useCallback(
     (sectionId: string) => {
-      if (location.pathname !== "/") {
+      if (!isLegacyHome(location.pathname)) {
         setPendingScrollSection(sectionId);
-        navigate("/");
+        navigate(LEGACY_BASE);
         return;
       }
       scrollToSection(sectionId);
@@ -140,7 +141,7 @@ const Header: React.FC = () => {
           alignItems: "center",
         }}
       >
-        <Link to="/" style={{ textDecoration: "none" }}>
+        <Link to={LEGACY_BASE} style={{ textDecoration: "none" }}>
           <Box
             sx={{
               display: "flex",
@@ -180,7 +181,7 @@ const Header: React.FC = () => {
         <Box sx={{ display: { xs: "none", sm: "flex" }, gap: 4 }}>
           {navigationLinks.map((link) => {
             const isLocked = Boolean(link.locked);
-            const isActive = location.pathname === "/" && !isLocked;
+            const isActive = isLegacyHome(location.pathname) && !isLocked;
 
             return (
               <Box

@@ -2,6 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Set before first paint so neither site flashes the other's colours.
+      document.documentElement.dataset.site = /^\/legacy(\/|$)/.test(
+        location.pathname
+      )
+        ? "legacy"
+        : "new";
+    </script>
     <link rel="icon" type="image/svg+xml" href="/global/viphoulogo.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

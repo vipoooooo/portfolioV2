@@ -1,4 +1,5 @@
 import { lazy } from "react";
+import { LEGACY_BASE, legacyProjectPath } from "../paths";
 
 const HomePage = lazy(() => import("../pages/HomePage"));
 const ProjectDetailPage = lazy(() => import("../pages/ProjectDetailPage"));
@@ -12,12 +13,12 @@ export interface RouteConfig {
 
 export const routes: RouteConfig[] = [
   {
-    path: "/",
+    path: LEGACY_BASE,
     element: HomePage,
     title: "Home - Viphou Portfolio",
   },
   {
-    path: "/project/:id",
+    path: legacyProjectPath(":id"),
     element: ProjectDetailPage,
     title: "Project Details - Viphou Portfolio",
   },

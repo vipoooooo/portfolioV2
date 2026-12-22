@@ -2,6 +2,7 @@ import React from "react";
 import { Box, Typography } from "@mui/material";
 import { Link } from "react-router-dom";
 import type { Project } from "../../types/project.types";
+import { legacyProjectPath } from "../../paths";
 
 interface ProjectCardProps {
   project: Project;
@@ -19,7 +20,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
   return (
     <Box
       {...(isInteractive
-        ? { component: Link, to: `/project/${project.id}` }
+        ? { component: Link, to: legacyProjectPath(project.id) }
         : { component: "article" })}
       onMouseEnter={() => {
         if (!isInteractive) return;

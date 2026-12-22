@@ -23,7 +23,7 @@ const renderCard = (overrides: Partial<Project> = {}) =>
           path="/"
           element={<ProjectCard project={{ ...project, ...overrides }} />}
         />
-        <Route path="/project/:id" element={<p>Case study</p>} />
+        <Route path="/legacy/project/:id" element={<p>Case study</p>} />
       </Routes>
     </MemoryRouter>
   );

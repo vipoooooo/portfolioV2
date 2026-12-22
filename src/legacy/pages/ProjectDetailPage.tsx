@@ -6,7 +6,8 @@ import Smartnas from "./details/Smartnas";
 import Eccc from "./details/Eccc";
 import Filelog from "./details/Filelog";
 import Default from "./details/Default";
-import { usePageTitle } from "../hooks/usePageTitle";
+import { LEGACY_BASE } from "../paths";
+import { usePageTitle } from "../../hooks/usePageTitle";
 import type { DetailComponentProps } from "../components/project-detail/DetailLayout";
 
 const ProjectDetailPage: React.FC = () => {
@@ -22,7 +23,7 @@ const ProjectDetailPage: React.FC = () => {
     return (
       <Container sx={{ py: 8 }}>
         <Typography variant="h3">Project not found</Typography>
-        <Button onClick={() => navigate("/")} sx={{ mt: 2 }}>
+        <Button onClick={() => navigate(LEGACY_BASE)} sx={{ mt: 2 }}>
           Back to Home
         </Button>
       </Container>
@@ -45,7 +46,7 @@ const ProjectDetailPage: React.FC = () => {
     <DetailComponent
       project={project}
       relatedProjects={relatedProjects}
-      onBack={() => navigate("/")}
+      onBack={() => navigate(LEGACY_BASE)}
     />
   );
 };

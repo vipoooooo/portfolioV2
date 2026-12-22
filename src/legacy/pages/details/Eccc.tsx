@@ -5,7 +5,7 @@ import DetailLayout, {
   type DetailComponentProps,
 } from "../../components/project-detail/DetailLayout";
 import TitleWithDesc from "../../components/shared/TitleWithDesc";
-import InViewVideo from "../../components/shared/InViewVideo";
+import InViewVideo from "../../../components/shared/InViewVideo";
 import Divider from "../../components/shared/Divider";
 import { data3y8m20d, dataJustice, dataKhmerrough } from "../../data/eccc.data";
 
