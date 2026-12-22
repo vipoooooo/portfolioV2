@@ -20,7 +20,7 @@ const Title = styled(PageTitle)`
 `;
 
 const Lead = styled.p`
-  max-width: 600px;
+  text-wrap: pretty;
 `;
 
 const Facts = styled.dl`
