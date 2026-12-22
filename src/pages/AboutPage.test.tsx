@@ -1,0 +1,29 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import AboutPage from "./AboutPage";
+
+afterEach(cleanup);
+
+const rows = (name: string) =>
+  within(screen.getByRole("list", { name }))
+    .getAllByRole("listitem")
+    .map((row) => row.textContent);
+
+describe("AboutPage", () => {
+  it("lists every job, newest first, starting out at Edemy", () => {
+    render(<AboutPage />);
+    const jobs = rows("Work");
+    expect(jobs).toHaveLength(5);
+    expect(jobs[0]).toContain("ABA Bank");
+    expect(jobs[4]).toMatch(/Jan to Sep 2021.*Edemy.*UX\/UI designer/);
+  });
+
+  it("shows the master's degree Viphou is studying for", () => {
+    render(<AboutPage />);
+    expect(rows("Education")).toEqual([
+      expect.stringMatching(
+        /Since Mar 2026.*National University of Management.*Global Innovation Management/
+      ),
+    ]);
+  });
+});

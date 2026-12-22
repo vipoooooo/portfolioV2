@@ -49,7 +49,7 @@ The approved prototype is saved in [`2026-12-22-new-portfolio-prototype/`](2026-
 | `/` | Work: greeting, three project tiles (SmartNas tall, ECCC, Filelog), then the blurred ABA Bank tile |
 | `/project/smartnas`, `/project/eccc-website`, `/project/filelog` | Case studies. Same URLs as today, so old links open the new version |
 | `/play` | Draggable pieces and three small demos |
-| `/about` | Short bio, jobs, contact |
+| `/about` | Short bio, jobs, education, contact |
 | `/legacy`, `/legacy/project/:id` | Today's portfolio, hidden from search engines |
 | anything else | "Page not found", in the style of the site you are on |
 
