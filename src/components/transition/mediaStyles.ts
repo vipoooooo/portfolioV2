@@ -32,4 +32,26 @@ export const mediaBox = css`
     width: 321.3%;
     max-width: none;
   }
+
+  /* While the picture travels, it may draw outside its box. */
+  &[data-flying] {
+    z-index: 5;
+    overflow: visible;
+    contain: none;
+    transition: none;
+    will-change: clip-path;
+  }
+
+  &[data-flying]::before {
+    content: "";
+    position: absolute;
+    inset: var(--room);
+    background: ${color.base};
+  }
+
+  &[data-flying] [data-media] {
+    transform: none;
+    transition: none;
+    will-change: transform;
+  }
 `;

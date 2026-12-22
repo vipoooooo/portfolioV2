@@ -163,7 +163,11 @@ const ProjectTile: React.FC<ProjectTileProps> = ({ project, tall }) => {
   const step = useSteps(project.id === "filelog");
 
   return (
-    <Tile to={`/project/${project.id}`} data-tall={tall ? "" : undefined}>
+    <Tile
+      to={`/project/${project.id}`}
+      data-tile=""
+      data-tall={tall ? "" : undefined}
+    >
       <Cover data-flight-box={project.id}>
         {project.id === "smartnas" &&
           stickers.map((sticker) => (

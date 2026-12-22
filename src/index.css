@@ -72,6 +72,10 @@ html[data-site="legacy"] body {
     overflow-x: clip;
   }
 
+  :where(body[data-moving] main) {
+    pointer-events: none;
+  }
+
   :where(*) {
     min-width: 0;
   }
