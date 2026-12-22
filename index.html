@@ -2,15 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" href="/work/face-icon.png" />
     <script>
-      // Set before first paint so neither site flashes the other's colours.
-      document.documentElement.dataset.site = /^\/legacy(\/|$)/.test(
-        location.pathname
-      )
-        ? "legacy"
-        : "new";
+      // Set before first paint so neither site flashes the other's look.
+      if (/^\/legacy(\/|$)/.test(location.pathname)) {
+        document.documentElement.dataset.site = "legacy";
+        document.querySelector('link[rel="icon"]').href =
+          "/global/viphoulogo.svg";
+      } else {
+        document.documentElement.dataset.site = "new";
+      }
     </script>
-    <link rel="icon" type="image/svg+xml" href="/global/viphoulogo.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,9 +30,9 @@
     <meta property="og:title" content="Viphou Chhun | Product Designer" />
     <meta
       property="og:description"
-      content="Selected product design work, including the SmartNas 4.0 redesign."
+      content="Product designer at ABA Bank who builds things too. See the work, or ask about it."
     />
-    <meta property="og:image" content="https://viphou.vercel.app/global/og.jpg" />
+    <meta property="og:image" content="https://viphou.vercel.app/global/og-2026.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />

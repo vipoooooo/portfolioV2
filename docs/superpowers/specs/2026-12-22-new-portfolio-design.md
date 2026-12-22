@@ -1,6 +1,6 @@
 # New portfolio: design
 
-Date: 22 December 2026. Status: visual design approved; this document awaits approval.
+Date: 22 December 2026. Status: approved and built on the `redesign` branch.
 
 ## Why
 
