@@ -43,4 +43,28 @@ describe("parseAnswer", () => {
     expect(answer.next).toEqual(["One?", "Two?"]);
     expect(parseAnswer(`Hi.\nNEXT: ${"x".repeat(200)}`).next).toEqual([]);
   });
+
+  it("offers no follow-ups when there are none", () => {
+    expect(parseAnswer("Hi.\nCARDS: none\nNEXT: none").next).toEqual([]);
+    expect(parseAnswer("Hi.\nNEXT: None. | What next?").next).toEqual([
+      "What next?",
+    ]);
+  });
+
+  it("understands control lines written a little differently", () => {
+    for (const [cards, next] of [
+      ["Cards:", "Next:"],
+      ["CARDS :", "NEXT :"],
+      ["**Cards:**", "**Next**:"],
+    ]) {
+      expect(parseAnswer(`Hi.\n${cards} smartnas\n${next} Why?`)).toEqual({
+        text: "Hi.",
+        cards: ["smartnas"],
+        next: ["Why?"],
+      });
+    }
+    expect(parseAnswer("Here is what came next: a launch.").text).toBe(
+      "Here is what came next: a launch."
+    );
+  });
 });

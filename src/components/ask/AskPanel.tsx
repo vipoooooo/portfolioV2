@@ -5,7 +5,8 @@ import { Link } from "react-router-dom";
 import { LIMITS } from "../../ask/contract";
 import { starters } from "../../data/answers.data";
 import { getProject, type ProjectId } from "../../data/portfolio.data";
-import { color, ease, font, media, NARROW, radius } from "../../theme/tokens";
+import { useNarrow } from "../../hooks/useNarrow";
+import { color, ease, font, media, radius } from "../../theme/tokens";
 import AskChips from "./AskChips";
 import AskFace from "./AskFace";
 import { useAsk, type AskEntry } from "./askContext";
@@ -279,9 +280,6 @@ const Icon: React.FC<{ path: string }> = ({ path }) => (
   </svg>
 );
 
-const isNarrow = () =>
-  window.matchMedia(`(max-width: ${NARROW}px)`).matches;
-
 const ProjectCard: React.FC<{ id: ProjectId; onOpen: () => void }> = ({
   id,
   onOpen,
@@ -334,18 +332,33 @@ const AskPanel: React.FC = () => {
   const panelRef = React.useRef<HTMLElement | null>(null);
   const inputRef = React.useRef<HTMLInputElement | null>(null);
   const logRef = React.useRef<HTMLDivElement | null>(null);
+  const narrow = useNarrow();
   const busy = entries.some((entry) => !entry.done);
 
   React.useLayoutEffect(() => {
     if (!open) return;
-    // On a phone, focusing the field would bring up the keyboard at once.
-    const target = isNarrow() ? panelRef.current : inputRef.current;
-    target?.focus({ preventScroll: true });
     document.body.dataset.asking = "";
     return () => {
       delete document.body.dataset.asking;
     };
   }, [open]);
+
+  const takeFocus = React.useEffectEvent(() => {
+    // On a phone, focusing the field would bring up the keyboard at once.
+    const target = narrow ? panelRef.current : inputRef.current;
+    target?.focus({ preventScroll: true });
+  });
+
+  React.useLayoutEffect(() => {
+    if (open) takeFocus();
+  }, [open]);
+
+  // A pressed suggestion or send button goes away, and would take focus along.
+  React.useLayoutEffect(() => {
+    const active = document.activeElement;
+    const isLost = active === document.body || active?.matches(":disabled");
+    if (open && isLost) takeFocus();
+  }, [open, entries.length]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -415,7 +428,7 @@ const AskPanel: React.FC = () => {
               entry={entry}
               isLast={index === entries.length - 1}
               onOpenProject={() => {
-                if (isNarrow()) setOpen(false);
+                if (narrow) setOpen(false);
               }}
             />
           ))}

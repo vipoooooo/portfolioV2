@@ -4,7 +4,7 @@ const RULES = `You answer visitors' questions on the portfolio site of Viphou Ch
 Style: plain, warm, two to four short sentences, in the language of the question, no markdown, no lists, no emoji.
 After the answer add two lines exactly like this:
 CARDS: up to 3 relevant ids from ${projects.map((project) => project.id).join(", ")}, comma separated, or none
-NEXT: two short follow-up questions the facts can answer, separated by |`;
+NEXT: two short follow-up questions the facts can answer, separated by |, or none`;
 
 /** Everything the AI is told: its rules, then the site's own content. */
 export const buildBrief = () => {

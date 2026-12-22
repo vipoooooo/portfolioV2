@@ -1,6 +1,7 @@
 import React from "react";
 import styled from "@emotion/styled";
 import { getProject } from "../../data/portfolio.data";
+import { useNarrow } from "../../hooks/useNarrow";
 import { color, ease, FLOAT_PANEL, media } from "../../theme/tokens";
 import { useAsk } from "../ask/askContext";
 import ContactLinks from "./ContactLinks";
@@ -67,6 +68,7 @@ const PhoneFoot = styled.div`
 const SiteLayout: React.FC<SiteLayoutProps> = ({ path, children }) => {
   const project = getProject(path.match(/^\/project\/([^/]+)\/?$/)?.[1]);
   const { open } = useAsk();
+  const isCovered = useNarrow() && open;
   const activeSection = useActiveSection(project?.sections.length ?? 0, path);
 
   const scrollToSection = (index: number) => {
@@ -77,7 +79,7 @@ const SiteLayout: React.FC<SiteLayoutProps> = ({ path, children }) => {
   };
 
   return (
-    <Shell data-asking={open ? "" : undefined}>
+    <Shell data-asking={open ? "" : undefined} inert={isCovered}>
       <Rail
         project={project}
         activeSection={activeSection}

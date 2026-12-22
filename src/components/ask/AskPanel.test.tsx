@@ -192,4 +192,30 @@ describe("Ask panel", () => {
       screen.getByRole("button", { name: "Ask about my work" })
     );
   });
+
+  it("keeps focus in the panel when a pressed suggestion goes away", async () => {
+    await open();
+    await user.click(screen.getByRole("button", { name: starters[0] }));
+    const { text, next } = answers[starters[0]];
+    await screen.findByText(text);
+    expect(document.activeElement).toBe(screen.getByLabelText("Your question"));
+    await user.click(screen.getByRole("button", { name: next[0] }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Your question"));
+  });
+
+  it("covers the page on a phone, without opening the keyboard", async () => {
+    stubBrowser({ reducedMotion: true, narrow: true });
+    await open();
+    const page = () => document.querySelector("main")!.closest("[inert]");
+    expect(page()).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: starters[0] }));
+    expect(document.activeElement).toBe(panel());
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(page()).toBeNull();
+  });
+
+  it("leaves the page usable beside the panel on a wide screen", async () => {
+    await open();
+    expect(document.querySelector("main")!.closest("[inert]")).toBeNull();
+  });
 });

@@ -1,9 +1,11 @@
 import { vi } from "vitest";
 
 /** Browser features that jsdom lacks. Call in beforeEach. */
-export const stubBrowser = ({ reducedMotion = false } = {}) => {
+export const stubBrowser = ({ reducedMotion = false, narrow = false } = {}) => {
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: reducedMotion && query.includes("reduced-motion"),
+    matches:
+      (reducedMotion && query.includes("reduced-motion")) ||
+      (narrow && query.includes("max-width")),
     addEventListener: () => {},
     removeEventListener: () => {},
   }));

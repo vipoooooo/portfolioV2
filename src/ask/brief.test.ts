@@ -11,6 +11,7 @@ it("includes every project's facts and never mentions BillZone or he/him", () =>
       expect(brief).toContain(section.text);
     }
   }
+  expect(brief).toMatch(/^NEXT: .*, or none$/m);
   expect(brief).toContain("ABA Bank");
   expect(brief).not.toMatch(/billzone|\b(he|him|his)\b/i);
 });

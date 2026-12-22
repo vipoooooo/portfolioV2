@@ -76,9 +76,10 @@ html[data-site="legacy"] body {
     pointer-events: none;
   }
 
-  /* The Ask panel is a sheet here, so the page behind it stays put. */
+  /* The Ask panel is a sheet here, so the page behind it stays put. The lock
+     is on the root: on the body it would undo the sticky top bar. */
   @media (max-width: 860px) {
-    :where(body[data-asking]) {
+    &:has(body[data-asking]) {
       overflow: hidden;
     }
   }
