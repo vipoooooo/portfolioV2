@@ -117,5 +117,5 @@ The API key lives only in Vercel's settings. It never reaches the browser or the
 1. A free Cloudflare account, with its account ID and a Workers AI token added in Vercel.
 2. A read-through of real answers on the preview, in English and Khmer.
 3. Confirm "ABA Bank, Product designer, Now". That line is a guess.
-4. The SmartNas recording shows the phone number 093 759 714. It is already public on today's site. Keep it or blur it?
+4. Done: the phone number is blurred in the SmartNas recording and pictures, on both sites.
 5. A read through the About text and the written answers.
