@@ -15,3 +15,9 @@ it("includes every project's facts and never mentions BillZone or he/him", () =>
   expect(brief).toContain("ABA Bank");
   expect(brief).not.toMatch(/billzone|\b(he|him|his)\b/i);
 });
+
+it("tells the AI not to upgrade Viphou's role", () => {
+  expect(buildBrief()).toContain(
+    "Give Viphou's role exactly as the facts do. Never say or suggest that they led, helped lead, managed or did something alone unless the facts say so."
+  );
+});

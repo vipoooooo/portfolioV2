@@ -109,6 +109,80 @@ describe("askCloudflare", () => {
     await expect(read()).rejects.toMatchObject({ status: expected });
   });
 
+  describe("when Cloudflare goes quiet", () => {
+    /** A reply that sends these pieces, then nothing until it is given up. */
+    const stall = (...pieces: string[]) =>
+      fetchMock.mockImplementationOnce(async (_, init) => {
+        const signal = init!.signal!;
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              for (const piece of pieces) {
+                controller.enqueue(new TextEncoder().encode(piece));
+              }
+              signal.addEventListener("abort", () =>
+                controller.error(signal.reason)
+              );
+            },
+          })
+        );
+      });
+    /** A request that isn't even answered until it is given up. */
+    const silence = () =>
+      fetchMock.mockImplementationOnce(
+        (_, init) =>
+          new Promise((_, reject) => {
+            const signal = init!.signal!;
+            signal.addEventListener("abort", () => reject(signal.reason));
+          })
+      );
+
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    it("asks again after 6 seconds without words", async () => {
+      stall(chunk({ role: "assistant", content: "" }));
+      reply(chunk({ content: "Hello" }));
+      const answer = read();
+      await vi.advanceTimersByTimeAsync(5_900);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(200);
+      await expect(answer).resolves.toBe("Hello");
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("gives up after the second try", async () => {
+      silence();
+      silence();
+      const answer = expect(read()).rejects.toThrow();
+      await vi.advanceTimersByTimeAsync(12_100);
+      await answer;
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("never starts over once words have arrived", async () => {
+      stall(chunk({ content: "Hel" }));
+      const leaving = new AbortController();
+      const answer = expect(read(leaving.signal)).rejects.toThrow();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(fetchMock.mock.calls[0][1]!.signal!.aborted).toBe(false);
+      leaving.abort();
+      await answer;
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not ask again for a visitor who left", async () => {
+      silence();
+      const leaving = new AbortController();
+      const answer = expect(read(leaving.signal)).rejects.toThrow();
+      await vi.advanceTimersByTimeAsync(1_000);
+      leaving.abort();
+      await answer;
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("stops when the visitor leaves", async () => {
     const leaving = new AbortController();
     reply(chunk({ content: "Hi" }));
