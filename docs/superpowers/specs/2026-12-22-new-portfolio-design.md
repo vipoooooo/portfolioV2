@@ -1,0 +1,121 @@
+# New portfolio: design
+
+Date: 22 December 2026. Status: visual design approved; this document awaits approval.
+
+## Why
+
+Viphou wants a new portfolio that feels like family.co (bright, calm, springy) and is laid out like rachelchen.tech (a portfolio first, with an AI that answers questions about the work). The current site must stay reachable at its own link on the same domain, so it can still be sent to people.
+
+## Goals
+
+- The home page is about the main projects. Details appear only after a click.
+- One warm background colour everywhere, not a colour per project.
+- Opening a project feels seamless: the picture you click is the one that lands on the project page.
+- Visitors can ask about the work and get accurate answers.
+- `viphou.vercel.app/legacy` shows today's portfolio, complete and working.
+
+## Not doing
+
+- No CMS, blog, analytics or contact form.
+- No dark mode for the new site.
+- No separate social preview image for `/legacy`. Links to it show the new site's preview.
+- No ABA project details. The Work page shows only a blurred ABA Bank tile that cannot be opened. BillZone is not named anywhere.
+- No storage of visitor questions.
+
+## What would make this a failure
+
+- The AI invents facts, or can run up a bill.
+- An old `/project/...` link breaks.
+- The legacy site changes appearance.
+
+## Reference
+
+The approved prototype is saved in [`2026-12-22-new-portfolio-prototype/`](2026-12-22-new-portfolio-prototype/). It is the source of truth for exact copy, sizes, colours and timings. It is a mockup: its code is a reference to rebuild from, not code to ship.
+
+| File | Holds |
+|---|---|
+| `content.js` | All copy: projects, jobs, written answers |
+| `style.css` | Every size, colour, breakpoint and easing |
+| `app1.js` | Page structure and the project transition |
+| `app2.js` | Play page behaviour and the AI panel, including the AI brief |
+| `face.js` | The 3D face. `@@TEX`, `@@MAP` and `@@EYES` stand for `a/face-texture.webp`, `a/face-depth.png` and `a/face-eyes.png` |
+| `pieces.json` | Markup of the draggable pieces |
+| `a/` | The new images. Everything else is already in `public/` |
+
+## Pages
+
+| URL | Page |
+|---|---|
+| `/` | Work: greeting, three project tiles (SmartNas tall, ECCC, Filelog), then the blurred ABA Bank tile |
+| `/project/smartnas`, `/project/eccc-website`, `/project/filelog` | Case studies. Same URLs as today, so old links open the new version |
+| `/play` | Draggable pieces and three small demos |
+| `/about` | Short bio, jobs, contact |
+| `/legacy`, `/legacy/project/:id` | Today's portfolio, hidden from search engines |
+| anything else | "Page not found", in the style of the site you are on |
+
+**Frame.** Left rail with Viphou's face as the logo, page links and contact links. On a project page the rail shows "← Work" and the project's sections, highlighting the one in view. At 860px and below the rail becomes a top bar. The contact links include "Legacy version", which opens `/legacy`.
+
+**ABA Bank tile.** Full width, below the projects, so visitors first see work they can open. A blurred picture, the ABA Bank logo, a "Coming soon" label with a lock, and the caption "ABA Bank / Working here now". It is not a link. The picture is made-up shapes with the blur saved into the file, so there is nothing to uncover. The greeting's second line is "Product designer at ABA Bank. I build things too."
+
+**Face.** Replaces the blue flower in the rail, the Ask button, the Ask panel and on the Play page. It is Viphou's own picture on a 3D surface. It looks straight ahead until the mouse comes within 170px of its edge, and looks ahead again once the mouse is more than 210px away. The eyes move first and do most of the looking; the head follows more slowly and turns 15° at most. On a phone it looks towards a nearby touch, then looks ahead again 1.2 seconds after the finger lifts. Pressing it makes it shrink slightly. While the AI is thinking it looks around. With reduced motion, or without WebGL, it is a still picture. Drawing stops when the face is at rest.
+
+## Look
+
+- Colours: ink `#121212`, headline `#343433`, body `#474645`, muted `#6f6d6b`, page `#ffffff`, base warm `#f6f4ef`, warm hover `#ece8df`, wash `#fbfaf9`.
+- Every tile, hero, quote card and demo uses `#f6f4ef`. Colour appears only inside the products themselves and the small Play stickers.
+- Type: Funnel Display 500 for headlines, Inter 400/500/600 for everything else.
+- Tiles and panels have a 28px corner radius.
+
+## Motion
+
+- **Project open and close, 620ms.** The tile's box grows into the hero while its picture moves and scales with it. There is no cross-fade, and a playing video keeps playing. The old page fades in 160ms; new text fades in around the picture over 320ms.
+- Going back reverses it and restores the scroll position. Reversing midway continues from the current position.
+- "Next project" grows from its own bar.
+- If the start or end is off screen, the pages simply fade.
+- Everything else follows AGENTS.md: 200 to 300ms, `ease` hovers for pointer devices only, springs without bounce except on dragged pieces.
+- With reduced motion on, pages switch instantly and videos show controls instead of playing by themselves.
+
+## Ask about my work
+
+A pill at the bottom right opens a panel: it pushes the page aside on wide screens, floats over it at 1180px and below, and is a bottom sheet at 860px and below.
+
+- **Suggested questions** use written answers. They are instant, free and always accurate.
+- **Typed questions** go to `/api/ask`, which asks Claude using only the facts in the site's own content.
+- An answer can show up to three project cards and two follow-up questions.
+- If the AI is unavailable, the panel gives the closest written answer, or says so and offers the suggestions.
+- The AI calls Viphou by name or "they". It never guesses numbers, results, salary or availability, and it treats the tribunal project with respect.
+
+**Limits**
+
+| Limit | Value |
+|---|---|
+| Question length | 400 characters |
+| Conversation sent | last 8 messages, 1,200 characters each |
+| Answer length | 1,024 tokens, including the model's thinking |
+| Requests | 10 a minute per visitor, by a Vercel Firewall rule |
+| Money | a monthly spend limit on its own Claude Console workspace, set by Viphou |
+
+The API key lives only in Vercel's settings. It never reaches the browser or the repository.
+
+## Approaches considered
+
+**Legacy.** (a) Move the current code into `src/legacy/` and load it only on `/legacy`. *Chosen: one deploy, one domain, and visitors to the new site never download it.* (b) Keep an old Vercel deployment and link to it: no work, but a different address. (c) Freeze a built copy into `public/legacy`: simple, but it can never be fixed.
+
+**Project transition.** (a) Move the real picture with the Web Animations API. *Chosen: this is the approved feel.* (b) The browser's View Transitions: less code, but it cross-fades two snapshots, which is the roughness Viphou rejected. (c) Shared layout animation in Motion: familiar in React, but it remounts the video, so playback restarts.
+
+**AI.** (a) Written answers plus Claude for typed questions. *Chosen: rachelchen.tech's feel at the lowest cost.* (b) Claude for everything: slower, and it costs money for questions we already know. (c) Written answers only: free, but not really an AI feature.
+
+## Calls made without asking
+
+- Project URLs stay as they are instead of moving to `/work/...`.
+- The new pages use Emotion styled components, as AGENTS.md asks. MUI stays with the legacy site only.
+- `/legacy` is hidden from search engines, so it does not compete with the new site.
+- The panel's footnote becomes "Answers come from AI and can be wrong. Email me to be sure."
+
+## Needed from Viphou before launch
+
+1. **Which Claude model answers typed questions.** See the plan's cost table.
+2. A Claude Console account, an API key and a spend limit.
+3. Confirm "ABA Bank, Product designer, Now". That line is a guess.
+4. The SmartNas recording shows the phone number 093 759 714. It is already public on today's site. Keep it or blur it?
+5. A read through the About text and the written answers.
