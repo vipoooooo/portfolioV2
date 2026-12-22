@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from "react";
 import { BrowserRouter, useLocation } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react";
 import NewSite from "./components/site/NewSite";
 
 const LegacyApp = lazy(() => import("./legacy/LegacyApp"));
@@ -20,6 +21,8 @@ const Site: React.FC = () => {
 const App: React.FC = () => (
   <BrowserRouter>
     <Site />
+    {/* Counts page visits in Vercel Analytics. Off while developing. */}
+    {import.meta.env.PROD && <Analytics mode="production" />}
   </BrowserRouter>
 );
 
