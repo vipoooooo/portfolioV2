@@ -1,4 +1,5 @@
 import React from "react";
+import { observePlayback } from "../../utils/observePlayback";
 
 type InViewVideoProps = Omit<
   React.ComponentPropsWithoutRef<"video">,
@@ -19,19 +20,7 @@ const InViewVideo: React.FC<InViewVideoProps> = (props) => {
     const video = videoRef.current;
     if (!video || reduceMotion) return;
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          // Browsers may refuse autoplay (e.g. low power mode); keep the poster.
-          video.play().catch(() => {});
-        } else {
-          video.pause();
-        }
-      },
-      { threshold: 0.25 }
-    );
-    observer.observe(video);
-    return () => observer.disconnect();
+    return observePlayback(video, 0.25);
   }, [reduceMotion]);
 
   return (

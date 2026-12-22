@@ -5,7 +5,7 @@
 export type ProjectId = "smartnas" | "eccc-website" | "filelog";
 
 export type SectionExtra =
-  | { kind: "image"; src: string; alt: string }
+  | { kind: "image"; src: string; alt: string; ratio: string }
   | { kind: "video"; src: string; poster: string; caption: string }
   | {
       kind: "videos";
@@ -153,6 +153,7 @@ export const projects: Project[] = [
         extra: {
           kind: "image",
           src: "/work/eccc.jpg",
+          ratio: "1200 / 675",
           alt: "The ECCC home page on a laptop",
         },
       },
@@ -230,6 +231,7 @@ export const projects: Project[] = [
         extra: {
           kind: "image",
           src: "/work/f-final.jpg",
+          ratio: "1600 / 1232",
           alt: "Filelog on a tablet and a phone",
         },
       },
@@ -241,6 +243,7 @@ export const projects: Project[] = [
         extra: {
           kind: "image",
           src: "/work/f-comp.jpg",
+          ratio: "1400 / 1416",
           alt: "The Filelog component library",
         },
       },
@@ -251,6 +254,7 @@ export const projects: Project[] = [
         extra: {
           kind: "image",
           src: "/work/f-screens.jpg",
+          ratio: "1600 / 1134",
           alt: "Filelog screens at each breakpoint",
         },
       },
