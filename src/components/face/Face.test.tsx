@@ -1,4 +1,4 @@
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { restoreBrowser, stubBrowser } from "../../test/browser";
 import Face from "./Face";
@@ -57,6 +57,69 @@ describe("Face", () => {
   });
 });
 
+describe("blinking", () => {
+  /** Renders a face in a button and steps through its frames by hand. */
+  const setUp = async () => {
+    stubBrowser();
+    loadImagesAtOnce();
+    const lids: number[] = [];
+    fakeWebGL((closed) => lids.push(closed));
+    let next: FrameRequestCallback | null = null;
+    let now = 1000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    vi.stubGlobal("cancelAnimationFrame", () => (next = null));
+    vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => {
+      next = run;
+      return 1;
+    });
+    vi.resetModules();
+    const { default: FreshFace } = await import("./Face");
+    const { getByRole } = render(
+      <button>
+        <FreshFace size={60} />
+      </button>
+    );
+    await act(async () => {});
+    const play = (ms: number) => {
+      const from = lids.length;
+      for (const end = now + ms; now < end; ) {
+        now += 16;
+        const run = next;
+        next = null;
+        run?.(now);
+      }
+      return lids.slice(from);
+    };
+    play(200);
+    return { button: getByRole("button"), play, resting: () => next === null };
+  };
+
+  it("closes the eyes fully on a quick click, then opens them", async () => {
+    const { button, play, resting } = await setUp();
+    expect(resting()).toBe(true);
+    fireEvent.pointerDown(button);
+    const closing = play(32);
+    fireEvent.pointerUp(button);
+    fireEvent.click(button, { detail: 1 });
+    expect(Math.max(...closing, ...play(100))).toBeGreaterThan(0.95);
+    expect(play(500).at(-1)).toBeLessThan(0.01);
+    expect(resting()).toBe(true);
+  });
+
+  it("keeps the eyes closed while pressed", async () => {
+    const { button, play } = await setUp();
+    fireEvent.pointerDown(button);
+    expect(play(1000).at(-1)).toBeGreaterThan(0.95);
+  });
+
+  it("blinks when the button is used from the keyboard", async () => {
+    const { button, play } = await setUp();
+    fireEvent.click(button, { detail: 0 });
+    expect(Math.max(...play(130))).toBeGreaterThan(0.95);
+    expect(play(500).at(-1)).toBeLessThan(0.01);
+  });
+});
+
 describe("lookAt", () => {
   const face = { x: 0, y: 0, width: 60, height: 60 };
   const right = (fromEdge: number) => ({ x: 60 + fromEdge, y: 30 });
@@ -93,14 +156,16 @@ function loadImagesAtOnce() {
 }
 
 /** Just enough of a drawing context for the renderer to believe it works. */
-function fakeWebGL() {
+function fakeWebGL(onLid: (closed: number) => void = () => {}) {
   const context = new Proxy(
     {},
     {
       get: (_, name) =>
         name === "getImageData"
           ? () => ({ data: new Uint8ClampedArray(64) })
-          : () => 1,
+          : name === "uniform1f"
+            ? (_: unknown, closed: number) => onLid(closed)
+            : () => 1,
       set: () => true,
     }
   );

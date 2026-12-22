@@ -1,7 +1,7 @@
 /**
  * Viphou's face: a picture stretched over a height map, drawn in WebGL and
  * turning towards a pointer close by. The eyes go first and furthest; the head
- * follows a little. One hidden canvas draws every copy on the page.
+ * follows a little. A click makes it blink. One hidden canvas draws every copy on the page.
  */
 export interface Point {
   x: number;
@@ -24,6 +24,8 @@ const EYE_Y = 4.5;
 /** Notice a pointer this close to the edge; lose it a little later. */
 const NEAR = 170;
 const LEAVE = 210;
+/** Shortest time the eyes stay shut, so a quick click is still a full blink. */
+const BLINK_MS = 120;
 /** How long a phone's face keeps looking after the finger lifts. */
 const TOUCH_MEMORY_MS = 1200;
 
@@ -31,10 +33,22 @@ const VERTEX = `attribute vec3 p;attribute vec3 n;attribute vec2 t;uniform vec3 
 mat3 turn(){float a=cos(r.x),b=sin(r.x),c=cos(r.y),d=sin(r.y);return mat3(a,0.,-b,0.,1.,0.,b,0.,a)*mat3(1.,0.,0.,0.,c,-d,0.,d,c);}
 void main(){mat3 m=turn();vec3 w=m*(p-vec3(0.,0.,.1))+vec3(0.,0.,.1);v=t;q=m*n;o=n;float k=1.0+w.z*.22;gl_Position=vec4(w.xy*2.*r.z*k,-w.z*.8,1.);}`;
 
-const FRAGMENT = `precision highp float;uniform sampler2D s;uniform sampler2D e;uniform vec2 g;varying vec2 v;varying vec3 q;varying vec3 o;
+/**
+ * lids(): how far (0 to 1) `shut` pulls the skin above an eye down over it.
+ * Each eye is a pair of curves, upper and lower lid, fitted to the picture. The
+ * 7 pixels of lashes keep their width and darken as they meet; the 23 above
+ * them stretch.
+ */
+const FRAGMENT = `precision highp float;uniform sampler2D s;uniform sampler2D e;uniform vec2 g;uniform float shut;varying vec2 v;varying vec3 q;varying vec3 o;
 vec3 eye(vec2 p,float row){vec2 u=clamp((p-vec2(220.,470.))/vec2(512.,64.),.012,.988);return texture2D(e,vec2(u.x,(u.y+row)*.5)).rgb;}
-void main(){vec4 c=texture2D(s,v);if(c.a<.5)discard;vec2 k=v*970.-10.;float lid=eye(k,1.).r;
-c.rgb=mix(c.rgb,eye(k-g,0.),eye(k-g,1.).b*lid);c.rgb=mix(c.rgb,vec3(.93,.92,.95),eye(k-g*.7,1.).g*lid);vec3 l=normalize(vec3(.35,.5,.8)),n=normalize(q);
+float curve(float t,vec4 a,float b){return a.x+t*(a.y+t*(a.z+t*(a.w+t*b)));}
+vec3 lids(vec2 k){bool left=k.x<472.;float t=(k.x-(left?350.:594.))/44.5;if(abs(t)>=1.)return vec3(k,0.);
+float u=left?curve(t,vec4(490.9,-1.4,11.6,4.2),8.):curve(t,vec4(489.,.4,14.6,-1.4),6.7);
+float l=left?curve(t,vec4(522.3,.8,-11.1,2.3),-.9):curve(t,vec4(521.,.6,-14.7,-2.1),4.6);
+float drop=(max(l-u,0.)+4.*(1.-t*t))*shut,up=u+drop-k.y;if(up<0.||up>30.+drop)return vec3(k,0.);
+return vec3(k.x,u-(up<7.?up:7.+(up-7.)*23./(23.+drop)),1.+shut*sqrt(1.-t*t)*(1.-smoothstep(2.5,7.,up)));}
+void main(){vec2 k=v*970.-10.;vec3 h=lids(k);vec4 c=texture2D(s,(h.xy+10.)/970.);if(c.a<.5)discard;float lid=eye(k,1.).r*(1.-min(h.z,1.)*step(.001,shut));
+c.rgb=mix(c.rgb,vec3(.13,.08,.07),max(h.z-1.,0.)*.8);c.rgb=mix(c.rgb,eye(k-g,0.),eye(k-g,1.).b*lid);c.rgb=mix(c.rgb,vec3(.93,.92,.95),eye(k-g*.7,1.).g*lid);vec3 l=normalize(vec3(.35,.5,.8)),n=normalize(q);
 float d=dot(n,l)-dot(normalize(o),l),g=pow(max(dot(reflect(-l,n),vec3(0.,0.,1.)),0.),36.)*.16;gl_FragColor=vec4(c.rgb*(1.+.55*d)+g,1.);}`;
 
 /** Where a face should look, from -1 to 1 on each axis. */
@@ -61,6 +75,10 @@ interface FaceState {
   eyeX: number;
   eyeY: number;
   scale: number;
+  /** How far the eyes are closed, from 0 to 1. */
+  shut: number;
+  /** The eyes stay closed until this time. */
+  shutUntil: number;
   near: boolean;
   pressed: boolean;
   dirty: boolean;
@@ -71,6 +89,7 @@ interface Renderer {
   canvas: HTMLCanvasElement;
   turn: WebGLUniformLocation | null;
   gaze: WebGLUniformLocation | null;
+  shut: WebGLUniformLocation | null;
   count: number;
 }
 
@@ -213,6 +232,7 @@ const buildRenderer = (
     canvas,
     turn: gl.getUniformLocation(program, "r"),
     gaze: gl.getUniformLocation(program, "g"),
+    shut: gl.getUniformLocation(program, "shut"),
     count: mesh.indices.length,
   };
 };
@@ -220,7 +240,7 @@ const buildRenderer = (
 const draw = (face: FaceState) => {
   const context = face.canvas.getContext("2d");
   if (!renderer || !context) return;
-  const { gl, canvas, turn, gaze, count } = renderer;
+  const { gl, canvas, turn, gaze, shut, count } = renderer;
   const shown = face.host.offsetWidth || face.size;
   const size = Math.round(shown * Math.min(devicePixelRatio || 1, 3));
   // Drawn at twice the size, then scaled down, for smooth edges.
@@ -233,6 +253,7 @@ const draw = (face: FaceState) => {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.uniform3f(turn, face.headX, -face.headY, 0.96 * face.scale);
   gl.uniform2f(gaze, face.eyeX * EYE_X, face.eyeY * EYE_Y);
+  gl.uniform1f(shut, face.shut);
   gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
 
   context.imageSmoothingQuality = "high";
@@ -254,7 +275,7 @@ const advance = (face: FaceState, time: number, dt: number) => {
 
   let moving = face.busy;
   const ease = (
-    key: "headX" | "headY" | "eyeX" | "eyeY" | "scale",
+    key: "headX" | "headY" | "eyeX" | "eyeY" | "scale" | "shut",
     goal: number,
     speed: number
   ) => {
@@ -267,6 +288,9 @@ const advance = (face: FaceState, time: number, dt: number) => {
   ease("eyeX", look.x, 17);
   ease("eyeY", look.y, 17);
   ease("scale", face.pressed ? 0.9 : 1, 22);
+  const closing = time < face.shutUntil;
+  ease("shut", face.pressed || closing ? 1 : 0, closing ? 55 : 22);
+  if (closing) moving = true;
   return moving;
 };
 
@@ -357,6 +381,8 @@ export const addFace = (host: HTMLElement, size: number, busy: boolean) => {
     eyeX: 0,
     eyeY: 0,
     scale: 1,
+    shut: 0,
+    shutUntil: 0,
     near: false,
     pressed: false,
     dirty: true,
@@ -369,15 +395,24 @@ export const addFace = (host: HTMLElement, size: number, busy: boolean) => {
   wake();
 
   const button = host.closest<HTMLElement>("a, button") ?? host;
+  const blink = () => {
+    face.shutUntil = performance.now() + BLINK_MS;
+    wake();
+  };
   const press = () => {
     face.pressed = true;
-    wake();
+    blink();
+  };
+  const click = (event: MouseEvent) => {
+    // A pointer has already blinked by now; the keyboard has not.
+    if (event.detail === 0) blink();
   };
   const release = () => {
     face.pressed = false;
     wake();
   };
   button.addEventListener("pointerdown", press);
+  button.addEventListener("click", click);
   button.addEventListener("pointerup", release);
   button.addEventListener("pointerleave", release);
   button.addEventListener("pointercancel", release);
@@ -390,6 +425,7 @@ export const addFace = (host: HTMLElement, size: number, busy: boolean) => {
   return () => {
     resize.disconnect();
     button.removeEventListener("pointerdown", press);
+    button.removeEventListener("click", click);
     button.removeEventListener("pointerup", release);
     button.removeEventListener("pointerleave", release);
     button.removeEventListener("pointercancel", release);
