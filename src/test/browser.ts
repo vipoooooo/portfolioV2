@@ -1,0 +1,26 @@
+import { vi } from "vitest";
+
+/** Browser features that jsdom lacks. Call in beforeEach. */
+export const stubBrowser = ({ reducedMotion = false } = {}) => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: reducedMotion && query.includes("reduced-motion"),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  class Observer {
+    observe = () => {};
+    unobserve = () => {};
+    disconnect = () => {};
+  }
+  vi.stubGlobal("IntersectionObserver", Observer);
+  vi.stubGlobal("ResizeObserver", Observer);
+  vi.stubGlobal("scrollTo", vi.fn());
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue();
+};
+
+export const restoreBrowser = () => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+};

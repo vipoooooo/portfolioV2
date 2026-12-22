@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from "react";
 import { BrowserRouter, useLocation } from "react-router-dom";
+import NewSite from "./components/site/NewSite";
 
 const LegacyApp = lazy(() => import("./legacy/LegacyApp"));
 
@@ -13,7 +14,7 @@ const Site: React.FC = () => {
       </Suspense>
     );
   }
-  return <p>New site</p>;
+  return <NewSite />;
 };
 
 const App: React.FC = () => (

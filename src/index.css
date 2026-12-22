@@ -61,6 +61,58 @@ html[data-site="legacy"] body {
   color: #ffffff;
 }
 
+/* New site. :where() keeps these weaker than any styled component. */
+:where(html[data-site="new"]) {
+  overflow-x: clip;
+  color-scheme: light;
+
+  :where(body) {
+    font: 400 17px/26px Inter, system-ui, sans-serif;
+    letter-spacing: -0.22px;
+    overflow-x: clip;
+  }
+
+  :where(*) {
+    min-width: 0;
+  }
+
+  :where(h1, h2, h3, p, ul, figure, dl, dd) {
+    margin: 0;
+    padding: 0;
+  }
+
+  :where(ul) {
+    list-style: none;
+  }
+
+  :where(a) {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  :where(button, input) {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+
+  :where(button) {
+    cursor: pointer;
+  }
+
+  :where(img, video) {
+    display: block;
+  }
+
+  :where(:focus-visible) {
+    outline: 2px solid #0a6cd6;
+    outline-offset: 3px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
