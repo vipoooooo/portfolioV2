@@ -87,18 +87,29 @@ const Screens = styled.div`
   }
 `;
 
+/** The frame picture has a hole for the screen, 13px in from each side. */
 const Phone = styled.div`
   position: relative;
   width: 200px;
   height: 403px;
+
+  /* Black glass under the frame, so no background shows at the hole's edge. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 9px;
+    border-radius: 30px;
+    background: #000000;
+  }
 `;
 
 const Screen = styled.img`
   position: absolute;
-  left: 6.7%;
-  top: 3.2%;
-  width: 86.7%;
-  border-radius: 22px;
+  /* A little larger than the hole, so its soft edges sit under the frame. */
+  left: 12px;
+  top: 10.5px;
+  width: 176px;
+  border-radius: 24px;
 `;
 
 const PhoneFrame = styled.img`
