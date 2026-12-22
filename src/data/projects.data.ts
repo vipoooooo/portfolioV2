@@ -12,17 +12,6 @@ export const projects: Project[] = [
     image: "/projects/centralize/thumbnail.webp",
     badge: "UNLOCK SOON",
     color: "#FC6B6A",
-    details: {
-      role: "Product Designer",
-      team: "FTTH & Cloud Service",
-      duration: "2 months",
-      overview:
-        "A comprehensive platform to centralize merchant profiles across multiple payment systems.",
-      challenge:
-        "Multiple disconnected systems created inefficiencies and data inconsistencies across various merchant touchpoints.",
-      solution:
-        "Unified dashboard with real-time synchronization and intuitive management interface that streamlines operations.",
-    },
   },
   {
     id: "smartnas",
@@ -36,7 +25,7 @@ export const projects: Project[] = [
     color: "#30D158",
     details: {
       role: "Product Designer",
-      team: "Customer Expecience & Digital Touchpoint",
+      team: "Customer Experience & Digital Touchpoint",
       duration: "Dec 2023 - Apr 2025",
       overview:
         "Complete redesign of SmartNas mobile application focusing on user experience and modern design principles.",

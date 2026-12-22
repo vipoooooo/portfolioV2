@@ -2,6 +2,7 @@ import React, { Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 import { Box, CircularProgress } from "@mui/material";
 import { routes } from "./routes.config";
+import { usePageTitle } from "../hooks/usePageTitle";
 
 import ScrollToTop from "../components/scroll/ScrollToTop";
 const LoadingFallback: React.FC = () => (
@@ -17,7 +18,10 @@ const LoadingFallback: React.FC = () => (
   </Box>
 );
 
-const NotFoundPage: React.FC = () => (
+const NotFoundPage: React.FC = () => {
+  usePageTitle("Page not found");
+
+  return (
   <Box
     sx={{
       display: "flex",
@@ -64,7 +68,8 @@ const NotFoundPage: React.FC = () => (
       Go Back Home
     </Box>
   </Box>
-);
+  );
+};
 
 const AppRoutes: React.FC = () => {
   return (

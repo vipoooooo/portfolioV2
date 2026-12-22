@@ -6,13 +6,17 @@ import Smartnas from "./details/Smartnas";
 import Eccc from "./details/Eccc";
 import Filelog from "./details/Filelog";
 import Default from "./details/Default";
+import { usePageTitle } from "../hooks/usePageTitle";
 import type { DetailComponentProps } from "../components/project-detail/DetailLayout";
 
 const ProjectDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const project = projects.find((p) => p.id === id);
+  const project = projects.find(
+    (p) => p.id === id && p.active !== false
+  );
+  usePageTitle(project?.title ?? "Project not found");
 
   if (!project) {
     return (

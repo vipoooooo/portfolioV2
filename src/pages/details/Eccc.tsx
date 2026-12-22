@@ -5,6 +5,7 @@ import DetailLayout, {
   type DetailComponentProps,
 } from "../../components/project-detail/DetailLayout";
 import TitleWithDesc from "../../components/shared/TitleWithDesc";
+import InViewVideo from "../../components/shared/InViewVideo";
 import Divider from "../../components/shared/Divider";
 import { data3y8m20d, dataJustice, dataKhmerrough } from "../../data/eccc.data";
 
@@ -12,6 +13,7 @@ interface EcccMediaSectionProps {
   title: string;
   subtitle: string;
   videoSrc: string;
+  posterSrc: string;
   images: string[];
 }
 
@@ -57,7 +59,7 @@ const VisitWebsite = () => {
         className="visit-image"
         component="img"
         src="/projects/eccc/visitwebsite.webp"
-        alt="soilder's watching the smoky horizon"
+        alt="Soldiers watching the smoky horizon"
         sx={{
           position: "absolute",
           top: { xs: "-20%", sm: "-170%" },
@@ -121,7 +123,7 @@ const Responsibility = () => {
   return (
     <TitleWithDesc
       title="Responsibility"
-      description="When I joined the project, the visual direction and conceptual foundation were already in place. My role was to take that vision , originally conceived without a deep understanding of web interaction and make it practical, accessible, and responsive. I designed the UI components, refined the interaction patterns, and structured pages for archival content, documents, and non-linear storytelling. Throughout the process, I collaborated closely with the brand director and development team to ensure the final experience stayed true to the intended tone while remaining easy to navigate and precise in presenting historical information."
+      description="When I joined the project, the visual direction and conceptual foundation were already in place. My role was to take that vision, originally conceived without a deep understanding of web interaction, and make it practical, accessible, and responsive. I designed the UI components, refined the interaction patterns, and structured pages for archival content, documents, and non-linear storytelling. Throughout the process, I collaborated closely with the brand director and development team to ensure the final experience stayed true to the intended tone while remaining easy to navigate and precise in presenting historical information."
     />
   );
 };
@@ -130,13 +132,14 @@ const EcccMediaSection: React.FC<EcccMediaSectionProps> = ({
   title,
   subtitle,
   videoSrc,
+  posterSrc,
   images,
 }) => {
   const rowRef = React.useRef<HTMLDivElement | null>(null);
   const marqueeImages = React.useMemo(() => [...images, ...images], [images]);
 
   React.useEffect(() => {
-    if (typeof window === "undefined") {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
     let lastScrollY = window.scrollY;
@@ -210,12 +213,10 @@ const EcccMediaSection: React.FC<EcccMediaSectionProps> = ({
             }}
           />
           <Box
-            component="video"
+            component={InViewVideo}
             src={videoSrc}
-            muted
-            autoPlay
-            loop
-            playsInline
+            poster={posterSrc}
+            aria-label={`Screen recording: ${title}`}
             sx={{
               // zIndex: -1,
               position: "absolute",
@@ -327,7 +328,7 @@ const Result = () => {
     <Box sx={{ display: "flex", flexDirection: "column" }}>
       <TitleWithDesc
         title="Result"
-        description="After many months of user research, gather feedbacks, internal meeting back and forth, user testing, we finally came up with the final product that not only support all the complexity of the business but also modernize and make it personalize tailored to each users."
+        description="The final site presents the history of the Khmer Rouge and the tribunal as three interactive stories, alongside structured pages for cases, documents and archival resources. It keeps the restrained tone set by the brand direction while making the record easier for the public to navigate."
       />
       {mediaSections.map((section) => (
         <EcccMediaSection
@@ -335,6 +336,7 @@ const Result = () => {
           title={section.title}
           subtitle={section.subtitle}
           videoSrc={section.media.videoSrc}
+          posterSrc={section.media.posterSrc}
           images={section.media.imageSrc}
         />
       ))}

@@ -1,5 +1,6 @@
 type ProjectMedia = {
   videoSrc: string;
+  posterSrc: string;
   imageSrc: string[];
 };
 
@@ -47,7 +48,7 @@ const imageMap = {
 export const other: others[] = [
   {
     img: "/projects/eccc/other/1.webp",
-    title: "Non-Judical Measures",
+    title: "Non-Judicial Measures",
   },
   {
     img: "/projects/eccc/other/2.webp",
@@ -55,11 +56,11 @@ export const other: others[] = [
   },
   {
     img: "/projects/eccc/other/3.webp",
-    title: "Administation",
+    title: "Administration",
   },
   {
     img: "/projects/eccc/other/4.webp",
-    title: "Office of Co-investigating judges",
+    title: "Office of Co-Investigating Judges",
   },
   {
     img: "/projects/eccc/other/5.webp",
@@ -78,6 +79,7 @@ export const projectMedia: Record<Folder, ProjectMedia> = Object.fromEntries(
     folder,
     {
       videoSrc: `/projects/eccc/${folder}/animation.mp4`,
+      posterSrc: `/projects/eccc/${folder}/poster.jpg`,
       imageSrc: files.map((file) => `/projects/eccc/${folder}/${file}`),
     },
   ])

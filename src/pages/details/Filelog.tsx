@@ -114,7 +114,7 @@ const Breakpoints = () => {
       <Box
         component="img"
         src={componentImageSrc}
-        alt="Components of Filelog"
+        alt="Filelog screens at each breakpoint"
         sx={{
           width: "auto",
           height: "auto",
@@ -130,11 +130,11 @@ const Breakpoints = () => {
 const Final = () => {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-      <Typography variant="t1">Breakpoints</Typography>
+      <Typography variant="t1">Final design</Typography>
       <Box
         component="img"
         src="/projects/filelog/final.webp"
-        alt="Components of Filelog"
+        alt="Final Filelog screens"
         sx={{
           width: "auto",
           height: "auto",

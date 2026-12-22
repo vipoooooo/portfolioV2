@@ -28,7 +28,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           position: "relative",
           zIndex: 1,
           backgroundColor: "background.default",
-          mb: { xs: "220px", md: "260px" },
+          // `clip` (not `hidden`) keeps the sticky footer working
+          overflowX: "clip",
           borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
         }}
       >

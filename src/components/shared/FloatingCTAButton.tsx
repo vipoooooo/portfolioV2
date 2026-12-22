@@ -54,7 +54,7 @@ interface FloatingCTAButtonProps extends Omit<ButtonProps, "variant"> {
 
 const FloatingCTAButton: React.FC<FloatingCTAButtonProps> = ({
   label,
-  iconSrc = "hello/hi5.svg",
+  iconSrc = "/global/hi5.svg",
   appearance = "solid",
   height = 48,
   borderRadius = 24,
@@ -161,7 +161,7 @@ const FloatingCTAButton: React.FC<FloatingCTAButtonProps> = ({
         <Box
           component="img"
           src={iconSrc}
-          alt="cta-icon"
+          alt=""
           className="cta-icon"
           sx={{ width: "18px", height: "18px", zIndex: 1 }}
         />

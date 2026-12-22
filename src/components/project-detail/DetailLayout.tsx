@@ -176,7 +176,7 @@ const DetailLayout: React.FC<DetailLayoutProps> = ({
                 filter: summaryVisible ? "blur(0px)" : "blur(10px)",
                 transform: summaryVisible ? "translateY(0)" : "translateY(5px)",
                 transition:
-                  "opacity 600ms ease, filter 600ms ease, transform 600ms ease",
+                  "opacity 300ms cubic-bezier(.215, .61, .355, 1), filter 300ms cubic-bezier(.215, .61, .355, 1), transform 300ms cubic-bezier(.215, .61, .355, 1)",
               }}
             >
               Introducing
@@ -190,7 +190,7 @@ const DetailLayout: React.FC<DetailLayoutProps> = ({
                 filter: titleVisible ? "blur(0px)" : "blur(10px)",
                 transform: titleVisible ? "translateY(0)" : "translateY(10px)",
                 transition:
-                  "opacity 600ms ease, filter 600ms ease, transform 600ms ease",
+                  "opacity 300ms cubic-bezier(.215, .61, .355, 1), filter 300ms cubic-bezier(.215, .61, .355, 1), transform 300ms cubic-bezier(.215, .61, .355, 1)",
               }}
             >
               {project.title}
@@ -207,7 +207,7 @@ const DetailLayout: React.FC<DetailLayoutProps> = ({
                   ? "translateY(0)"
                   : "translateY(10px)",
                 transition:
-                  "opacity 600ms ease, filter 600ms ease, transform 600ms ease",
+                  "opacity 300ms cubic-bezier(.215, .61, .355, 1), filter 300ms cubic-bezier(.215, .61, .355, 1), transform 300ms cubic-bezier(.215, .61, .355, 1)",
               }}
             >
               {project.description}
@@ -219,7 +219,7 @@ const DetailLayout: React.FC<DetailLayoutProps> = ({
               sx={{
                 opacity: qrVisible ? 1 : 0,
                 transform: qrVisible ? "translateY(0)" : "translateY(10px)",
-                transition: "opacity 600ms ease, transform 600ms ease",
+                transition: "opacity 300ms cubic-bezier(.215, .61, .355, 1), transform 300ms cubic-bezier(.215, .61, .355, 1)",
               }}
             >
               <QrDownloadCard />
@@ -244,7 +244,7 @@ const DetailLayout: React.FC<DetailLayoutProps> = ({
                 sx={{
                   opacity: metaVisible ? 1 : 0,
                   transform: metaVisible ? "translateY(0)" : "translateY(10px)",
-                  transition: "opacity 600ms ease, transform 600ms ease",
+                  transition: "opacity 300ms cubic-bezier(.215, .61, .355, 1), transform 300ms cubic-bezier(.215, .61, .355, 1)",
                 }}
               >
                 <Typography sx={{ fontWeight: "500" }}>{item.label}</Typography>

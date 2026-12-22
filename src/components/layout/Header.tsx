@@ -29,13 +29,20 @@ const Header: React.FC = () => {
   }, []);
 
   React.useEffect(() => {
+    // Only the home page has a hero, so never poll for it elsewhere.
+    if (location.pathname !== "/") {
+      setHeroInView(false);
+      return;
+    }
+
     let heroEl: HTMLElement | null = null;
+    let frameId = 0;
 
     const findHeroAndAttach = () => {
       heroEl = document.getElementById("hero-section");
 
       if (!heroEl) {
-        requestAnimationFrame(findHeroAndAttach);
+        frameId = requestAnimationFrame(findHeroAndAttach);
         return;
       }
 
@@ -60,7 +67,10 @@ const Header: React.FC = () => {
     let cleanup = () => {};
     findHeroAndAttach();
 
-    return () => cleanup();
+    return () => {
+      cancelAnimationFrame(frameId);
+      cleanup();
+    };
   }, [location.pathname]);
 
   const scrollToSection = React.useCallback((sectionId: string) => {
@@ -69,7 +79,13 @@ const Header: React.FC = () => {
     }
     const sectionEl = document.getElementById(sectionId);
     if (sectionEl) {
-      sectionEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+      sectionEl.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
     }
   }, []);
 
@@ -109,7 +125,7 @@ const Header: React.FC = () => {
         zIndex: 1000,
         opacity: hasAnimated ? 1 : 0,
         transform: hasAnimated ? "translateY(0)" : "translateY(-20px)",
-        transition: "opacity 0.6s ease-out, transform 0.6s ease-out",
+        transition: "opacity 300ms cubic-bezier(.215, .61, .355, 1), transform 300ms cubic-bezier(.215, .61, .355, 1)",
       }}
     >
       <Box
@@ -184,7 +200,6 @@ const Header: React.FC = () => {
                   border: "none",
                   p: 0,
                   font: "inherit",
-                  opacity: isLocked ? 0.6 : 1,
                   "&:hover": {
                     color: isLocked ? "text.secondary" : "white",
                     "& img": {

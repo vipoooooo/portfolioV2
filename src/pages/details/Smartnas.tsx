@@ -20,7 +20,7 @@ export const UserReviewsCarousel = () => {
   return (
     <Box
       sx={{
-        width: "99vw",
+        width: "100vw",
         position: "relative",
         left: "50%",
         right: "50%",
@@ -40,12 +40,12 @@ export const UserReviewsCarousel = () => {
         "&::before": {
           left: 0,
           background:
-            "linear-gradient(90deg, rgba(10,10,10,1) 0%, rgba(10,10,10,0) 100%)",
+            "linear-gradient(90deg, rgba(11,12,13,1) 0%, rgba(11,12,13,0) 100%)",
         },
         "&::after": {
           right: 0,
           background:
-            "linear-gradient(270deg, rgba(10,10,10,1) 0%, rgba(10,10,10,0) 100%)",
+            "linear-gradient(270deg, rgba(11,12,13,1) 0%, rgba(11,12,13,0) 100%)",
         },
       }}
     >
@@ -118,7 +118,7 @@ const RevampReasonSection = () => {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: "48px" }}>
       <TitleWithDesc
-        title="Why we decide to do the revamp"
+        title="Why we decided to do the revamp"
         description="SmartNas 3.0 started as a modular, flexible app, but years of added products, plans, and features caused it to drift from its original structure. Inconsistencies grew, navigation became harder, and the lack of a modern design system made the experience feel outdated and confusing for many users."
       />
       <UserReviewsCarousel />
@@ -244,7 +244,7 @@ const DemoSection = () => {
               A homepage designed around what truly matters.
             </Typography>
             <Typography variant="b2">
-              puts each user's essential data front and center, balance, plans,
+              Puts each user's essential data front and center: balance, plans,
               benefits, and shortcuts, all personalized, accessible, and easy to
               understand at a glance.
             </Typography>
@@ -469,10 +469,7 @@ const AppShowcase = () => {
 
               <Typography
                 variant="b2"
-                sx={{
-                  color: "text.secondary",
-                  fontWeight: 500,
-                }}
+                sx={{ fontWeight: 500 }}
               >
                 {item.label}
               </Typography>

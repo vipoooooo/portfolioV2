@@ -58,7 +58,7 @@ const HeroSection: React.FC = () => {
           filter: titleVisible ? "blur(0px)" : "blur(10px)",
           transform: titleVisible ? "translateY(0)" : "translateY(16px)",
           transition:
-            "opacity 600ms ease, filter 600ms ease, transform 600ms ease",
+            "opacity 300ms cubic-bezier(.215, .61, .355, 1), filter 300ms cubic-bezier(.215, .61, .355, 1), transform 300ms cubic-bezier(.215, .61, .355, 1)",
         }}
       >
         This is viphou.
@@ -72,10 +72,10 @@ const HeroSection: React.FC = () => {
           filter: descriptionVisible ? "blur(0px)" : "blur(10px)",
           transform: descriptionVisible ? "translateY(0)" : "translateY(16px)",
           transition:
-            "opacity 600ms ease, filter 600ms ease, transform 600ms ease",
+            "opacity 300ms cubic-bezier(.215, .61, .355, 1), filter 300ms cubic-bezier(.215, .61, .355, 1), transform 300ms cubic-bezier(.215, .61, .355, 1)",
         }}
       >
-        He design and build digital products that connect clarity with craft &
+        He designs and builds digital products that connect clarity with craft &
         the belief it's one of the most malleable mediums we have.
       </Typography>
       <Box
@@ -88,7 +88,7 @@ const HeroSection: React.FC = () => {
           filter: marqueeVisible ? "blur(0px)" : "blur(8px)",
           transform: marqueeVisible ? "translateY(0)" : "translateY(14px)",
           transition:
-            "opacity 600ms ease, filter 600ms ease, transform 600ms ease",
+            "opacity 300ms cubic-bezier(.215, .61, .355, 1), filter 300ms cubic-bezier(.215, .61, .355, 1), transform 300ms cubic-bezier(.215, .61, .355, 1)",
           "&::before, &::after": {
             content: '""',
             position: "absolute",
@@ -101,12 +101,12 @@ const HeroSection: React.FC = () => {
           "&::before": {
             left: 0,
             background:
-              "linear-gradient(90deg, rgba(10,10,10,1) 0%, rgba(10,10,10,0) 100%)",
+              "linear-gradient(90deg, rgba(11,12,13,1) 0%, rgba(11,12,13,0) 100%)",
           },
           "&::after": {
             right: 0,
             background:
-              "linear-gradient(270deg, rgba(10,10,10,1) 0%, rgba(10,10,10,0) 100%)",
+              "linear-gradient(270deg, rgba(11,12,13,1) 0%, rgba(11,12,13,0) 100%)",
           },
         }}
       >
@@ -144,7 +144,7 @@ const HeroSection: React.FC = () => {
 
       <FloatingCTAButton
         label="Get in touch"
-        iconSrc="global/hi5.svg"
+        iconSrc="/global/hi5.svg"
         appearance="solid"
         height={48}
         borderRadius={24}
@@ -158,7 +158,7 @@ const HeroSection: React.FC = () => {
           filter: ctaVisible ? "blur(0px)" : "blur(6px)",
           transform: ctaVisible ? "translateY(0)" : "translateY(12px)",
           transition:
-            "opacity 600ms ease, filter 600ms ease, transform 600ms ease, scale 150ms ease",
+            "opacity 300ms cubic-bezier(.215, .61, .355, 1), filter 300ms cubic-bezier(.215, .61, .355, 1), transform 300ms cubic-bezier(.215, .61, .355, 1), scale 150ms ease",
           "&:active": {
             scale: 0.97,
           },

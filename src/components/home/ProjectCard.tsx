@@ -1,6 +1,6 @@
 import React from "react";
 import { Box, Typography } from "@mui/material";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import type { Project } from "../../types/project.types";
 
 interface ProjectCardProps {
@@ -8,7 +8,6 @@ interface ProjectCardProps {
 }
 
 const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
-  const navigate = useNavigate();
   const [isHovered, setIsHovered] = React.useState(false);
   const isInteractive = project.active !== false;
   const isCardHovered = isInteractive && isHovered;
@@ -19,11 +18,9 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
 
   return (
     <Box
-      component="article"
-      onClick={() => {
-        if (!isInteractive) return;
-        navigate(`/project/${project.id}`);
-      }}
+      {...(isInteractive
+        ? { component: Link, to: `/project/${project.id}` }
+        : { component: "article" })}
       onMouseEnter={() => {
         if (!isInteractive) return;
         setIsHovered(true);
@@ -38,8 +35,17 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
       }}
       onMouseUp={() => setIsPressed(false)}
       sx={{
+        display: "block",
+        color: "inherit",
+        textDecoration: "none",
         cursor: isInteractive ? "pointer" : "not-allowed",
         overflow: "visible",
+        borderRadius: "8px",
+        "&:focus-visible": {
+          outline: "2px solid",
+          outlineColor: "primary.main",
+          outlineOffset: "6px",
+        },
       }}
     >
       <Box
@@ -103,7 +109,6 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
                   color: "primary.main",
                   fontWeight: 600,
                   fontSize: "12px",
-                  fontWidth: "SemiBold",
                   lineHeight: "19px",
                   height: "19px",
                   px: "6px",

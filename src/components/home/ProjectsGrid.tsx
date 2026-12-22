@@ -33,7 +33,7 @@ const ProjectsGrid: React.FC = () => {
           filter: titleVisible ? "blur(0px)" : "blur(10px)",
           transform: titleVisible ? "translateY(0)" : "translateY(16px)",
           transition:
-            "opacity 600ms ease, filter 600ms ease, transform 600ms ease",
+            "opacity 300ms cubic-bezier(.215, .61, .355, 1), filter 300ms cubic-bezier(.215, .61, .355, 1), transform 300ms cubic-bezier(.215, .61, .355, 1)",
         }}
       >
         I worked on
@@ -52,7 +52,7 @@ const ProjectsGrid: React.FC = () => {
           filter: gridVisible ? "blur(0px)" : "blur(12px)",
           transform: gridVisible ? "translateY(0)" : "translateY(24px)",
           transition:
-            "opacity 600ms ease, filter 600ms ease, transform 600ms ease",
+            "opacity 300ms cubic-bezier(.215, .61, .355, 1), filter 300ms cubic-bezier(.215, .61, .355, 1), transform 300ms cubic-bezier(.215, .61, .355, 1)",
         }}
       >
         {projects.map((project) => (
