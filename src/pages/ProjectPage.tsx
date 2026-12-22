@@ -12,6 +12,7 @@ import NotFoundPage from "./NotFoundPage";
 
 const Article = styled.article`
   max-width: 820px;
+  margin: 0 auto;
 `;
 
 const Title = styled(PageTitle)`
