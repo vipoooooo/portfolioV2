@@ -13,6 +13,8 @@ export interface FlightStart {
   box: Rect;
   /** The whole picture, cropped parts included. */
   picture: Rect | null;
+  /** How bright the glow behind the picture is, which hovering changes. */
+  glow: string;
   loose: LooseItem[];
 }
 
@@ -39,6 +41,12 @@ export const wholePicture = (media: HTMLElement): Rect => {
     [x / 100, y / 100]
   );
 };
+
+/** The glow's brightness at rest; hovering a tile sets `--glow`. */
+export const GLOW = "0.3";
+
+export const glowOf = (box: HTMLElement) =>
+  getComputedStyle(box).getPropertyValue("--glow").trim() || GLOW;
 
 const visibleBox = (box: HTMLElement): Rect => {
   const { x, y, width, height } = box.getBoundingClientRect();
@@ -73,6 +81,7 @@ export const measureStart = (
     kind: flight.kind,
     box,
     picture: media && !isNext ? wholePicture(media) : null,
+    glow: glowOf(source),
     loose: items
       .map((item) => ({
         copy: item.cloneNode(true) as HTMLElement,

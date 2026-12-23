@@ -4,6 +4,7 @@ import AskButton from "../ask/AskButton";
 import AskPanel from "../ask/AskPanel";
 import AskProvider from "../ask/AskProvider";
 import TransitionOutlet from "../transition/TransitionOutlet";
+import ScrollHandle from "./ScrollHandle";
 import SiteLayout from "./SiteLayout";
 import SiteRoutes from "./SiteRoutes";
 
@@ -21,6 +22,7 @@ const NewSite: React.FC = () => {
       </TransitionOutlet>
       <AskButton />
       <AskPanel />
+      <ScrollHandle />
     </AskProvider>
   );
 };

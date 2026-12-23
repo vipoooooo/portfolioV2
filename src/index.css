@@ -125,6 +125,18 @@ html[data-site="legacy"] body {
   }
 }
 
+/* The new site draws its own scroll handle, which takes no room: see
+   ScrollHandle. Touch screens keep theirs. */
+@media (hover: hover) and (pointer: fine) {
+  html[data-site="new"] {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

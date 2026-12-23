@@ -9,7 +9,7 @@ Viphou wants a new portfolio that feels like family.co (bright, calm, springy) a
 ## Goals
 
 - The home page is about the main projects. Details appear only after a click.
-- One warm background colour everywhere, not a colour per project.
+- One warm background colour everywhere, not a colour per project. Exception, asked for on 2026-12-23: SmartNas is black.
 - Opening a project feels seamless: the picture you click is the one that lands on the project page.
 - Visitors can ask about the work and get accurate answers.
 - `viphou.vercel.app/legacy` shows today's portfolio, complete and working.
@@ -48,7 +48,7 @@ The approved prototype is saved in [`2026-12-22-new-portfolio-prototype/`](2026-
 |---|---|
 | `/` | Work: greeting, three project tiles (SmartNas tall, ECCC, Filelog), then the blurred ABA Bank tile |
 | `/project/smartnas`, `/project/eccc-website`, `/project/filelog` | Case studies. Same URLs as today, so old links open the new version |
-| `/play` | Draggable pieces and three small demos |
+| `/play` | Draggable pieces, a plaster bust to break with a hammer, and three small demos |
 | `/about` | Short bio, jobs, education, contact |
 | `/legacy`, `/legacy/project/:id` | Today's portfolio, hidden from search engines |
 | anything else | "Page not found", in the style of the site you are on |
@@ -59,10 +59,22 @@ The approved prototype is saved in [`2026-12-22-new-portfolio-prototype/`](2026-
 
 **Face.** Replaces the blue flower in the rail, the Ask button, the Ask panel and on the Play page. It is Viphou's own picture on a 3D surface. It looks straight ahead until the mouse comes within 170px of its edge, and looks ahead again once the mouse is more than 210px away. The eyes move first and do most of the looking; the head follows more slowly and turns 15° at most. On a phone it looks towards a nearby touch, then looks ahead again 1.2 seconds after the finger lifts. Pressing it makes it shrink slightly. While the AI is thinking it looks around. With reduced motion, or without WebGL, it is a still picture. Drawing stops when the face is at rest.
 
+**Sculpture.** On the Play page, below the table, a plaster bust of Viphou has a room of its own (`src/components/statue`). It drops in when the section comes into view, and a 3D club hammer stands beside it.
+
+- *Hammer.* A 1.65 kg hammer follows the mouse. A press, or a tap, swings it at that spot at about 8 m/s. The arm has limited strength and lets go when the hammer strikes, so its weight does the work. High spots are hit from above and things on the floor from the top. "Hit it" does the same from the keyboard.
+- *Hand.* Picks up the bust or any lump, which hangs and lags by its weight, and can be thrown or dropped.
+- *Breaking.* The bust was cut in advance into 125 pieces with rough insides, joined by about 600 joins. Each join holds by its area; joins along the edges of 24 larger shards are weaker, so it comes apart in shards before it crumbles. The energy of a blow first frees the largest chunk around the spot that it can pay for, and part of the rest runs on as cracks, which stay and show. Lumps that fall hard break again. The bust weighs about 50 kg, with a heavy core in the foot, so that one blow rarely topples it.
+- *Mending.* "Put me back together" returns every piece from the ground up in 0.85 s. The number of pieces is only announced to screen readers.
+- *Controls.* They lie inside the box, in one row at the bottom, and the floor ends just above them so that no rubble is hidden. On phones "Put me back together" gets a second row.
+- *Wall.* The heading and one sentence are lettering on the back wall: they lie behind the picture, which is see-through, so the bust, dust and pieces pass in front of them and they never catch the pointer.
+- *Physics.* Rapier (`@dimforge/rapier3d-compat`, WebAssembly) in metres, kilograms and seconds, 120 steps a second and 240 during a swing. Everything sleeps when nothing moves or the section is off screen.
+- *Fallbacks.* With reduced motion the bust simply stands there, and a blow shows only its outcome. Without WebGL or a connection the section is left out. On touch screens the page still scrolls over it, except when the hand takes hold of something.
+- *Files.* `public/play/statue.glb` (1.3 MB: bust and hammer) and `statue-pieces.json` (100 kB: outlines and joins), three.js and Rapier load only when someone comes near the section. The bust was made on Viphou's own computer from two supplied pictures: the face follows a front-on photo, the hair, ears, neck and shoulders follow the three-quarter picture, and only the back of the head is filled in. The photo itself is not in the repository.
+
 ## Look
 
 - Colours: ink `#121212`, headline `#343433`, body `#474645`, muted `#6f6d6b`, page `#ffffff`, base warm `#f6f4ef`, warm hover `#ece8df`, wash `#fbfaf9`.
-- Every tile, hero, quote card and demo uses `#f6f4ef`. Colour appears only inside the products themselves and the small Play stickers.
+- Every tile, hero, quote card and demo uses `#f6f4ef`, except the SmartNas tile and hero, which are `#000000` with a dim green glow (`#008a30`) from the bottom, a little brighter on hover. The two smaller tiles are 3:2. Colour appears only inside the products themselves and the small Play stickers.
 - Type: Funnel Display 500 for headlines, Inter 400/500/600 for everything else.
 - Tiles and panels have a 28px corner radius.
 

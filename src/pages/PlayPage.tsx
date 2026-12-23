@@ -5,6 +5,7 @@ import RenewDemo from "../components/play/RenewDemo";
 import StatusDemo from "../components/play/StatusDemo";
 import TopUpDemo from "../components/play/TopUpDemo";
 import { PageTitle } from "../components/site/ui";
+import Sculpture from "../components/statue/Sculpture";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { color } from "../theme/tokens";
 
@@ -51,6 +52,7 @@ const PlayPage: React.FC = () => {
         </PageTitle>
       </Intro>
       <Desk />
+      <Sculpture />
       <Demos>
         <Row>
           <div>
