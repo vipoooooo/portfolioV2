@@ -7,7 +7,8 @@ import { restingPiece, stepPiece, type Piece } from "./spring";
 /** The table is drawn at these sizes, then scaled to fit the page. */
 const WIDE = { width: 940, height: 560 };
 const TALL = { width: 440, height: 1080 };
-const TALL_BELOW = 620;
+/** Only phones: any wider and the tall table would fill several screens. */
+const TALL_BELOW = 460;
 
 const Table = styled.div`
   position: relative;
