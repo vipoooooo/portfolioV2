@@ -1,6 +1,6 @@
 import { ease } from "../../theme/tokens";
 import { insetBetween } from "./geometry";
-import { isSeen, wholePicture, type FlightStart } from "./measure";
+import { glowOf, isSeen, wholePicture, type FlightStart } from "./measure";
 
 export const FLIGHT_MS = 620;
 const LEAVE_MS = 160;
@@ -78,6 +78,21 @@ export const runFlight = ({
       },
       flight
     );
+    // A glow behind the picture keeps filling the shape as it changes.
+    const wide = from.box.width / (landing.width || 1);
+    const high = from.box.height / (landing.height || 1);
+    run(
+      box,
+      {
+        transform: [
+          `translate(${left}px, ${top}px) scale(${wide}, ${high})`,
+          "none",
+        ],
+        transformOrigin: ["0 0", "0 0"],
+        opacity: [from.glow, glowOf(box)],
+      },
+      { ...flight, pseudoElement: "::after" }
+    );
     if (from.picture) {
       const dx = from.picture.x - end.x;
       const dy = from.picture.y - end.y;
@@ -145,7 +160,6 @@ export const runFlight = ({
         ...all("[data-tile]").filter((other) => other !== tile),
         ...all("[data-current-job]"),
         ...[...tile.children].filter((child) => child !== box),
-        ...tile.querySelectorAll('[data-flight-loose="front"]'),
       ]
     : main.querySelector("[data-case]")
       ? all("[data-case] > *")
