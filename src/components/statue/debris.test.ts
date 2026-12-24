@@ -1,8 +1,12 @@
+import type { Blow } from "./room";
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { burst, LIMITS, makeEar, stepBits, strengthOf, type Bit } from "./debris";
 
-const hit = (strength: number) => ({
+const hit = (strength: number): Blow => ({
+  kind: "steel",
+  thing: 1,
+  size: 0.5,
   point: new Vector3(0, 0, 0),
   normal: new Vector3(0, 1, 0),
   strength,

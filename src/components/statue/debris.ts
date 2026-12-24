@@ -77,7 +77,7 @@ export const makeEar = () => {
 };
 
 /** Moves every bit on, and drops the ones that are over. */
-export const stepBits = (bits: Bit[], seconds: number): Bit[] => {
+export const stepBits = (bits: Bit[], seconds: number, gravity = GRAVITY): Bit[] => {
   for (const bit of bits) {
     const { position, velocity } = bit;
     bit.age += seconds;
@@ -87,7 +87,7 @@ export const stepBits = (bits: Bit[], seconds: number): Bit[] => {
       velocity.multiplyScalar(Math.exp(-4.2 * seconds));
       velocity.y += 0.16 * seconds;
     } else {
-      velocity.y -= GRAVITY * seconds;
+      velocity.y -= gravity * seconds;
     }
     position.addScaledVector(velocity, seconds);
     if (bit.kind === "chip" && position.y < bit.size) {

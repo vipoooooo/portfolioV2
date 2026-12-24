@@ -1,12 +1,13 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import PlayPage from "./PlayPage";
 import { restoreBrowser, stubBrowser } from "../test/browser";
 
 beforeEach(() => {
   stubBrowser({ reducedMotion: true });
-  render(<PlayPage />);
+  render(<PlayPage />, { wrapper: MemoryRouter });
 });
 
 afterEach(() => {
