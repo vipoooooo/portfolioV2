@@ -1,6 +1,7 @@
 import React from "react";
 import styled from "@emotion/styled";
 import { color, font, radius } from "../../theme/tokens";
+import { BalanceContext, useBalance } from "./balance";
 import { leftItems, rightItems, type DeskItem } from "./deskItems";
 import { restingPiece, stepPiece, type Piece } from "./spring";
 
@@ -9,6 +10,10 @@ const WIDE = { width: 940, height: 560 };
 const TALL = { width: 440, height: 1080 };
 /** Only phones: any wider and the tall table would fill several screens. */
 const TALL_BELOW = 460;
+/** A press may stray this far, in pixels, before it is a drag. */
+const STRAY = 6;
+/** How hard a pressed piece hops. */
+const HOP = 3;
 
 const Table = styled.div`
   position: relative;
@@ -61,7 +66,11 @@ const Item = styled.div`
     touch-action: none;
   }
 
-  &[data-held] {
+  &:has([data-press]) {
+    cursor: pointer;
+  }
+
+  &[data-piece][data-held] {
     z-index: 9;
     cursor: grabbing;
   }
@@ -87,6 +96,7 @@ const Item = styled.div`
     gap: 8px;
     height: 44px;
     padding: 0 18px;
+    position: relative;
     border-radius: 40px;
     font: 600 17px/1 ${font.text};
     letter-spacing: -0.3px;
@@ -131,6 +141,7 @@ const Item = styled.div`
   }
 
   .tick {
+    position: relative;
     width: 236px;
     padding: 18px;
     border-radius: 22px;
@@ -195,7 +206,7 @@ const fitTable = (table: HTMLElement, inner: HTMLElement) => {
   return scale;
 };
 
-/** Lets every piece be picked up, thrown and sprung back. */
+/** Lets every piece be pressed, picked up, thrown and sprung back. */
 const startDesk = (table: HTMLElement, inner: HTMLElement) => {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let scale = fitTable(table, inner);
@@ -240,6 +251,8 @@ const startDesk = (table: HTMLElement, inner: HTMLElement) => {
     let x = 0;
     let y = 0;
     let time = 0;
+    let from = { x: 0, y: 0 };
+    let dragged = false;
     const remember = (event: PointerEvent) => {
       x = event.clientX;
       y = event.clientY;
@@ -249,12 +262,16 @@ const startDesk = (table: HTMLElement, inner: HTMLElement) => {
     on("pointerdown", (event) => {
       Object.assign(state, { held: true, wait: 0, vx: 0, vy: 0 });
       remember(event);
+      from = { x, y };
+      dragged = false;
       element.setPointerCapture(event.pointerId);
       element.dataset.held = "";
       wake();
     });
     on("pointermove", (event) => {
       if (!state.held) return;
+      dragged ||=
+        Math.hypot(event.clientX - from.x, event.clientY - from.y) > STRAY;
       const dx = (event.clientX - x) / scale;
       const dy = (event.clientY - y) / scale;
       const seconds = Math.max(event.timeStamp - time, 1) / 1000;
@@ -277,7 +294,13 @@ const startDesk = (table: HTMLElement, inner: HTMLElement) => {
       }
       wake();
     };
-    on("pointerup", drop);
+    on("pointerup", (event) => {
+      const pressed = state.held && !dragged && event.button === 0;
+      drop();
+      if (!pressed) return;
+      if (!still) state.vScale = HOP;
+      element.querySelector<HTMLElement>("[data-press]")?.click();
+    });
     on("pointercancel", drop);
   }
 
@@ -318,6 +341,7 @@ const renderItem = (item: DeskItem, index: number) => (
 const Desk: React.FC = () => {
   const tableRef = React.useRef<HTMLDivElement | null>(null);
   const innerRef = React.useRef<HTMLDivElement | null>(null);
+  const balance = useBalance();
 
   React.useLayoutEffect(() => {
     if (!tableRef.current || !innerRef.current) return;
@@ -327,13 +351,15 @@ const Desk: React.FC = () => {
   return (
     <Table
       ref={tableRef}
-      role="img"
-      aria-label="Loose pieces of my projects, to drag around"
+      role="group"
+      aria-label="Loose pieces of my projects, to press or drag around"
     >
-      <Inner ref={innerRef}>
-        <Side data-side="left">{leftItems.map(renderItem)}</Side>
-        <Side data-side="right">{rightItems.map(renderItem)}</Side>
-      </Inner>
+      <BalanceContext value={balance}>
+        <Inner ref={innerRef}>
+          <Side data-side="left">{leftItems.map(renderItem)}</Side>
+          <Side data-side="right">{rightItems.map(renderItem)}</Side>
+        </Inner>
+      </BalanceContext>
     </Table>
   );
 };

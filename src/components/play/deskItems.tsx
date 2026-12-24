@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Face from "../face/Face";
+import { Balance, DataRing, Switch, Ticket, TopUp } from "./pieces";
 
 /** A piece of a project lying on the Play table. */
 export interface DeskItem {
@@ -40,66 +41,20 @@ export const leftItems: DeskItem[] = [
     left: 80,
     top: 104,
     rotate: -6,
-    content: (
-      <div className="ring">
-        <svg
-          style={{ margin: "auto" }}
-          width="174"
-          height="174"
-          viewBox="0 0 174 174"
-          fill="none"
-          strokeWidth="14"
-          strokeLinecap="round"
-        >
-          <g transform="rotate(135 87 87)">
-            <circle
-              cx="87"
-              cy="87"
-              r="74"
-              stroke="#24322a"
-              strokeDasharray="348.7 465"
-            />
-            <circle
-              cx="87"
-              cy="87"
-              r="74"
-              stroke="#30D158"
-              strokeDasharray="174.4 465"
-            />
-          </g>
-        </svg>
-        <span className="cap">2.5 GB</span>
-        <small>Internet data</small>
-        <b>Active</b>
-      </div>
-    ),
+    content: <DataRing />,
   },
   {
     left: 40,
     top: 30,
     rotate: 8,
-    content: (
-      <span
-        className="chip"
-        style={{ background: "#30d158", color: "#06270f" }}
-      >
-        Top up
-      </span>
-    ),
+    content: <TopUp />,
   },
   { left: 282, top: 34, rotate: 6, content: <Face size={148} /> },
   {
     left: 316,
     top: 214,
     rotate: -8,
-    content: (
-      <span
-        className="chip"
-        style={{ background: "#ffd23f", color: "#3b2c00" }}
-      >
-        1.5 USD
-      </span>
-    ),
+    content: <Balance />,
   },
   {
     left: 286,
@@ -292,35 +247,7 @@ export const rightItems: DeskItem[] = [
     left: 128,
     top: 150,
     rotate: 5,
-    content: (
-      <div className="tick">
-        <div className="t">
-          <span
-            className="tag"
-            style={{ background: "#4b1a68", color: "#e5b3ff" }}
-          >
-            Letter in & out
-          </span>
-          <span
-            className="tag"
-            style={{ background: "#ffd23f", color: "#3b2c00" }}
-          >
-            Waiting
-          </span>
-        </div>
-        <h3>Budget request</h3>
-        <p>Sent to the office for review</p>
-        <div className="file">
-          <svg width="14" height="17" viewBox="0 0 14 17">
-            <path
-              d="M2 0h6l6 6v9a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2C0 .900.9 0 2 0Z"
-              fill="#cd39ff"
-            />
-          </svg>
-          report.pdf<span>13 kB</span>
-        </div>
-      </div>
-    ),
+    content: <Ticket />,
   },
   {
     left: 30,
@@ -401,29 +328,7 @@ export const rightItems: DeskItem[] = [
     left: 28,
     top: 176,
     rotate: -10,
-    content: (
-      <div
-        style={{
-          width: "78px",
-          height: "46px",
-          borderRadius: "30px",
-          background: "#30d158",
-          position: "relative",
-        }}
-      >
-        <i
-          style={{
-            position: "absolute",
-            right: "4px",
-            top: "4px",
-            width: "38px",
-            height: "38px",
-            borderRadius: "50%",
-            background: "#fff",
-          }}
-        ></i>
-      </div>
-    ),
+    content: <Switch />,
   },
   {
     left: 60,

@@ -7,6 +7,8 @@ import { statuses, WAITING } from "./statuses";
 interface StatusTagProps extends React.ComponentPropsWithoutRef<"span"> {
   /** Counts up; the tag shows each status in turn. */
   step: number;
+  /** The statuses to go through, when they are not the usual ones. */
+  list?: { label: string; background: string; color: string }[];
 }
 
 const arrive = keyframes`
@@ -38,9 +40,9 @@ const Label = styled.span`
 `;
 
 /** A Filelog status that resizes to fit as it changes. */
-const StatusTag: React.FC<StatusTagProps> = ({ step, ...props }) => {
+const StatusTag: React.FC<StatusTagProps> = ({ step, list = statuses, ...props }) => {
   const boxRef = React.useRef<HTMLSpanElement | null>(null);
-  const status = statuses[step % statuses.length];
+  const status = list[step % list.length];
 
   React.useLayoutEffect(() => {
     const box = boxRef.current;

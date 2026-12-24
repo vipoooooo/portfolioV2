@@ -1,0 +1,135 @@
+import React from "react";
+import { records } from "../../data/records.data";
+import type { Pointed, startScene, Status } from "./scene";
+
+const VOLUME = 0.8;
+/** How long a name stays after a tap, in milliseconds. */
+const TAPPED = 2200;
+const OFF: Status = { record: null, on: false, speed: 33, failed: false, browsing: null };
+
+/** Room for the lettering above and the caption below, in pixels. */
+const spare = (width: number) => ({
+  above: width < 520 ? 92 : Math.min(width * 0.115, 128),
+  below: 78,
+});
+
+interface Session {
+  /** The player exists. */
+  ready: boolean;
+  /** It stands on the page, instead of playing on by itself. */
+  shown: boolean;
+  /** The small-screen bar shows the song, and not only its disc. */
+  expanded: boolean;
+  status: Status;
+  pointed: Pointed | null;
+  volume: number;
+}
+const FRESH: Session = { ready: false, shown: false, expanded: false, status: OFF, pointed: null, volume: VOLUME };
+
+/*
+ * The one record player of the site. It lives outside the page, so that the
+ * music goes on while someone looks at other pages.
+ */
+let session = FRESH;
+let canvas: HTMLCanvasElement | null = null;
+let scene: ReturnType<typeof startScene> | null = null;
+let stopSound = () => {};
+let tapTimer: ReturnType<typeof setTimeout> | undefined;
+/** Goes up when a start that is still loading is no longer wanted. */
+let turn = 0;
+
+const listeners = new Set<() => void>();
+const change = (next: Partial<Session>) => {
+  session = { ...session, ...next };
+  listeners.forEach((tell) => tell());
+};
+const subscribe = (tell: () => void) => {
+  listeners.add(tell);
+  return () => void listeners.delete(tell);
+};
+export const useSession = () => React.useSyncExternalStore(subscribe, () => session);
+
+export const expandBar = (expanded: boolean) => {
+  if (session.expanded !== expanded) change({ expanded });
+};
+
+const makeCanvas = () => {
+  const made = document.createElement("canvas");
+  made.setAttribute("role", "img");
+  made.setAttribute("aria-label", `A record player, and a crate with ${records.length} records`);
+  made.addEventListener("pointerup", (event) => {
+    clearTimeout(tapTimer);
+    // A finger does not hover, so the name goes away by itself.
+    if (event.pointerType !== "mouse")
+      tapTimer = setTimeout(() => change({ pointed: null }), TAPPED);
+  });
+  return made;
+};
+
+/** Clears everything away. */
+export const endSession = () => {
+  turn++;
+  clearTimeout(tapTimer);
+  scene?.stop();
+  stopSound();
+  canvas?.remove();
+  scene = canvas = null;
+  stopSound = () => {};
+  change(FRESH);
+};
+
+export const isAlive = () => scene !== null;
+
+/** Puts the player into the page, and makes it if there is none yet. */
+export const showPlayer = async (host: HTMLElement) => {
+  if (scene && canvas) {
+    host.append(canvas);
+    change({ shown: true, expanded: false });
+    return;
+  }
+  const mine = ++turn;
+  const [{ startScene }, { loadFiles }, { makeSound }] = await Promise.all([
+    import("./scene"),
+    import("./model"),
+    import("./sound"),
+  ]);
+  const files = await loadFiles();
+  // The lettering on the player is drawn with the site's own typefaces.
+  await document.fonts?.load('500 24px "Funnel Display"').catch(() => {});
+  if (mine !== turn) return;
+  canvas = makeCanvas();
+  host.append(canvas);
+  const sound = makeSound((seconds) => scene?.hearAt(seconds), VOLUME);
+  stopSound = sound.stop;
+  scene = startScene({
+    canvas, files, records, sound, spare,
+    still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    volume: VOLUME,
+    onStatus: (status) => change({ status }),
+    onPoint: (pointed) => change({ pointed }),
+    onVolume: (volume) => change({ volume }),
+  });
+  change({ ready: true, shown: true });
+};
+
+/** The page goes. The music stays, if there is any. */
+export const hidePlayer = () => {
+  if (!scene || !session.status.on) {
+    endSession();
+    return;
+  }
+  scene.leaveRow();
+  canvas?.remove();
+  change({ shown: false, pointed: null });
+};
+
+export const controls = {
+  toggle: () => scene?.toggle(),
+  choose: (record: number) => scene?.choose(record),
+  skip: (by: 1 | -1) => scene?.skip(by),
+  browse: (record?: number) => scene?.browse(record),
+  look: (place: number) => scene?.look(place),
+  leaveRow: (pick?: number) => scene?.leaveRow(pick),
+  setSpeed: (speed: Status["speed"]) => scene?.setSpeed(speed),
+  setVolume: (volume: number) => scene?.setVolume(volume),
+};

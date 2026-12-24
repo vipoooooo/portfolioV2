@@ -1,6 +1,7 @@
 import React from "react";
 import styled from "@emotion/styled";
 import { color, ease, media } from "../../theme/tokens";
+import { useSession } from "../player/session";
 import AskFace from "./AskFace";
 import { useAsk } from "./askContext";
 
@@ -11,7 +12,6 @@ const Button = styled.button`
   bottom: 24px;
   display: flex;
   align-items: center;
-  gap: 10px;
   height: 56px;
   padding: 0 22px 0 8px;
   border-radius: 32px;
@@ -35,15 +35,46 @@ const Button = styled.button`
   }
 
   ${media.narrow} {
-    right: auto;
-    left: 50%;
-    bottom: 18px;
-    translate: -50% 0;
+    position: static;
+    flex: none;
+    transition: transform 0.45s ${ease.out}, opacity 0.2s ease,
+      background-color 0.2s ease, padding 0.4s ${ease.out};
+
+    /* Only the face, to make room for the song. */
+    &[data-small] {
+      padding-right: 8px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+const Label = styled.span`
+  padding-left: 10px;
+  overflow: hidden;
+
+  ${media.narrow} {
+    max-width: 180px;
+    transition: max-width 0.4s ${ease.out}, padding 0.4s ${ease.out},
+      opacity 0.2s ease;
+
+    [data-small] > & {
+      max-width: 0;
+      padding-left: 0;
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `;
 
 const AskButton: React.FC = () => {
   const { open, setOpen } = useAsk();
+  const { expanded } = useSession();
   const buttonRef = React.useRef<HTMLButtonElement | null>(null);
   const wasOpen = React.useRef(open);
 
@@ -60,11 +91,12 @@ const AskButton: React.FC = () => {
       type="button"
       aria-expanded={open}
       aria-controls="ask-panel"
+      data-small={expanded ? "" : undefined}
       inert={open}
       onClick={() => setOpen(true)}
     >
       <AskFace />
-      Ask about my work
+      <Label>Ask about my work</Label>
     </Button>
   );
 };
