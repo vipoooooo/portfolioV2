@@ -6,10 +6,6 @@ import Browse from "./Browse";
 import type { Pointed } from "./scene";
 import { controls, hidePlayer, isAlive, showPlayer, useSession } from "./session";
 
-const Section = styled.section`
-  margin-bottom: 40px;
-`;
-
 const Card = styled.div`
   position: relative;
   container-type: inline-size;
@@ -282,7 +278,7 @@ const RecordPlayer: React.FC = () => {
   };
 
   return (
-    <Section ref={sectionRef} id="on-repeat" aria-labelledby="records">
+    <section ref={sectionRef} id="on-repeat" aria-labelledby="records">
       <Card>
         <Wall id="records">On repeat</Wall>
         <Host ref={hostRef} />
@@ -343,7 +339,7 @@ const RecordPlayer: React.FC = () => {
           </Keys>
         )}
       </Card>
-    </Section>
+    </section>
   );
 };
 

@@ -18,10 +18,9 @@ const HOP = 3;
 const Table = styled.div`
   position: relative;
   height: ${WIDE.height}px;
-  margin: 8px 0 24px;
   overflow: hidden;
   border-radius: ${radius.tile}px;
-  background: ${color.wash};
+  background: ${color.base};
 `;
 
 const Inner = styled.div`
@@ -87,7 +86,7 @@ const Item = styled.div`
     display: grid;
     place-items: center;
     border-radius: 20px;
-    background: ${color.base};
+    background: ${color.page};
   }
 
   .chip {
