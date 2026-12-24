@@ -1,5 +1,4 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import PlayPage from "./PlayPage";
@@ -16,25 +15,12 @@ afterEach(() => {
 });
 
 describe("PlayPage", () => {
-  it("adds to the top-up balance", async () => {
-    expect(screen.getByLabelText("Balance $0.20")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "+ $5" }));
-    expect(screen.getByLabelText("Balance $5.20")).toBeTruthy();
-  });
-
-  it("renews the plan", async () => {
-    const renew = screen.getByRole("button", { name: /Renew data/ });
-    expect(renew.textContent).toContain("2.5 GB");
-    await userEvent.click(renew);
-    expect(renew.textContent).toContain("5.0 GB");
-  });
-
-  it("moves a document along", async () => {
-    const tag = screen.getByRole("button", { name: /Waiting/ });
-    await userEvent.click(tag);
-    expect(tag.textContent).toBe("Signed");
-    await userEvent.click(tag);
-    expect(tag.textContent).toBe("Sent");
+  it("keeps the interactions on the table, not in boxes of their own", async () => {
+    const table = screen.getByRole("group", { name: /Loose pieces/ });
+    const renew = screen.getAllByRole("button", { name: /Renew data/ });
+    expect(renew).toHaveLength(1);
+    expect(table.contains(renew[0])).toBe(true);
+    expect(screen.queryByText("Press to renew")).toBeNull();
   });
 
   it("brings a dropped piece straight home with reduced motion", async () => {

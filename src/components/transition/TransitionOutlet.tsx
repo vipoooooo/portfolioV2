@@ -21,6 +21,8 @@ interface Pending {
   ghost: HTMLElement | null;
   fadeRail: boolean;
   scrollTo: number;
+  /** The id of the part of the page to scroll on to. */
+  part: string;
 }
 
 const getMain = () => document.getElementById("main");
@@ -65,6 +67,7 @@ const TransitionOutlet: React.FC<TransitionOutletProps> = ({ children }) => {
       ghost: still ? null : makeGhost(main, flight, Boolean(from)),
       fadeRail: isProject(shown.pathname) || isProject(location.pathname),
       scrollTo: scrollTarget(action, location.pathname, saved),
+      part: action === "POP" ? "" : location.hash.slice(1),
     };
     setShown(location);
   }, [location, shown, action]);
@@ -89,6 +92,14 @@ const TransitionOutlet: React.FC<TransitionOutletProps> = ({ children }) => {
       });
     }
     main.focus({ preventScroll: true });
+    // A link to one part of a page goes on to that part.
+    if (change.part) {
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById(change.part)?.scrollIntoView({
+        behavior: still ? "instant" : "smooth",
+        block: "center",
+      });
+    }
   }, [shown]);
 
   React.useEffect(() => {

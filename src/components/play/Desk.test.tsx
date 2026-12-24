@@ -6,7 +6,7 @@ import Desk from "./Desk";
 const heightAt = (width: number) => {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
   render(<Desk />);
-  return parseFloat(screen.getByRole("img", { name: /Loose pieces/ }).style.height);
+  return parseFloat(screen.getByRole("group", { name: /Loose pieces/ }).style.height);
 };
 
 beforeEach(() => stubBrowser({ reducedMotion: true }));

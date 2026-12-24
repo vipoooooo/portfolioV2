@@ -500,6 +500,8 @@ export const startScene = ({
     wake();
   };
   canvas.addEventListener("pointerup", () => {
+    // Phones only allow sound once a finger lifts, not when it lands.
+    if (arrived) sound.unlock();
     const link = pressed;
     pressed = null;
     room.bowl();

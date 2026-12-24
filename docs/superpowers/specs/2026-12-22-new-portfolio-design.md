@@ -48,7 +48,7 @@ The approved prototype is saved in [`2026-12-22-new-portfolio-prototype/`](2026-
 |---|---|
 | `/` | Work: greeting, three project tiles (SmartNas tall, ECCC, Filelog), then the blurred ABA Bank tile |
 | `/project/smartnas`, `/project/eccc-website`, `/project/filelog` | Case studies. Same URLs as today, so old links open the new version |
-| `/play` | Draggable pieces, a plaster bust to break with a hammer, and three small demos |
+| `/play` | Loose pieces to press or drag (the data ring renews, the ticket moves along, the balance tops up, the switch flips), a plaster bust to break with a hammer, and a record player with a crate of favourite songs |
 | `/about` | Short bio, jobs, education, contact |
 | `/legacy`, `/legacy/project/:id` | Today's portfolio, hidden from search engines |
 | anything else | "Page not found", in the style of the site you are on |
@@ -78,10 +78,23 @@ The approved prototype is saved in [`2026-12-22-new-portfolio-prototype/`](2026-
 - *Fallbacks.* With reduced motion the bust simply stands there, and a blow shows only its outcome. Without WebGL or a connection the section is left out. On touch screens the page still scrolls over it, except when the hand takes hold of something.
 - *Files.* `public/play/statue.glb` (1.3 MB: bust and hammer) and `statue-pieces.json` (100 kB: outlines and joins), three.js and Rapier load only when someone comes near the section. The bust was made on Viphou's own computer from two supplied pictures: the face follows a front-on photo, the hair, ears, neck and shoulders follow the three-quarter picture, and only the back of the head is filled in. The photo itself is not in the repository.
 
+**Record player.** Below the bust, a turntable and an oak crate with Viphou's favourite records (`src/components/player`). The records are listed in `src/data/records.data.ts`. "On repeat" is lettering on the back wall, as in the bust's room.
+
+- *Picking a record.* Pointing at a sleeve raises it and names the song. A click does the rest: the record slides out and lands on the platter, the motor starts and the arm comes over. If another one is on, they change places in one movement: the arm steps aside, the new one comes round the back while the old one leaves round the front, and the platter keeps turning. Either can be paused, turned round or replaced halfway. A mouse can also carry a record over by hand. Clicking the sleeve of the record that is on puts it back.
+- *Looking through them.* A finger that taps the crate, or a mouse that clicks its wood, sends the room into the dark while the sleeves fly out and line up, the one that was tapped in the middle, with its record looking out. They are the same sleeves, still in the 3D picture; an invisible row of real buttons lies over them and scrolls like any other, so swiping, snapping, the keyboard and screen readers work by themselves (`Browse.tsx`, `row.ts`, `veil.ts`). The cover in the middle, or the button under it, plays it, all in one movement of just over a second: the record leaves its sleeve for the player, the old one flies into its own, both sleeves go home and the light returns. The cross, Escape or a tap beside the covers only closes it. Music plays on meanwhile.
+- *Back and next.* Two keys at the bottom right of the deck, in one frame like the start button's, go through the crate one by one and around its end. They lie clear of the arm, and take a wide touch.
+- *Playing.* The start button, or a tap on the vinyl, plays and pauses; the pitch falls as the platter brakes. Dragging the arm drops the needle anywhere in the song, and next to the record it stops. Dragging the vinyl scratches. The knob switches between 33 and 45, which is faster and higher. The slider is the volume. A ring around the record shows how far the song is, and at the end the arm returns and the next record comes, from the last back to the first.
+- *Songs.* The 30-second previews that Apple offers for promoting songs, played from Apple's servers with their cover, and each with a link to the full song on Apple Music. Nothing is copied into this repository. If a preview is gone, the caption says so and the link stays.
+- *Sound.* `public/play/needle.js` reads the song as fast as the record turns, also backwards, with a little dust crackling along. The knocks and clicks of the machine are made in code. Silent until someone touches it; it keeps playing when it is scrolled out of view, in a hidden tab, and on the other pages of the site.
+- *Other pages.* While music is on, a small bar at the bottom shows the record, with pause and stop, and leads back to the same player, scrolling to it. On small screens only the disc and a close button show, left of the Ask button; a tap on the disc opens the song and folds the Ask button to its face, a second tap leads to the player, and a tap elsewhere folds it back (`session.ts` keeps it, `NowPlaying.tsx` is the bar). A paused player is cleared away with its page. Going to the legacy site ends the music.
+- *Keyboard.* Tab brings up a row with Previous, Play, Next, Browse, speed and volume, which is hidden otherwise. What plays is announced to screen readers.
+- *Fallbacks.* With reduced motion records, arm and row are simply where they end up. Without WebGL or a connection the section is left out. On touch screens the page still scrolls over it, except on the arm, the slider and a turning record.
+- *Files.* `record-player.glb` (507 kB) and four small pictures of shade, loaded only when someone comes near. Drawing stops when nothing moves. The model is made by the scripts in `tools/record-player`. It is a design of its own, with real measures and no brand but Viphou's name.
+
 ## Look
 
 - Colours: ink `#121212`, headline `#343433`, body `#474645`, muted `#6f6d6b`, page `#ffffff`, base warm `#f6f4ef`, warm hover `#ece8df`, wash `#fbfaf9`.
-- Every tile, hero, quote card and demo uses `#f6f4ef`, except the SmartNas tile and hero, which are `#000000` with a dim green glow (`#008a30`) from the bottom, a little brighter on hover. The two smaller tiles are 3:2. Colour appears only inside the products themselves and the small Play stickers.
+- Every tile, hero, quote card and room uses `#f6f4ef`, except the SmartNas tile and hero, which are `#000000` with a dim green glow (`#008a30`) from the bottom, a little brighter on hover. The two smaller tiles are 3:2. Colour appears only inside the products themselves and the small Play stickers.
 - Type: Funnel Display 500 for headlines, Inter 400/500/600 for everything else.
 - Tiles and panels have a 28px corner radius.
 
