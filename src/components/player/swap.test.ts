@@ -27,7 +27,7 @@ const cuts = (a: Pose, b: Pose) => {
 
 describe.each([[972, 544], [335, 600]])("changing records at %i by %i", (width, height) => {
   const { layout } = makeView(width, height, 100, 78);
-  const pairs = [2, 5].flatMap((count) =>
+  const pairs = [2, 5, 10].flatMap((count) =>
     Array.from({ length: count * count }, (_, n) => [count, Math.floor(n / count), n % count]))
     .filter(([, from, to]) => from !== to);
   const playing = (count: number, i: number) => {

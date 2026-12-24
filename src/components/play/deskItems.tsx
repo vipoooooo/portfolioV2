@@ -21,7 +21,7 @@ export const leftItems: DeskItem[] = [
     content: (
       <div
         className="dot"
-        style={{ width: "120px", height: "120px", background: "#f6f4ef" }}
+        style={{ width: "120px", height: "120px", background: "#ece8df" }}
       />
     ),
   },
@@ -33,7 +33,7 @@ export const leftItems: DeskItem[] = [
     content: (
       <div
         className="dot"
-        style={{ width: "128px", height: "128px", background: "#f6f4ef" }}
+        style={{ width: "128px", height: "128px", background: "#ece8df" }}
       />
     ),
   },
@@ -67,7 +67,7 @@ export const leftItems: DeskItem[] = [
           width: "92px",
           height: "92px",
           borderRadius: "26px",
-          background: "#f6f4ef",
+          background: "#ffffff",
         }}
       >
         <svg
@@ -227,7 +227,7 @@ export const rightItems: DeskItem[] = [
     content: (
       <div
         className="dot"
-        style={{ width: "128px", height: "128px", background: "#f6f4ef" }}
+        style={{ width: "128px", height: "128px", background: "#ece8df" }}
       />
     ),
   },
@@ -239,7 +239,7 @@ export const rightItems: DeskItem[] = [
     content: (
       <div
         className="dot"
-        style={{ width: "140px", height: "140px", background: "#f6f4ef" }}
+        style={{ width: "140px", height: "140px", background: "#ece8df" }}
       />
     ),
   },
@@ -355,7 +355,7 @@ export const rightItems: DeskItem[] = [
     rotate: 9,
     content: (
       <svg width="96" height="96" viewBox="0 0 96 96">
-        <rect width="96" height="96" rx="26" fill="#f6f4ef" />
+        <rect width="96" height="96" rx="26" fill="#ffffff" />
         <circle
           cx="48"
           cy="48"

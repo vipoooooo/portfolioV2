@@ -94,7 +94,7 @@ The approved prototype is saved in [`2026-12-22-new-portfolio-prototype/`](2026-
 ## Look
 
 - Colours: ink `#121212`, headline `#343433`, body `#474645`, muted `#6f6d6b`, page `#ffffff`, base warm `#f6f4ef`, warm hover `#ece8df`, wash `#fbfaf9`.
-- Every tile, hero, quote card and room uses `#f6f4ef`, except the SmartNas tile and hero, which are `#000000` with a dim green glow (`#008a30`) from the bottom, a little brighter on hover. The two smaller tiles are 3:2. Colour appears only inside the products themselves and the small Play stickers.
+- Every tile, hero, quote card and room uses `#f6f4ef`, except the SmartNas tile and hero, which are `#000000` with a dim green glow (`#008a30`) from the bottom, a little brighter on hover. The two smaller tiles are 3:2. On the table, plain tiles are white and the still circles `#ece8df`, so both show on it. Colour appears only inside the products themselves and the small Play stickers.
 - Type: Funnel Display 500 for headlines, Inter 400/500/600 for everything else.
 - Tiles and panels have a 28px corner radius.
 
@@ -109,7 +109,7 @@ The approved prototype is saved in [`2026-12-22-new-portfolio-prototype/`](2026-
 
 ## Ask about my work
 
-A pill at the bottom right opens a panel: it pushes the page aside on wide screens, floats over it at 1180px and below, and is a bottom sheet at 860px and below.
+A pill at the bottom right opens a panel: it pushes the page aside on wide screens, floats over it at 1180px and below, and is a bottom sheet at 860px and below. There the pill, and the music beside it, move with the scroll, pixel for pixel: out of view on the way down, back on the way up. They are always there at the top and on every new page (`Dock.tsx`).
 
 - **Suggested questions** use written answers. They are instant, free and always accurate.
 - **Typed questions** go to `/api/ask`, which asks an open AI model using only the facts in the site's own content.

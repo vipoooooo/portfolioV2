@@ -10,10 +10,6 @@ import {
 import { canShake, listenForShakes } from "./shaking";
 import { makeSound } from "./sound";
 
-const Section = styled.section`
-  margin-bottom: 40px;
-`;
-
 const Card = styled.div`
   position: relative;
   container-type: inline-size;
@@ -503,7 +499,7 @@ const Sculpture: React.FC = () => {
   };
 
   return (
-    <Section ref={sectionRef} aria-labelledby="sculpture">
+    <section ref={sectionRef} aria-labelledby="sculpture">
       <Card data-row="">
         <Wall>
           <h2 id="sculpture">Go on, hit me</h2>
@@ -637,7 +633,7 @@ const Sculpture: React.FC = () => {
           </Group>
         </Controls>
       </Card>
-    </Section>
+    </section>
   );
 };
 
