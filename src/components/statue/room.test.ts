@@ -283,3 +283,93 @@ describe("putting it back together", () => {
     expect(room.lumps.length).toBeGreaterThan(1);
   });
 });
+
+describe("the blocks inside the head", () => {
+  /** Hits the face until the blocks fall out. Returns how many it took. */
+  const crackOpen = () => {
+    settle();
+    for (let hits = 1; hits <= 12; hits++) {
+      hit(hits % 2 ? 0.02 : -0.04, 0.45);
+      if (room.blocks.length) return hits;
+    }
+    throw new Error("The head never opened");
+  };
+
+  it("stay hidden until the head really breaks open", () => {
+    const hits = crackOpen();
+    expect(hits).toBeGreaterThan(1);
+    expect(hits).toBeLessThan(7);
+    expect(room.blocks).toHaveLength(5);
+  });
+
+  it("do not care about blows to the shoulders", () => {
+    settle();
+    hit(0.12, 0.2);
+    hit(-0.12, 0.2);
+    expect(room.blocks).toHaveLength(0);
+  });
+
+  it("fall out without shooting off, and come to rest on the floor", () => {
+    crackOpen();
+    let fastest = 0;
+    run(4, () => {
+      for (const { x, y, z } of room.blocks.map((body) => body.linvel()))
+        fastest = Math.max(fastest, Math.hypot(x, y, z));
+    });
+    expect(fastest).toBeLessThan(7);
+    expect(room.resting).toBe(true);
+    for (const body of room.blocks) {
+      const { x, y, z } = body.translation();
+      expect(y).toBeGreaterThan(0.02);
+      expect(y).toBeLessThan(0.6);
+      expect(Math.abs(x)).toBeLessThan(1);
+      expect(Math.abs(z)).toBeLessThan(0.82);
+    }
+  });
+
+  it("can be seen by the pointer and picked up", () => {
+    crackOpen();
+    run(3);
+    const [body] = room.blocks;
+    const at = read(body.translation());
+    const above = at.clone().add(new Vector3(0, 1.5, 0));
+    const seen = room.look(above, new Vector3(0, -1, 0), { blocks: true });
+    expect(seen).not.toBeNull();
+    room.grab(body, at);
+    run(1, () => room.haul(new Vector3(0.4, 0.7, 0.1)));
+    expect(read(body.translation()).y).toBeGreaterThan(0.5);
+  });
+
+  it("go back into the head when it is mended", () => {
+    crackOpen();
+    run(1);
+    room.mend();
+    expect(room.blockPoses()).toHaveLength(5);
+    run(0.8);
+    for (const { position } of room.blockPoses()) expect(position.y).toBeGreaterThan(0.3);
+    run(0.4);
+    expect(room.blocks).toHaveLength(0);
+    expect(room.blockPoses()).toHaveLength(0);
+  });
+});
+
+it("tells steel from falling plaster", () => {
+  settle();
+  const kinds = new Set(hit().map(({ kind }) => kind));
+  expect(kinds.has("steel")).toBe(true);
+  run(1);
+  room.drop(1);
+  expect(new Set(run(1).map(({ kind }) => kind))).toEqual(new Set(["plaster"]));
+});
+
+it("knows how large a thing is that was hit or fell", () => {
+  room.drop(1);
+  const landing = run(1);
+  expect(landing.every(({ size }) => size > 0.95)).toBe(true);
+  settle();
+  hit();
+  const rubble = [...hit(-0.04), ...run(1)].filter(({ kind }) => kind === "plaster");
+  // Every small piece that lands can be heard.
+  expect(new Set(rubble.map(({ thing }) => thing)).size).toBeGreaterThan(3);
+  expect(Math.min(...rubble.map(({ size }) => size))).toBeLessThan(0.5);
+});

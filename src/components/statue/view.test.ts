@@ -1,6 +1,6 @@
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { controlsHeight } from "./layout";
+import { CONTROLS } from "./layout";
 import { makeView } from "./view";
 import { ROOM } from "./room";
 
@@ -19,8 +19,8 @@ describe("the view into the room", () => {
     const front = seen(width, height, 0, 0, ROOM.front);
     // The floor ends just above the controls, so nothing lies behind them.
     const below = ((front.y + 1) / 2) * height;
-    expect(below).toBeGreaterThanOrEqual(controlsHeight(width) - 1);
-    expect(below).toBeLessThan(controlsHeight(width) + 10);
+    expect(below).toBeGreaterThanOrEqual(CONTROLS - 1);
+    expect(below).toBeLessThan(CONTROLS + 10);
   });
 
   it.each(sizes)("puts the walls at the edges of the picture at %i by %i", (width, height) => {

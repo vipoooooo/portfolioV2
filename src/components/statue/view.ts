@@ -1,5 +1,5 @@
 import { PerspectiveCamera, Vector3 } from "three";
-import { controlsHeight } from "./layout";
+import { CONTROLS } from "./layout";
 import { ROOM, type Walls } from "./room";
 
 const FIELD_OF_VIEW = 26;
@@ -12,7 +12,7 @@ const SEEN = { height: 0.98, width: 0.84 };
 export const makeView = (width: number, height: number) => {
   const aspect = width / height;
   const camera = new PerspectiveCamera(FIELD_OF_VIEW, aspect, 0.3, 12);
-  const free = 1 - controlsHeight(width) / height;
+  const free = 1 - CONTROLS / height;
   const tall = Math.max(SEEN.height / free, SEEN.width / aspect);
   const far = tall / 2 / Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
   const project = (x: number, y: number, z: number) =>

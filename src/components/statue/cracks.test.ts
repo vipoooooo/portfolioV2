@@ -95,4 +95,23 @@ describe("the bust's own pieces", () => {
       cracks.hit(all(count), at(0.05 * (i % 3) - 0.05, 0.1 + 0.05 * i, 0.1), 45, random);
     expect(sizes()[0]).toBeLessThan(count * 0.6);
   });
+
+  it("fills the joins that broke with gold, and keeps that gold for good", () => {
+    const gold = new Uint8Array(4);
+    const cracks = new Cracks(5, row(5), gold);
+    cracks.mend();
+    expect([...gold]).toEqual([0, 0, 0, 0]);
+    cracks.hit(all(5), at(0.05), 1.2 * TOUGHNESS * 0.01 * 2, random);
+    const lumps = cracks.lumps(all(5));
+    expect(lumps.length).toBeGreaterThan(1);
+    const broken = [0, 1, 2, 3].filter(
+      (i) => !lumps.some((lump) => lump.includes(i) && lump.includes(i + 1))
+    );
+    cracks.mend();
+    for (const join of broken) expect(gold[join]).toBe(1);
+    expect(gold[3]).toBe(0);
+    const before = [...gold];
+    cracks.mend();
+    expect([...gold]).toEqual(before);
+  });
 });

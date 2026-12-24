@@ -35,6 +35,8 @@ const CRACK_PER = 14;
 
 /** A blow knocks out a chunk of about this size, if it has the energy. */
 const CHUNK = { least: 0.055, most: 0.13, budget: 0.5 };
+/** Mending fills a join with gold once it is worn this far, or broken. */
+const GILD_FROM = 0.75;
 /** What is left mostly turns into dust; this much of it runs on as cracks. */
 const RUNS_ON = 0.45;
 
@@ -58,9 +60,12 @@ export class Cracks {
   /** Energy that went into each join so far. */
   private readonly spent: Float64Array;
   private readonly middles: Point[];
+  /** Which joins were mended with gold: 1 or 0 each. */
+  readonly gold: Uint8Array<ArrayBufferLike>;
 
-  constructor(count: number, joins: Join[]) {
+  constructor(count: number, joins: Join[], gold: Uint8Array = new Uint8Array(joins.length)) {
     this.joins = joins;
+    this.gold = gold;
     this.spent = new Float64Array(joins.length);
     this.joinsOf = Array.from({ length: count }, () => []);
     joins.forEach(([a, b], i) => {
@@ -240,7 +245,28 @@ export class Cracks {
     );
   }
 
+  /** The joins that ran between a piece and others, broken or not. */
+  around(piece: number) {
+    return this.joinsOf[piece].map((join) => this.joins[join]);
+  }
+
+  /** Joins two lumps again. Where they broke, there is gold now. */
+  join(one: number[], two: number[]) {
+    const others = new Set(two);
+    for (const piece of one)
+      for (const join of this.joinsOf[piece]) {
+        const [a, b] = this.joins[join];
+        if (!others.has(a === piece ? b : a)) continue;
+        if (this.spent[join] >= this.need(join) * GILD_FROM) this.gold[join] = 1;
+        this.spent[join] = 0;
+      }
+  }
+
+  /** Makes everything whole. The cracks stay, filled with gold. */
   mend() {
+    this.joins.forEach((_, join) => {
+      if (this.spent[join] >= this.need(join) * GILD_FROM) this.gold[join] = 1;
+    });
     this.spent.fill(0);
   }
 }
