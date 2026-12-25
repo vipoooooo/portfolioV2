@@ -128,7 +128,7 @@ export const projects: Project[] = [
     id: "eccc-website",
     name: "ECCC website",
     meta: "Web design 2023",
-    thumb: "/work/eccc.jpg",
+    thumb: "/work/eccc.webp",
     title: "A tribunal’s record, open to everyone",
     lead:
       "A living historical archive for the Extraordinary Chambers in the Courts of Cambodia.",
@@ -152,7 +152,7 @@ export const projects: Project[] = [
           "The brand identity and visual direction were already final when I joined. My job was to turn them into a working, interactive website that respected the weight of the content and stayed accessible to the public.",
         extra: {
           kind: "image",
-          src: "/work/eccc.jpg",
+          src: "/work/eccc.webp",
           ratio: "1200 / 675",
           alt: "The ECCC home page on a laptop",
         },
@@ -206,7 +206,7 @@ export const projects: Project[] = [
     id: "filelog",
     name: "Filelog",
     meta: "Concept 2023",
-    thumb: "/work/final.jpg",
+    thumb: "/work/final.webp",
     title: "Every document, in one place",
     lead:
       "A file system concept for the Ministry of Economy and Finance, designed during my internship.",
@@ -230,7 +230,7 @@ export const projects: Project[] = [
           "The process was slow, easy to get wrong and overwhelming. I proposed one digital system for storage, approvals and tracking, designed to grow across departments.",
         extra: {
           kind: "image",
-          src: "/work/f-final.jpg",
+          src: "/work/f-final.webp",
           ratio: "1600 / 1232",
           alt: "Filelog on a tablet and a phone",
         },
@@ -242,7 +242,7 @@ export const projects: Project[] = [
           "I designed a full component library, from sidebars to status badges, so every screen would speak the same language.",
         extra: {
           kind: "image",
-          src: "/work/f-comp.jpg",
+          src: "/work/f-comp.webp",
           ratio: "1400 / 1416",
           alt: "The Filelog component library",
         },
@@ -253,7 +253,7 @@ export const projects: Project[] = [
         text: "Each screen was designed for desktop, tablet and phone.",
         extra: {
           kind: "image",
-          src: "/work/f-screens.jpg",
+          src: "/work/f-screens.webp",
           ratio: "1600 / 1134",
           alt: "Filelog screens at each breakpoint",
         },

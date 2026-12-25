@@ -62,6 +62,7 @@ export const makeStudio = (renderer: WebGLRenderer) => {
     reflections: around.texture,
     lights: [key, key.target, fill],
     key,
+    fill,
     dispose: () => {
       around.dispose();
       key.shadow.map?.dispose();

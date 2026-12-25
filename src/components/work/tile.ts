@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { color } from "../../theme/tokens";
+import { color, media } from "../../theme/tokens";
 
 /** The tiles stack in one column when their grid is this narrow. */
 export const TILE_SMALL = "@container (max-width: 680px)";
@@ -11,6 +11,10 @@ export const TileCaption = styled.div`
   height: 40px;
   padding: 14px 4px 0;
   line-height: 26px;
+
+  ${media.paged} {
+    padding-inline: 14px;
+  }
 
   b {
     font-weight: 600;

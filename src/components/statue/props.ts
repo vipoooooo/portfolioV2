@@ -133,6 +133,8 @@ export const makeProps = (reflections: Texture) => {
   return {
     ball,
     feather,
+    /** Less light shines through the feather in a dark room. */
+    light: (dark: number) => void (feather.material.emissiveIntensity = 0.5 - 0.42 * dark),
     dispose: () => {
       for (const { geometry, material } of [ball, feather]) {
         geometry.dispose();

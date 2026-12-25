@@ -13,8 +13,10 @@ export interface FlightStart {
   box: Rect;
   /** The whole picture, cropped parts included. */
   picture: Rect | null;
-  /** How bright the glow behind the picture is, which hovering changes. */
+  /** How bright the lamp behind the picture is. */
   glow: string;
+  /** How much light the picture gets at night, which hovering changes too. */
+  light: string;
   loose: LooseItem[];
 }
 
@@ -42,8 +44,8 @@ export const wholePicture = (media: HTMLElement): Rect => {
   );
 };
 
-/** The glow's brightness at rest; hovering a tile sets `--glow`. */
-export const GLOW = "0.3";
+/** How bright the lamp behind the picture is: `--glow` is 1 at night. */
+const GLOW = "0";
 
 export const glowOf = (box: HTMLElement) =>
   getComputedStyle(box).getPropertyValue("--glow").trim() || GLOW;
@@ -74,14 +76,13 @@ export const measureStart = (
 
   const isNext = flight.kind === "next";
   const media = source.querySelector<HTMLElement>("[data-media]");
-  const items = isNext
-    ? [source]
-    : [...source.querySelectorAll<HTMLElement>("[data-flight-loose]")];
+  const items = isNext ? [source] : [];
   return {
     kind: flight.kind,
     box,
     picture: media && !isNext ? wholePicture(media) : null,
     glow: glowOf(source),
+    light: media ? getComputedStyle(media).filter : "",
     loose: items
       .map((item) => ({
         copy: item.cloneNode(true) as HTMLElement,

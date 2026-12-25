@@ -1,4 +1,5 @@
 import { getProject, type ProjectId } from "../../data/portfolio.data";
+import { isHome } from "../site/parts";
 
 export interface Rect {
   x: number;
@@ -56,15 +57,18 @@ const projectAt = (path: string) =>
 export const pickFlight = (fromPath: string, toPath: string): Flight => {
   const from = projectAt(fromPath);
   const to = projectAt(toPath);
-  if (fromPath === "/" && to) return { kind: "open", id: to };
-  if (toPath === "/" && from) return { kind: "close", id: from };
+  if (isHome(fromPath) && to) return { kind: "open", id: to };
+  if (isHome(toPath) && from) return { kind: "close", id: from };
   if (from && to) return { kind: "next", id: to };
   return null;
 };
 
-/** Home and "back" return to where they were; anything else starts at the top. */
+/**
+ * Work and "back" return to where they were. Anything else has no such place,
+ * and starts at its own top.
+ */
 export const scrollTarget = (
   action: "POP" | "PUSH" | "REPLACE",
   path: string,
   saved: number | undefined
-) => (action === "POP" || path === "/" ? saved ?? 0 : 0);
+) => (action === "POP" || path === "/" ? saved : undefined);

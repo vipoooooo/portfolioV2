@@ -1,11 +1,14 @@
 import React from "react";
 import styled from "@emotion/styled";
 import { records } from "../../data/records.data";
-import { color, ease, font, media } from "../../theme/tokens";
+import { ease, font, media } from "../../theme/tokens";
 import { rowFor } from "./row";
 import { controls, useSession } from "./session";
 
-/** Lies over the picture, which draws the darkness and the covers itself. */
+/**
+ * Lies over the picture, which draws the darkness and the covers itself. It is
+ * dark by day as well, so its colours do not change at night.
+ */
 const Room = styled.div`
   position: absolute;
   inset: 0;
@@ -122,14 +125,14 @@ const Words = styled.div`
     border-radius: 22px;
     font: 600 15px/1 ${font.text};
     background: #ffffff;
-    color: ${color.ink};
+    color: #121212;
     pointer-events: auto;
     transition: background-color 0.2s ease;
   }
 
   ${media.hover} {
     button:hover {
-      background: ${color.baseHover};
+      background: #ece8df;
     }
   }
 

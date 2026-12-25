@@ -61,6 +61,214 @@ html[data-site="legacy"] body {
   color: #ffffff;
 }
 
+/* The colours by day, and with the light off. They are registered, so that the
+   whole page can fade from one to the other. */
+@property --page {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+@property --ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #121212;
+}
+
+@property --headline {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #343433;
+}
+
+@property --subhead {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #8b8987;
+}
+
+@property --body {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #474645;
+}
+
+@property --muted {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #6f6d6b;
+}
+
+@property --base {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f6f4ef;
+}
+
+@property --base-hover {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ece8df;
+}
+
+@property --wash {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #fbfaf9;
+}
+
+@property --line {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f1efeb;
+}
+
+@property --dark {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #171717;
+}
+
+@property --dark-hover {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #333333;
+}
+
+@property --focus {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0a6cd6;
+}
+
+@property --green {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #17803a;
+}
+
+@property --green-bright {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #30d158;
+}
+
+@property --yellow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffd23f;
+}
+
+@property --yellow-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #3b2c00;
+}
+
+@property --wall {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d3cdc0;
+}
+
+@property --edge {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ece9e3;
+}
+
+@property --shade {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(20, 18, 14, 0.18);
+}
+
+@property --lamp {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(255, 214, 160, 0);
+}
+
+@property --raised {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+@property --table {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f6f4ef;
+}
+
+@property --cast {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(12, 9, 5, 0);
+}
+
+@property --table-mark {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ece8df;
+}
+
+/* Not on paper: that stays white. */
+@media screen {
+  html[data-site="new"] {
+    transition: 0.35s ease;
+    transition-property: --page, --ink, --headline, --subhead, --body, --muted, --base, --base-hover, --wash, --line, --dark, --dark-hover, --focus, --green, --wall, --edge, --shade, --lamp, --raised, --table, --table-mark, --cast;
+  }
+
+  html[data-site="new"][data-light="off"] {
+    --page: #13110e;
+    --ink: #f4efe6;
+    --headline: #e6e0d5;
+    --subhead: #99928a;
+    --body: #c9c2b6;
+    --muted: #a39c90;
+    --base: #201d18;
+    --base-hover: #2d2923;
+    --wash: #1c1915;
+    --line: #2b2721;
+    --dark: #efe9dd;
+    --dark-hover: #fffaf0;
+    --focus: #7db8ff;
+    --green: #4fd07a;
+    --wall: #39332b;
+    --edge: #38322a;
+    --shade: rgba(0, 0, 0, 0.55);
+    --lamp: rgba(255, 214, 160, 0.09);
+    --raised: #25211b;
+    --table: #4c4539;
+    --table-mark: #433c31;
+    --cast: rgba(12, 9, 5, 0.42);
+    color-scheme: dark;
+  }
+}
+
+html[data-site="new"] body {
+  background-color: var(--page);
+  color: var(--body);
+
+  /* At night there is one lamp, somewhere above the page. Not on phones, where
+     the bar on top has one flat colour. */
+  @media (min-width: 861px) {
+    background-image: radial-gradient(
+      1100px 620px at 62% -60px,
+      var(--lamp),
+      transparent
+    );
+    background-repeat: no-repeat;
+  }
+}
+
+/* While the light changes, these keep up with the rest of the page. Their own
+   fade would begin again with every step, and end long after it. */
+html[data-turning] :is(a, button):not([role="switch"]) {
+  transition: none !important;
+}
+
 /* New site. :where() keeps these weaker than any styled component. */
 :where(html[data-site="new"]) {
   overflow-x: clip;
@@ -81,6 +289,14 @@ html[data-site="legacy"] body {
   @media (max-width: 860px) {
     &:has(body[data-asking]) {
       overflow: hidden;
+    }
+  }
+
+  /* On phones the home page rests at one card at a time. About is longer than
+     the screen, and inside it the scrolling is free. */
+  @media (max-width: 600px) and (min-height: 560px) {
+    &:has(#main [data-part]) {
+      scroll-snap-type: y mandatory;
     }
   }
 
@@ -120,7 +336,7 @@ html[data-site="legacy"] body {
   }
 
   :where(:focus-visible) {
-    outline: 2px solid #0a6cd6;
+    outline: 2px solid var(--focus);
     outline-offset: 3px;
   }
 }
@@ -145,5 +361,34 @@ html[data-site="legacy"] body {
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
+  }
+
+  /* Even the shortest fade would hand the new colours down one level at a time. */
+  html[data-turning],
+  html[data-turning] *,
+  html[data-turning] *::before,
+  html[data-turning] *::after {
+    transition: none !important;
+  }
+}
+
+/* A card on a phone: small as it comes, whole where it rests, small as it
+   goes. It keeps to the edge that is on screen. */
+@keyframes card-passes {
+  0% {
+    scale: 0.94;
+    transform-origin: 50% 0;
+  }
+  50% {
+    scale: 1;
+    transform-origin: 50% 0;
+  }
+  50.01% {
+    scale: 1;
+    transform-origin: 50% 100%;
+  }
+  100% {
+    scale: 0.94;
+    transform-origin: 50% 100%;
   }
 }

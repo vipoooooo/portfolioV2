@@ -1,10 +1,12 @@
 import React from "react";
+import { wallText } from "../shared/wallText";
+import { whenNear } from "../shared/whenNear";
 import styled from "@emotion/styled";
 import { records } from "../../data/records.data";
 import { color, ease, font, media, radius } from "../../theme/tokens";
 import Browse from "./Browse";
 import type { Pointed } from "./scene";
-import { controls, hidePlayer, isAlive, showPlayer, useSession } from "./session";
+import { controls, hidePlayer, seePlayer, isAlive, showPlayer, useSession } from "./session";
 
 const Card = styled.div`
   position: relative;
@@ -43,89 +45,75 @@ const Card = styled.div`
 `;
 
 /** Lettering on the back wall, as behind the sculpture. */
-const Wall = styled.h2`
+const Wall = styled.div`
   position: absolute;
   inset: 0 0 auto;
   padding: clamp(20px, 3cqw, 32px) clamp(20px, 3.4cqw, 40px);
-  font: 600 clamp(40px, 13.4cqw, 160px) / 1 ${font.text};
-  letter-spacing: -0.05em;
   text-align: right;
-  white-space: nowrap;
-  color: #d3cdc0;
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
 
   /* The crate stands behind the player here, below the lettering. */
   @container (max-width: 620px) {
-    font-size: 17cqw;
     text-align: left;
   }
-`;
 
-/** What is on, or what to do. */
-const Caption = styled.div`
-  position: absolute;
-  inset: auto clamp(20px, 3.4cqw, 40px) 22px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 44px;
-  font-size: 15px;
-  line-height: 22px;
-  color: ${color.muted};
-  pointer-events: none;
-  transition: opacity 0.2s ease;
+  h2 {
+    font: 600 clamp(40px, 13.4cqw, 160px) / 1 ${font.text};
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+    color: ${color.wall};
 
-  &[data-hidden] {
-    opacity: 0;
+    @container (max-width: 620px) {
+      font-size: 17cqw;
+    }
+  }
+
+  p {
+    ${wallText}
   }
 
   b {
     display: block;
     font-weight: 600;
-    /* Khmer letters reach further down. */
-    line-height: 28px;
     color: ${color.ink};
   }
+`;
 
-  a {
-    flex: none;
-    display: flex;
-    align-items: center;
-    height: 44px;
-    padding: 0 18px;
-    border-radius: 22px;
-    font-weight: 600;
-    background: ${color.page};
-    color: ${color.ink};
-    pointer-events: auto;
-    transition: background-color 0.2s ease;
+/** Where the whole song is. */
+const Full = styled.a`
+  position: absolute;
+  right: clamp(20px, 3.4cqw, 40px);
+  bottom: 22px;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  font-size: 15px;
+  font-weight: 600;
+  background: ${color.page};
+  color: ${color.ink};
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+
+  &[data-hidden] {
+    opacity: 0;
   }
 
   ${media.hover} {
-    a:hover {
+    &:hover {
       background: ${color.baseHover};
     }
   }
 
-  a:focus-visible {
+  &:focus-visible {
     outline: 2px solid ${color.focus};
     outline-offset: 2px;
   }
 
-  /* Leaves the title its room. */
-  @container (max-width: 520px) {
-    a span {
-      display: none;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    a {
-      transition: none;
-    }
+    transition: none;
   }
 `;
 
@@ -235,20 +223,18 @@ const RecordPlayer: React.FC = () => {
       // Without WebGL or a connection the page simply goes on without it.
       if (hostRef.current) showPlayer(hostRef.current).catch(() => !gone && setFailed(true));
     };
-    const observer = new IntersectionObserver(
-      ([{ isIntersecting }]) => {
-        if (!isIntersecting) return;
-        observer.disconnect();
-        show();
-      },
-      { rootMargin: "700px 0px" }
+    let leave = () => {};
+    const sight = new IntersectionObserver(([{ isIntersecting }]) =>
+      seePlayer(isIntersecting)
     );
+    if (sectionRef.current) sight.observe(sectionRef.current);
     // It may still be playing; otherwise it only loads for people who come near.
     if (isAlive()) show();
-    else if (sectionRef.current) observer.observe(sectionRef.current);
+    else leave = whenNear(sectionRef.current, show);
     return () => {
       gone = true;
-      observer.disconnect();
+      leave();
+      sight.disconnect();
       hidePlayer();
     };
   }, []);
@@ -279,27 +265,30 @@ const RecordPlayer: React.FC = () => {
 
   return (
     <section ref={sectionRef} id="on-repeat" aria-labelledby="records">
-      <Card>
-        <Wall id="records">On repeat</Wall>
+      <Card data-card="">
+        <Wall>
+          <h2 id="records">On repeat</h2>
+          <p>
+            <b>{info ? info.title : "Songs I keep coming back to"}</b>
+            {!info
+              ? "Pick a record and it plays."
+              : status.failed
+                ? "This preview is not available right now."
+                : info.artist}
+          </p>
+        </Wall>
         <Host ref={hostRef} />
-        <Caption data-hidden={status.browsing === null ? undefined : ""} inert={status.browsing !== null}>
-          {info ? (
-            <p>
-              <b>{info.title}</b>
-              {status.failed ? "This preview is not available right now." : info.artist}
-            </p>
-          ) : (
-            <p>
-              <b>Songs I keep coming back to</b>
-              Pick a record and it plays.
-            </p>
-          )}
-          {info?.link && (
-            <a href={info.link} target="_blank" rel="noreferrer" aria-label="Full song on Apple Music">
-              <span>Full song on&nbsp;</span>Apple Music
-            </a>
-          )}
-        </Caption>
+        {info?.link && (
+          <Full
+            href={info.link}
+            target="_blank"
+            rel="noreferrer"
+            data-hidden={status.browsing === null ? undefined : ""}
+            inert={status.browsing !== null}
+          >
+            Full song on Apple Music
+          </Full>
+        )}
         <Spoken role="status">
           {info && `${status.on ? "Playing" : "Paused"}: ${info.title}, ${info.artist}`}
         </Spoken>

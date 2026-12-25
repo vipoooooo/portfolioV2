@@ -1,52 +1,81 @@
 import { css } from "@emotion/react";
-import { color } from "../../theme/tokens";
-import { GLOW } from "./measure";
+import {
+  atNight,
+  color,
+  lampLight,
+  spotlit,
+  vignette,
+} from "../../theme/tokens";
 
 /** Base look of a box holding a project's shared picture: a tile or a hero. */
 export const mediaBox = css`
   position: relative;
   overflow: hidden;
   contain: paint;
-  background: var(--backdrop, ${color.base});
+  background: ${color.base};
 
-  /* Set here so the tile and the hero match while the picture travels. */
-  &[data-flight-box="smartnas"] {
-    --backdrop: #000000;
-  }
-
-  /* The app's green (#008a30), rising from the bottom behind the phone. */
-  &[data-flight-box="smartnas"]::after {
+  /* The lamp of the rooms on Play, behind whatever is on show. Set here so the
+     tile and the hero match while the picture travels. */
+  &::after {
     content: "";
     position: absolute;
     z-index: -1;
     inset: 0;
-    opacity: var(--glow, ${GLOW});
-    background: radial-gradient(
-        70% 16% at 50% 100%,
-        rgba(110, 255, 150, 0.8),
-        rgba(20, 235, 95, 0.4) 45%,
-        rgba(0, 190, 70, 0) 100%
-      ),
-      radial-gradient(
-        105% 42% at 50% 100%,
-        rgba(0, 205, 72, 0.9),
-        rgba(0, 170, 58, 0.52) 40%,
-        rgba(0, 138, 48, 0.16) 72%,
-        rgba(0, 138, 48, 0) 100%
-      ),
-      radial-gradient(
-        150% 78% at 50% 100%,
-        rgba(0, 138, 48, 0.6),
-        rgba(0, 138, 48, 0.28) 45%,
-        rgba(0, 138, 48, 0.08) 75%,
-        rgba(0, 138, 48, 0) 100%
-      );
+    ${spotlit}
+  }
+
+  ${atNight} {
+    --glow: 1;
+  }
+
+  /* A photograph fills its whole box, so there the lamp is in front of it. */
+  &[data-flight-box="eccc-website"]::after {
+    z-index: 1;
+    pointer-events: none;
+    background: ${vignette};
+  }
+
+  ${atNight} [data-media] {
+    filter: ${lampLight("var(--light, 0.92)")};
+  }
+
+  /* The devices are as dark as the room and hide the middle of the light, so
+     it is wider here, and none of it is taken from their screens. */
+  &[data-flight-box="filelog"] {
+    --pool: 84% 100%;
+    --light: 1.1;
+  }
+
+  /* Dark devices are lost in a bright circle, so here the lamp is turned low. */
+  ${atNight}:is([data-flight-box="smartnas"], [data-flight-box="filelog"]) {
+    --glow: 0.22;
+  }
+
+  /* What the lamp casts beside the devices. */
+  ${atNight}[data-flight-box="filelog"] [data-media] {
+    filter: ${lampLight("var(--light, 0.92)")}
+      drop-shadow(-14px 16px 14px rgba(12, 9, 5, 0.5));
+  }
+
+  ${atNight} [data-media="phone"] {
+    box-shadow: -22px 22px 34px rgba(12, 9, 5, 0.55);
   }
 
   [data-media="picture"] {
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+
+  /* Cut out of their background: --pad is the space at the left, the top
+     and the right, and the bottom is cut off by the box. */
+  [data-media="devices"] {
+    position: absolute;
+    left: var(--pad);
+    top: var(--pad);
+    width: calc(100% - 2 * var(--pad));
+    max-width: none;
+    height: auto;
   }
 
   [data-media="phone"] {
@@ -81,7 +110,7 @@ export const mediaBox = css`
     position: absolute;
     z-index: -1;
     inset: var(--room);
-    background: var(--backdrop, ${color.base});
+    background: ${color.base};
   }
 
   &[data-flying] [data-media] {

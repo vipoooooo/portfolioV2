@@ -29,6 +29,24 @@ describe("SiteLayout", () => {
     ).toBeNull();
   });
 
+  it.each(["/", "/about", "/project/smartnas"])(
+    "has a light switch right after the name on %s",
+    (path) => {
+      open(path);
+      const light = screen.getByRole("switch", { name: "Light" });
+      // Not in the list of links, where the pill would count it.
+      expect(light.closest("nav")).toBeNull();
+      const home = screen.getByRole("link", { name: "Viphou" });
+      expect(home.nextElementSibling).toBe(light);
+    }
+  );
+
+  it("still says whose site it is where only the face fits", () => {
+    open("/about");
+    const home = screen.getByRole("link", { name: "Viphou" });
+    expect(home.getAttribute("href")).toBe("/");
+  });
+
   it("links to the legacy site", () => {
     open("/about");
     const links = screen.getAllByRole("link", { name: "Legacy version" });

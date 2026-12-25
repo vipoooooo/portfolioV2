@@ -4,6 +4,7 @@ Everything on the table of the "On repeat" section is made by these scripts, so
 it can be changed and rebuilt. Nothing was downloaded.
 
 - `shapes.py`: small helpers for turning, bevelling and joining shapes.
+- `shade.py`: bakes the soft shade in corners and on the floor.
 - `build.py`: the record player, the crate, the soft shade in their corners and
   the shadow under them. It also writes `deck.json`, the sizes that the page
   needs to know, such as where the arm turns.

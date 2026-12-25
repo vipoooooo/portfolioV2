@@ -18,6 +18,8 @@
     "@dimforge/rapier3d-compat": "0.19.3",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
+    "@fontsource/archivo-narrow": "5.3.1",
+    "@mediapipe/selfie_segmentation": "0.1.1675465747",
     "@mui/icons-material": "^7.3.6",
     "@mui/material": "^7.3.6",
     "@vercel/analytics": "^2.0.1",

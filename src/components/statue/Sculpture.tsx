@@ -1,4 +1,5 @@
 import React from "react";
+import { whenNear } from "../shared/whenNear";
 import styled from "@emotion/styled";
 import { Link, useNavigate } from "react-router-dom";
 import { getProject } from "../../data/portfolio.data";
@@ -53,9 +54,6 @@ const Card = styled.div`
   }
 `;
 
-/** A shade darker than the wall, so that it stays behind the plaster. */
-const WALL_PAINT = "#d3cdc0";
-
 /** Lettering on the back wall: the statue and its pieces pass in front. */
 const Wall = styled.div`
   position: absolute;
@@ -69,7 +67,7 @@ const Wall = styled.div`
     font: 600 clamp(40px, 16cqw, 180px) / 1 ${font.text};
     letter-spacing: -0.05em;
     white-space: nowrap;
-    color: ${WALL_PAINT};
+    color: ${color.wall};
   }
 
   p {
@@ -116,6 +114,7 @@ const Spoken = styled.p`
 
 /** Fills up around the aim while the ball is held. */
 const Ring = styled.svg`
+  --light: 42%;
   position: absolute;
   left: 0;
   top: 0;
@@ -128,6 +127,10 @@ const Ring = styled.svg`
 
   &[data-on] {
     opacity: 1;
+  }
+
+  html[data-light="off"] & {
+    --light: 56%;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -310,7 +313,7 @@ const TIPS = {
 const TAPPED = 2200;
 
 /** From calm green to red, as the throw gets harder. */
-const heat = (power: number) => `hsl(${Math.round(150 - 145 * power)} 62% 42%)`;
+const heat = (power: number) => `hsl(${Math.round(150 - 145 * power)} 62% var(--light))`;
 
 const MUTED = "sculpture-muted";
 /** Private windows may not remember anything. */
@@ -408,21 +411,15 @@ const Sculpture: React.FC = () => {
       });
       setReady(true);
     };
-    const observer = new IntersectionObserver(
-      ([{ isIntersecting }]) => {
-        if (!isIntersecting) return;
-        observer.disconnect();
-        // Without WebGL or a connection the page simply goes on without it.
-        start().catch(() => !gone && setFailed(true));
-      },
-      { rootMargin: "700px 0px" }
-    );
-    if (sectionRef.current) observer.observe(sectionRef.current);
+    const leave = whenNear(sectionRef.current, () => {
+      // Without WebGL or a connection the page simply goes on without it.
+      start().catch(() => !gone && setFailed(true));
+    });
     return () => {
       gone = true;
       quietRef.current?.();
       quietRef.current = null;
-      observer.disconnect();
+      leave();
       sceneRef.current?.stop();
       sceneRef.current = null;
       soundRef.current?.stop();
@@ -500,7 +497,7 @@ const Sculpture: React.FC = () => {
 
   return (
     <section ref={sectionRef} aria-labelledby="sculpture">
-      <Card data-row="">
+      <Card data-row="" data-card="">
         <Wall>
           <h2 id="sculpture">Go on, hit me</h2>
           <p>

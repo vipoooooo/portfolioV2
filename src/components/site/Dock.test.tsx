@@ -9,9 +9,11 @@ const scroll = (to: number) =>
     Object.assign(window, { scrollY: to });
     window.dispatchEvent(new Event("scroll"));
   });
+/** Where the button goes. */
+let to = "/about";
 const Leave = () => {
   const go = useNavigate();
-  return <button type="button" onClick={() => go("/about")}>Ask</button>;
+  return <button type="button" onClick={() => go(to)}>Ask</button>;
 };
 /** How far down the row has moved, in pixels. */
 const moved = () => {
@@ -23,6 +25,7 @@ const GONE = 66;
 
 beforeEach(() => {
   time = 0;
+  to = "/about";
   vi.spyOn(performance, "now").mockImplementation(() => time);
   Object.assign(window, { scrollY: 0, innerHeight: 800 });
   vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(3000);
@@ -71,4 +74,17 @@ it("is there on a new page, wherever that begins", () => {
   time += 1000;
   scroll(910);
   expect(moved()).toBe(10);
+});
+
+it("makes room for a link to one thing, until someone scrolls up", () => {
+  to = "/play#badge";
+  act(() => screen.getByRole("button").click());
+  expect(moved()).toBe(GONE);
+  scroll(2000);
+  time = 9000;
+  scroll(1990);
+  expect(moved()).toBe(GONE - 10);
+  to = "/#work";
+  act(() => screen.getByRole("button").click());
+  expect(moved()).toBe(0);
 });

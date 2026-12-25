@@ -33,8 +33,14 @@ const createPicture = (src: string) => {
 
 const create: Record<ProjectId, () => HTMLElement> = {
   smartnas: createPhone,
-  "eccc-website": () => createPicture("/work/eccc.jpg"),
-  filelog: () => createPicture("/work/final.jpg"),
+  "eccc-website": () => createPicture("/work/eccc.webp"),
+  filelog: () => {
+    const devices = createPicture("/work/final.webp");
+    // Its shape is known before it has loaded.
+    [devices.width, devices.height] = [1206, 988];
+    devices.dataset.media = "devices";
+    return devices;
+  },
 };
 
 export const getMediaElement = (id: ProjectId): HTMLElement => {

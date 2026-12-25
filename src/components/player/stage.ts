@@ -1,4 +1,6 @@
 import {
+  Color,
+  DoubleSide,
   Mesh,
   NeutralToneMapping,
   PlaneGeometry,
@@ -11,9 +13,12 @@ import {
   type PerspectiveCamera,
 } from "three";
 import type { RecordInfo } from "../../data/records.data";
+import { warmUp } from "../shared/warmUp";
+import { throwShadows } from "../shared/shadows";
 import { peekPose, rowFor, type Row } from "./row";
 import deck from "./deck.json";
 import { KEYS, type Key } from "./hands";
+import { makeDarkRoom, makeLamps, type Lamps } from "./lamps";
 import type { Machine } from "./machine";
 import { makeModel, type Files } from "./model";
 import { makePrints } from "./prints";
@@ -27,6 +32,14 @@ import { makeView, type Layout } from "./view";
 const LIFT = 0.06;
 /** No record is perfectly flat; the light shows it. */
 const WARP = 0.0028;
+/** What is left of the light in the room at night. */
+const NIGHT = 0.03;
+/** At night the little lamp never goes out completely. */
+const STANDBY = 0.5;
+/** How dark the shadow on the table is by day. */
+const SHADOW = 0.17;
+/** The soft shade on the table, by day and at night. */
+const SHADE = { day: new Color("#2a2520"), night: new Color("#050403") };
 /** The knob points at 33 or 45. */
 const KNOB = 0.62;
 const UP = new Vector3(0, 1, 0);
@@ -45,6 +58,9 @@ export interface Show {
   pressed: Record<Key, number>;
   /** Where the speed knob is on its way to, from -1, 45, to 1, 33. */
   knob: number;
+  /** How dark the room is, and how bright the spotlights, from 0 to 1. */
+  dark: number;
+  lamp: number;
 }
 
 /** Everything that is seen. It keeps no state of its own but the picture. */
@@ -55,11 +71,12 @@ export const makeStage = (
   onPicture: () => void
 ) => {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.shadowMap.enabled = true;
+  throwShadows(renderer);
   renderer.toneMapping = NeutralToneMapping;
   const scene = new Scene();
   const studio = makeStudio(renderer);
-  scene.environment = studio.reflections;
+  const darkRoom = makeDarkRoom(renderer);
+  const day = { key: studio.key.intensity, fill: studio.fill.intensity };
   const model = makeModel(files);
   const { part, materials } = model;
   const prints = makePrints();
@@ -67,7 +84,7 @@ export const makeStage = (
   const looks = records.map((info, i) => makeRecord(info, i, shapes, onPicture));
   const ground = new Mesh(
     new PlaneGeometry(60, 40),
-    new ShadowMaterial({ opacity: 0.17, depthWrite: false })
+    new ShadowMaterial({ opacity: SHADOW, depthWrite: false })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
@@ -89,6 +106,33 @@ export const makeStage = (
   const tilt = new Quaternion();
   const turned = new Quaternion();
   const leaning = new Vector3();
+
+  let lamps: Lamps | null = null;
+  let gone = false;
+  /** Where everything was that throws a shadow, when it last was drawn. */
+  let before = "";
+  /** How bright the little lamp on the player is by itself. */
+  let standby = 0;
+  const light = (dark: number, lamp: number, moves = true) => {
+    const left = 1 - dark;
+    // First the reflections of the day fade, and then those of the night appear.
+    const half = Math.abs(1 - 2 * dark);
+    scene.environment = dark < 0.5 ? studio.reflections : darkRoom.texture;
+    scene.environmentIntensity = dark < 0.5 ? half : half * (NIGHT + (1 - NIGHT) * lamp);
+    studio.key.intensity = day.key * left;
+    studio.fill.intensity = day.fill * (NIGHT + (1 - NIGHT) * left);
+    // Nobody sees this shadow at night, so it is not drawn again until morning.
+    studio.key.shadow.autoUpdate = left > 0;
+    ground.material.opacity = SHADOW * left;
+    for (const floor of [model.deckFloor, model.crateFloor])
+      floor.material.color.lerpColors(SHADE.day, SHADE.night, dark);
+    materials.mark.emissiveIntensity = 0.25 * Math.max(left, 0.3);
+    prints.light(Math.max(left, 0.8 * lamp, NIGHT));
+    // The player is open underneath, and a lamp from the side would shine through.
+    for (const material of Object.values(materials)) material.shadowSide = lamp ? DoubleSide : null;
+    lamps?.set(lamp, moves);
+    standby = STANDBY * lamp;
+  };
 
   return {
     arm: part.arm,
@@ -114,10 +158,18 @@ export const makeStage = (
       const { shadow } = studio.key;
       Object.assign(shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 2, far: 26 });
       shadow.camera.updateProjectionMatrix();
+      const old = lamps;
+      lamps = makeLamps(layout);
+      scene.add(...lamps.things);
+      if (old) {
+        scene.remove(...old.things);
+        old.dispose();
+      }
       return layout;
     },
-    /** Gets the graphics card ready without holding up the page. */
-    warm: () => renderer.compileAsync(scene, camera),
+    /** Gets the graphics card ready for day and night, and calls `show` when it can draw. */
+    warm: (night: boolean, show: () => void) =>
+      warmUp({ renderer, scene, camera: () => camera, night, light, show, gone: () => gone }),
     /** Where a point on the table is in the picture, in pixels. */
     onPicture: (point: Vector3) => {
       const at = point.clone().project(camera);
@@ -126,20 +178,24 @@ export const makeStage = (
         y: ((1 - at.y) / 2) * canvas.clientHeight,
       };
     },
-    draw: ({ machine, shelf, row, volume, on, power, pressed, knob }: Show) => {
+    draw: ({ machine, shelf, row, volume, on, power, pressed, knob, dark, lamp: bright }: Show) => {
+      const places = [shelf.moving || row.moving, Math.round(machine.swing * 400), machine.sunk, volume, knob].join();
+      light(dark, bright, shelf.moving || row.moving || places !== before);
+      before = places;
       veil.visible = row.open > 0;
       veil.material.uniforms.strong.value = calm(row.dark);
-      looks.forEach(({ disc, sleeve, light, face }, i) => {
+      looks.forEach(({ disc, sleeve, lift, face, carry }, i) => {
         const pose = shelf.sleeveNow(i);
         sleeve.position.copy(pose.position);
         sleeve.quaternion.copy(pose.quaternion);
-        light("sleeve", veil.visible);
-        face(row.way(i));
+        lift("sleeve", veil.visible);
+        face(row.way(i), dark);
         const away = shelf.flights[i].at > 0;
         const peeks = !away && row.peeks[i] > 0;
         // One that comes out of the row stays as bright as it was there.
-        light("disc", veil.visible && (peeks || shelf.flights[i].aside));
+        lift("disc", veil.visible && (peeks || shelf.flights[i].aside));
         disc.visible = away || peeks;
+        carry(peeks ? dark : 0);
         if (peeks) {
           const out = peekPose(pose, row.peeks[i]);
           disc.position.copy(out.position);
@@ -150,6 +206,8 @@ export const makeStage = (
         if (!away) return;
         const { position, quaternion } = shelf.disc(i);
         disc.position.copy(position);
+        // Between the two lamps there is no light.
+        carry(dark * Math.min(Math.max(position.y - deck.discTop, 0), 1));
         const turn = machine.record === i ? machine.disc.turn : shelf.flights[i].turn;
         turned.setFromAxisAngle(UP, -turn);
         leaning.set(Math.cos(turn + i), 0, Math.sin(turn + i));
@@ -168,11 +226,16 @@ export const makeStage = (
           thing.position.y = homes.get(thing)!.y - 0.022 * pressed[key];
       prints.showPlaying(on);
       prints.showPart(machine.record === null ? 0 : machine.part, power);
-      materials.glow.emissiveIntensity = 2.6 * power;
-      lamp.intensity = 0.55 * power;
+      const glow = Math.max(power, standby);
+      materials.glow.emissiveIntensity = 2.6 * glow;
+      materials.platter.emissiveIntensity = 0.5 * glow * dark;
+      // In a dark room its light is seen further across the deck.
+      lamp.intensity = (0.55 + 0.9 * dark) * glow;
+      lamp.distance = 1.3 + 0.9 * dark;
       renderer.render(scene, camera);
     },
     dispose: () => {
+      gone = true;
       for (const look of looks) look.dispose();
       for (const shape of Object.values(shapes)) shape.dispose();
       model.dispose();
@@ -184,6 +247,8 @@ export const makeStage = (
       veil.material.dispose();
       prints.dispose();
       studio.dispose();
+      darkRoom.dispose();
+      lamps?.dispose();
       renderer.dispose();
     },
   };

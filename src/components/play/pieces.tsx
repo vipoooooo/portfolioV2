@@ -12,7 +12,7 @@ const Cover = styled.button`
   width: 100%;
   border-radius: 34px;
   cursor: inherit;
-  touch-action: none;
+  touch-action: inherit;
 
   &:focus-visible {
     outline: 3px solid ${color.focus};
@@ -288,7 +288,7 @@ const Track = styled.div`
 export const Switch: React.FC = () => {
   const [on, setOn] = React.useState(true);
   return (
-    <Track data-on={on ? "" : undefined}>
+    <Track className="tile" data-on={on ? "" : undefined}>
       <i />
       <Press role="switch" aria-checked={on} aria-label="A switch" onPress={() => setOn(!on)} />
     </Track>

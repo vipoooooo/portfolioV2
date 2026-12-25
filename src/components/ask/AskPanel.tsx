@@ -6,7 +6,7 @@ import { LIMITS } from "../../ask/contract";
 import { starters } from "../../data/answers.data";
 import { getProject, type ProjectId } from "../../data/portfolio.data";
 import { useNarrow } from "../../hooks/useNarrow";
-import { color, ease, font, media, radius } from "../../theme/tokens";
+import { atNight, color, dimmed, ease, font, media, radius } from "../../theme/tokens";
 import AskChips from "./AskChips";
 import AskFace from "./AskFace";
 import { useAsk, type AskEntry } from "./askContext";
@@ -34,6 +34,11 @@ const Scrim = styled.div`
     &[data-open] {
       opacity: 1;
       pointer-events: auto;
+    }
+
+    /* A dark page needs more of it, or the sheet does not come forward. */
+    ${atNight} {
+      background: rgba(5, 4, 2, 0.62);
     }
   }
 `;
@@ -63,7 +68,7 @@ const Sheet = styled.section`
   }
 
   ${media.floatPanel} {
-    box-shadow: 0 20px 70px rgba(20, 18, 14, 0.2);
+    box-shadow: 0 20px 70px ${color.shade};
   }
 
   ${media.narrow} {
@@ -168,8 +173,8 @@ const Card = styled(Link)`
   gap: 14px;
   padding: 8px;
   border-radius: ${radius.card}px;
-  background: ${color.page};
-  box-shadow: 0 0 0 1px #ece9e3;
+  background: ${color.raised};
+  box-shadow: 0 0 0 1px ${color.edge};
   transition: transform 0.22s ${ease.out};
 
   img {
@@ -179,6 +184,7 @@ const Card = styled(Link)`
     border-radius: 14px;
     object-fit: cover;
     background: ${color.base};
+    ${dimmed()}
   }
 
   b,
@@ -212,7 +218,7 @@ const Form = styled.form`
   padding: 5px;
   border-radius: 28px;
   background: ${color.page};
-  box-shadow: 0 0 0 1px #e8e4dc;
+  box-shadow: 0 0 0 1px ${color.edge};
 
   &:focus-within {
     box-shadow: 0 0 0 2px ${color.dark};

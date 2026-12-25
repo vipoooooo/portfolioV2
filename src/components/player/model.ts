@@ -89,7 +89,7 @@ const makeMaterials = ({ deckShade, crateShade, oak, powder }: Files) => {
     key: new MeshStandardMaterial({ color: "#4a4a4d", metalness: 0.8, roughness: 0.4 }),
     mark: new MeshStandardMaterial({ color: "#f3efe6", roughness: 0.5, emissive: "#f3efe6", emissiveIntensity: 0.25 }),
     accent: new MeshStandardMaterial({ color: "#e2542a", roughness: 0.4 }),
-    platter: new MeshStandardMaterial({ map: dots, metalness: 0.75, roughness: 0.32, roughnessMap: brushed }),
+    platter: new MeshStandardMaterial({ map: dots, emissiveMap: dots, emissive: "#ff8a4a", emissiveIntensity: 0, metalness: 0.75, roughness: 0.32, roughnessMap: brushed }),
     wood: new MeshStandardMaterial({ map: oak.map, roughnessMap: oak.roughnessMap, roughness: 0.95, aoMap: crateShade, aoMapIntensity: 1 }),
     crateMetal: new MeshStandardMaterial({ color: "#6d6a63", metalness: 0.9, roughness: 0.45, aoMap: crateShade }),
   };

@@ -57,13 +57,17 @@ describe("Face", () => {
   });
 });
 
-describe("blinking", () => {
-  /** Renders a face in a button and steps through its frames by hand. */
-  const setUp = async () => {
+describe("a face in a button", () => {
+  /** Steps through its frames by hand. */
+  const setUp = async (props = {}) => {
     stubBrowser();
     loadImagesAtOnce();
     const lids: number[] = [];
-    fakeWebGL((closed) => lids.push(closed));
+    const nights: number[] = [];
+    fakeWebGL((name, value) => {
+      if (name === "shut") lids.push(value);
+      if (name === "night") nights.push(value);
+    });
     let next: FrameRequestCallback | null = null;
     let now = 1000;
     vi.spyOn(performance, "now").mockImplementation(() => now);
@@ -74,9 +78,10 @@ describe("blinking", () => {
     });
     vi.resetModules();
     const { default: FreshFace } = await import("./Face");
+    const { setNight } = await import("../../theme/night");
     const { getByRole } = render(
       <button>
-        <FreshFace size={60} />
+        <FreshFace size={60} {...props} />
       </button>
     );
     await act(async () => {});
@@ -91,8 +96,40 @@ describe("blinking", () => {
       return lids.slice(from);
     };
     play(200);
-    return { button: getByRole("button"), play, resting: () => next === null };
+    return {
+      button: getByRole("button"),
+      play,
+      resting: () => next === null,
+      setNight,
+      night: () => nights.at(-1),
+    };
   };
+
+  afterEach(() => {
+    delete document.documentElement.dataset.light;
+    localStorage.clear();
+  });
+
+  it("fades to the light of a lamp and back, then rests", async () => {
+    const { play, resting, setNight, night } = await setUp();
+    setNight(true);
+    play(120);
+    expect(night()).toBeGreaterThan(0.3);
+    expect(night()).toBeLessThan(0.95);
+    play(700);
+    expect(night()).toBeGreaterThan(0.99);
+    expect(resting()).toBe(true);
+    setNight(false);
+    play(800);
+    expect(night()).toBeLessThan(0.01);
+  });
+
+  it("starts in the dark, unless another lamp shines on it", async () => {
+    document.documentElement.dataset.light = "off";
+    expect((await setUp()).night()).toBe(1);
+    cleanup();
+    expect((await setUp({ lit: true })).night()).toBe(0);
+  });
 
   it("closes the eyes fully on a quick click, then opens them", async () => {
     const { button, play, resting } = await setUp();
@@ -156,7 +193,7 @@ function loadImagesAtOnce() {
 }
 
 /** Just enough of a drawing context for the renderer to believe it works. */
-function fakeWebGL(onLid: (closed: number) => void = () => {}) {
+function fakeWebGL(onValue: (name: string, value: number) => void = () => {}) {
   const context = new Proxy(
     {},
     {
@@ -164,8 +201,10 @@ function fakeWebGL(onLid: (closed: number) => void = () => {}) {
         name === "getImageData"
           ? () => ({ data: new Uint8ClampedArray(64) })
           : name === "uniform1f"
-            ? (_: unknown, closed: number) => onLid(closed)
-            : () => 1,
+            ? onValue
+            : name === "getUniformLocation"
+              ? (_: unknown, uniform: string) => uniform
+              : () => 1,
       set: () => true,
     }
   );

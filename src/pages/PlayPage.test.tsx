@@ -15,6 +15,14 @@ afterEach(() => {
 });
 
 describe("PlayPage", () => {
+  it("ends with the clock, the photo booth and the ID card, without the button machine", () => {
+    const names = [...document.querySelectorAll("section[aria-labelledby]")].map(
+      (section) => section.getAttribute("aria-labelledby")
+    );
+    expect(names.slice(-3)).toEqual(["clock", "photo-booth", "badge"]);
+    expect(names).not.toContain("button-machine");
+  });
+
   it("keeps the interactions on the table, not in boxes of their own", async () => {
     const table = screen.getByRole("group", { name: /Loose pieces/ });
     const renew = screen.getAllByRole("button", { name: /Renew data/ });

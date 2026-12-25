@@ -49,19 +49,16 @@ describe("WorkPage", () => {
     expect(tile?.textContent).toBe("");
   });
 
-  it("uses one background for every tile but SmartNas, which is black", () => {
+  it("puts every project before the same background, by day and at night", () => {
     const boxes = [
       ...document.querySelectorAll<HTMLElement>("[data-flight-box]"),
     ];
-    const backgrounds = boxes.map((box) => [
-      box.dataset.flightBox,
-      // jsdom leaves the variable in place, so its value is read from the rule.
-      getComputedStyle(box).getPropertyValue("--backdrop").trim() || "base",
-    ]);
-    expect(Object.fromEntries(backgrounds)).toEqual({
-      smartnas: "#000000",
-      "eccc-website": "base",
-      filelog: "base",
-    });
+    expect(boxes).toHaveLength(3);
+    for (const box of boxes)
+      // jsdom leaves the variable in place.
+      expect(getComputedStyle(box).background).toBe("var(--base)");
+    // Its own picture has none, or it would stay light in the dark.
+    const picture = boxes.at(-1)!.querySelector("img")!;
+    expect(picture.getAttribute("src")).toBe("/work/final.webp");
   });
 });

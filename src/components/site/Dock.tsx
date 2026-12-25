@@ -2,6 +2,7 @@ import React from "react";
 import styled from "@emotion/styled";
 import { useLocation } from "react-router-dom";
 import { ease, media } from "../../theme/tokens";
+import { isPart } from "./parts";
 
 /**
  * On small screens the music and the Ask button share one row. It moves with
@@ -43,18 +44,23 @@ const BELOW = 18 + 48;
 const ARRIVING = 700;
 
 const Dock: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { key } = useLocation();
+  const { key, hash } = useLocation();
+  /** A link to one thing on a page: that needs all the room there is. */
+  const aside = hash !== "" && !isPart(hash);
   const rowRef = React.useRef<HTMLDivElement | null>(null);
   const moved = React.useRef(0);
   const arrived = React.useRef(0);
 
   React.useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
     arrived.current = performance.now();
-    moved.current = 0;
+    moved.current = aside ? row.offsetHeight + BELOW : 0;
     // Here it does glide, as nobody's finger is moving it.
-    rowRef.current?.style.removeProperty("transition");
-    rowRef.current?.style.removeProperty("transform");
-  }, [key]);
+    row.style.removeProperty("transition");
+    if (aside) row.style.transform = `translateY(${moved.current}px)`;
+    else row.style.removeProperty("transform");
+  }, [key, aside]);
 
   React.useEffect(() => {
     // Phones bounce past both ends; that is not scrolling.

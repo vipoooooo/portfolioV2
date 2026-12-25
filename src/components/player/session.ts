@@ -7,16 +7,16 @@ const VOLUME = 0.8;
 const TAPPED = 2200;
 const OFF: Status = { record: null, on: false, speed: 33, failed: false, browsing: null };
 
-/** Room for the lettering above and the caption below, in pixels. */
+/** Room for the wall with its words above, and a button below, in pixels. */
 const spare = (width: number) => ({
-  above: width < 520 ? 92 : Math.min(width * 0.115, 128),
+  above: width <= 620 ? width * 0.17 + 94 : Math.min(width * 0.138, 156),
   below: 78,
 });
 
 interface Session {
   /** The player exists. */
   ready: boolean;
-  /** It stands on the page, instead of playing on by itself. */
+  /** It is on screen, or silent: the bar with the song is not needed. */
   shown: boolean;
   /** The small-screen bar shows the song, and not only its disc. */
   expanded: boolean;
@@ -110,6 +110,12 @@ export const showPlayer = async (host: HTMLElement) => {
     onVolume: (volume) => change({ volume }),
   });
   change({ ready: true, shown: true });
+};
+
+/** The player scrolls in or out of view. While it plays, the bar takes over. */
+export const seePlayer = (seen: boolean) => {
+  if (!scene || seen === session.shown || (!seen && !session.status.on)) return;
+  change(seen ? { shown: true, expanded: false } : { shown: false });
 };
 
 /** The page goes. The music stays, if there is any. */

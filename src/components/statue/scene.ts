@@ -1,14 +1,9 @@
 import {
-  AmbientLight,
-  DirectionalLight,
-  HemisphereLight,
   Mesh,
-  PlaneGeometry,
   Plane,
   PMREMGenerator,
   Raycaster,
   Scene,
-  ShadowMaterial,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -16,11 +11,17 @@ import {
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { ProjectId } from "../../data/portfolio.data";
+import { isNight, onNight } from "../../theme/night";
+import { Evening } from "../shared/evening";
+import { warmUp } from "../shared/warmUp";
+import { throwShadows } from "../shared/shadows";
 import { LOOKS, makeBlocks } from "./blocks";
 import { burst, makeEar, stepBits, type Bit } from "./debris";
 import { makeDustDrawing } from "./dustDrawing";
 import { Feather } from "./feather";
+import { LAMP, makeLighting } from "./lighting";
 import type { Model } from "./model";
+import { makeMotes } from "./motes";
 import { makePieces } from "./pieceMaterial";
 import { makeProps } from "./props";
 import { BLOCK_SIZE, Room, type Blow } from "./room";
@@ -83,6 +84,8 @@ const ABOVE_FINGER = 56;
 
 /** The hammer waits in front of the statue, beside the mouse. */
 const POISE = { z: 0.34, x: 0.09, y: 0.05 };
+/** How much of the bright room steel, resin and gold still mirror at night. */
+const MIRRORED = { steel: 0.12, resin: 0.12, gold: 0.35 };
 /** Longest that a motionless visitor waits for things to settle, in seconds. */
 const SETTLE = 6;
 
@@ -91,24 +94,12 @@ export const startScene = ({
 }: Parts) => {
   const { statue, hammer, blueprint, engine } = model;
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.shadowMap.enabled = true;
+  throwShadows(renderer);
   const scene = new Scene();
 
-  const key = new DirectionalLight("#ffffff", 2.6);
-  key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  key.shadow.radius = 5;
-  key.shadow.bias = -0.0004;
-  key.shadow.normalBias = 0.005;
-  key.position.set(-1.4, 3.2, 2.1);
-  key.target.position.set(0, 0.2, 0);
-  const rim = new DirectionalLight("#fff6e8", 0.5);
-  rim.position.set(3, 1.5, -2);
-  const ground = new Mesh(new PlaneGeometry(12, 8), new ShadowMaterial({ opacity: 0.24, depthWrite: false }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-
-  const drawing = makeDustDrawing();
+  const lighting = makeLighting();
+  const drawing = makeDustDrawing(lighting.spot);
+  const motes = makeMotes(LAMP);
   // Steel needs something to reflect.
   const reflections = new PMREMGenerator(renderer);
   const surroundings = reflections.fromScene(new RoomEnvironment(), 0.04);
@@ -125,10 +116,22 @@ export const startScene = ({
   holder.add(hammer);
   for (const mesh of [statue, hammer]) mesh.castShadow = mesh.receiveShadow = true;
   scene.add(
-    statue, holder, ground, props.ball, props.feather, ...blocks.meshes, ...drawing.objects, key, key.target, rim,
-    new HemisphereLight("#ffffff", "#cfc9bd", 1.1),
-    new AmbientLight("#ffffff", 0.25)
+    statue, holder, props.ball, props.feather, ...blocks.meshes, ...drawing.objects, motes.points, ...lighting.objects
   );
+
+  const evening = new Evening(isNight(), still);
+  // On the statue only the gold mirrors the room.
+  const shiny = ([
+    [statue.material, MIRRORED.gold], [hammer.material, MIRRORED.steel], [props.ball.material, MIRRORED.resin],
+  ] as const).map(([material, left]) => ({ material, day: material.envMapIntensity, left }));
+  const light = ({ dark, lamp }: { dark: number; lamp: number } = evening) => {
+    lighting.set(dark, lamp);
+    drawing.light(dark, lamp);
+    motes.light(lamp);
+    props.light(dark);
+    for (const { material, day, left } of shiny)
+      material.envMapIntensity = day * (1 - (1 - left) * dark);
+  };
 
   const listen = makeEar();
   kept ??= new Uint8Array(blueprint.bonds.length);
@@ -193,6 +196,7 @@ export const startScene = ({
   };
 
   const draw = () => {
+    light();
     room.writePoses(pieces.poses);
     pieces.update();
     const { x, y, z } = room.hammer.translation();
@@ -278,10 +282,11 @@ export const startScene = ({
       draw();
       return;
     }
+    evening.step(seconds);
     slowed += seconds;
     const pace = paceAfter(slowed);
     const passed = seconds * pace;
-    blows = room.advance(passed, pace);
+    blows = arrived ? room.advance(passed, pace) : [];
     out = room.blocks.length ? out + seconds : 0;
     // Blocks are too light to raise dust.
     const heavy = blows.filter(({ kind }) => kind !== "block");
@@ -289,9 +294,11 @@ export const startScene = ({
     sound.hear(blows, seconds, 0);
     if (strength > 0 && !still) {
       bits.push(...burst(heavy));
+      motes.stir(strength);
       onKnock(strength);
     }
     bits = stepBits(bits, passed, room.gravity);
+    motes.step(passed);
     feather.step(seconds);
     blows = [];
     report();
@@ -299,15 +306,20 @@ export const startScene = ({
     draw();
     // Asleep once everything lies still and the dust has settled.
     const done =
-      room.resting && !bits.length && pouring >= POUR && feather.resting && pace === 1;
+      (room.resting || !arrived) && !bits.length && pouring >= POUR && feather.resting &&
+      pace === 1 && evening.resting && motes.resting;
     frame = done || !seen ? 0 : requestAnimationFrame(tick);
+  };
+  /** Draws until nothing changes any more. */
+  const run = () => {
+    if (frame || !seen) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
   };
   const wake = () => {
     room.wake();
     waited = 0;
-    if (frame || !seen) return;
-    last = performance.now();
-    frame = requestAnimationFrame(tick);
+    run();
   };
 
   const fit = () => {
@@ -319,11 +331,8 @@ export const startScene = ({
     above = view.above;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height, false);
-    const reach = view.walls.right + 0.15;
-    Object.assign(key.shadow.camera, {
-      left: -reach, right: reach, top: 1.1, bottom: -0.8, near: 0.5, far: 7,
-    });
-    key.shadow.camera.updateProjectionMatrix();
+    motes.fit(canvas.height);
+    lighting.fit(view.walls.right + 0.15);
     room.setWalls(view.walls);
     if (!arrived && !still) room.drop(above);
     draw();
@@ -537,17 +546,35 @@ export const startScene = ({
   }, { signal });
 
   fit();
+  warmUp({
+    renderer, scene, camera: () => camera!, night: isNight(),
+    light: (dark, lamp) => light({ dark, lamp }),
+    show: draw,
+    gone: () => signal.aborted,
+  }).catch(() => {});
   const sizes = new ResizeObserver(fit);
   sizes.observe(canvas);
   const sight = new IntersectionObserver(
     ([{ isIntersecting, intersectionRatio }]) => {
       seen = isIntersecting;
-      if (intersectionRatio >= 0.45) arrived = true;
+      if (intersectionRatio >= 0.45 && !arrived) {
+        arrived = true;
+        if (!still) sound.arrive();
+      }
       if (seen && (arrived || still)) wake();
     },
     { threshold: [0, 0.45] }
   );
   sight.observe(canvas);
+  // Only the light changes: whatever is falling or breaking goes on as it was.
+  const stopListening = onNight(() => {
+    evening.turn(isNight());
+    motes.stir(0);
+    // Out of sight there is no show, only the outcome.
+    if (!seen) evening.step(Infinity);
+    if (seen) run();
+    else draw();
+  });
 
   return {
     setTool: (next: Tool) => {
@@ -601,6 +628,7 @@ export const startScene = ({
     },
     stop: () => {
       listeners.abort();
+      stopListening();
       sizes.disconnect();
       sight.disconnect();
       cancelAnimationFrame(frame);
@@ -608,13 +636,13 @@ export const startScene = ({
       room.stand();
       room.free();
       drawing.dispose();
+      motes.dispose();
       blocks.dispose();
       props.dispose();
       pieces.dispose();
       surroundings.dispose();
       reflections.dispose();
-      ground.geometry.dispose();
-      ground.material.dispose();
+      lighting.dispose();
       for (const { geometry, material } of [statue, hammer]) {
         geometry.dispose();
         for (const map of [
@@ -623,7 +651,6 @@ export const startScene = ({
           map?.dispose();
         material.dispose();
       }
-      key.shadow.map?.dispose();
       renderer.dispose();
     },
   };

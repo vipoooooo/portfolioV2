@@ -7,6 +7,7 @@ const [WIDE, DEEP] = deck.size;
 const SHARP = 460;
 const INK = "rgba(240,236,228,.82)";
 const FAINT = "rgba(240,236,228,.42)";
+const PRINTED = new Color("#d9d6cf");
 
 /** White lettering and marks, as if screen-printed on the top plate. */
 const makeMarkings = () => {
@@ -57,7 +58,7 @@ const makeMarkings = () => {
   });
   const mesh = new Mesh(
     new PlaneGeometry(WIDE, DEEP),
-    new MeshBasicMaterial({ map: picture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, color: "#d9d6cf" })
+    new MeshBasicMaterial({ map: picture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, color: PRINTED })
   );
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = deck.top + 0.0015;
@@ -173,6 +174,10 @@ export const makePrints = () => {
       ring.material.uniforms.part.value = part;
       ring.material.uniforms.bright.value = bright;
       for (const { material } of plates) material.opacity = 0.55 + 0.45 * bright;
+    },
+    /** How much light falls on the lettering, from 0 to 1. */
+    light: (bright: number) => {
+      markings.material.color.copy(PRINTED).multiplyScalar(bright);
     },
     dispose: () => {
       markings.material.map?.dispose();

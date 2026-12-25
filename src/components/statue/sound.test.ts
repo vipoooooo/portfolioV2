@@ -1,12 +1,13 @@
 import { Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { listenForTouch } from "../shared/pageSound";
 import type { Blow } from "./room";
 import { makeSound } from "./sound";
 
 /** Counts what is played. Everything else about the sound card is ignored. */
 let started = 0;
 let made = 0;
-let closed = 0;
+let resting = 0;
 let master: { value: number } | null = null;
 
 const param = () => ({
@@ -21,6 +22,7 @@ const param = () => ({
 const node = () => ({
   connect: <T>(to: T) => to,
   start: () => started++,
+  disconnect() {},
   stop() {},
   gain: param(),
   frequency: param(),
@@ -42,7 +44,8 @@ class FakeContext {
     made++;
   }
   resume = async () => void (this.state = "running");
-  close = async () => void closed++;
+  suspend = async () => void ((this.state = "suspended"), resting++);
+  close = async () => {};
   createBuffer = () => ({ getChannelData: () => new Float32Array(200_000) });
   createGain = () => {
     const gain = node();
@@ -66,12 +69,17 @@ const blow = (strength: number, kind: Blow["kind"] = "steel", thing = 1): Blow =
 });
 
 beforeEach(() => {
-  started = made = closed = 0;
+  started = made = resting = 0;
   master = null;
   vi.stubGlobal("AudioContext", FakeContext);
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
 });
-afterEach(() => vi.unstubAllGlobals());
+let leave: () => void;
+beforeEach(() => void (leave = listenForTouch()));
+afterEach(() => {
+  leave();
+  vi.unstubAllGlobals();
+});
 
 describe("sound", () => {
   it("stays silent until someone touches the bust", () => {
@@ -145,6 +153,17 @@ describe("sound", () => {
     const sound = makeSound();
     sound.unlock();
     sound.stop();
-    expect(closed).toBe(1);
+    expect(resting).toBe(1);
+  });
+
+  it("is heard as it drops in, once the page was touched anywhere", async () => {
+    const sound = makeSound();
+    sound.arrive();
+    expect(made).toBe(0);
+    window.dispatchEvent(new Event("pointerup"));
+    await new Promise((done) => setTimeout(done));
+    sound.arrive();
+    sound.hear([blow(1, "plaster")], 1 / 60, 0);
+    expect(started).toBeGreaterThan(0);
   });
 });

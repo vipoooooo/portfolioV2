@@ -3,7 +3,7 @@ import styled from "@emotion/styled";
 import { Link } from "react-router-dom";
 import { records } from "../../data/records.data";
 import { useNarrow } from "../../hooks/useNarrow";
-import { color, ease, media } from "../../theme/tokens";
+import { atNight, color, ease, media } from "../../theme/tokens";
 import { controls, endSession, expandBar, useSession } from "./session";
 
 const Bar = styled.div`
@@ -17,10 +17,15 @@ const Bar = styled.div`
   max-width: calc(100vw - 32px);
   padding: 0 6px 0 8px;
   border-radius: 28px;
-  background: ${color.page};
+  background: ${color.raised};
   color: ${color.ink};
-  box-shadow: 0 10px 30px rgba(20, 18, 14, 0.18);
+  box-shadow: 0 10px 30px ${color.shade};
   translate: -50% 0;
+
+  /* A shadow alone does not lift it off a dark page. */
+  ${atNight} {
+    box-shadow: 0 0 0 1px ${color.edge}, 0 10px 30px ${color.shade};
+  }
 
   /* Beside the Ask button: only the disc, until it is tapped. */
   ${media.narrow} {

@@ -70,3 +70,28 @@ describe("Pieces on the table", () => {
     expect(button(/5.0 GB left/)).toBeTruthy();
   });
 });
+
+describe("The table on a phone", () => {
+  const size = (name: "clientWidth" | "clientHeight", value: number) =>
+    vi.spyOn(Element.prototype, name, "get").mockReturnValue(value);
+
+  it("fits the card's height, so that every piece shows", () => {
+    cleanup();
+    stubBrowser({ reducedMotion: true, narrow: true });
+    size("clientWidth", 335);
+    size("clientHeight", 552);
+    const { container } = render(<Desk />);
+    const inner = container.querySelector<HTMLElement>("[data-tall]")!;
+    expect(inner.style.transform).toContain("scale(0.5)");
+    expect(inner.parentElement!.style.height).toBe("");
+  });
+
+  it("is as high as its pieces need everywhere else", () => {
+    cleanup();
+    size("clientWidth", 470);
+    size("clientHeight", 100);
+    const { container } = render(<Desk />);
+    const inner = container.querySelector<HTMLElement>('[style*="scale(0.5)"]')!;
+    expect(inner.parentElement!.style.height).toBe("280px");
+  });
+});

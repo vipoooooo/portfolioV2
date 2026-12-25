@@ -1,0 +1,176 @@
+import {
+  Group,
+  Mesh,
+  PlaneGeometry,
+  PointLight,
+  Scene,
+  Vector3,
+  type Object3D,
+} from "three";
+import { warmUp } from "../shared/warmUp";
+import { makeLetters } from "./letters";
+import { makeMirror } from "./mirror";
+import { makeModel, type Files } from "./model";
+import { SHOTS, SIZES, type LayoutName } from "./parts";
+import { makeStudio } from "./studio";
+import { makeTray } from "./tray";
+import type { Spare } from "./gaze";
+import type { Stand, Turning } from "./hall";
+import { makeView } from "./view";
+
+/** How the booth looks at one moment. Parts go from 0 to 1. */
+export interface Show {
+  /** From the camera, 0, to the tray, 1. */
+  focus: number;
+  /** Where the pointer is, from -1 to 1, to the right and up. */
+  lean: number[];
+  /** How far the button is pushed in. */
+  pressed: number;
+  flash: number;
+  /** How brightly each of the four lamps burns. */
+  lamps: number[];
+  /** How bright the picture behind the glass is. */
+  live: number;
+  /** How far the strip has fallen into the tray. 0 hides it. */
+  strip: number;
+  /** How far it leans over, as it does once it stands there. */
+  tilt: number;
+  /** The number that is counted, or 0. */
+  count: number;
+}
+
+export const AT_REST: Show = {
+  focus: 0, lean: [0, 0], pressed: 0, flash: 0, lamps: Array(SHOTS).fill(0), live: 0, strip: 0, tilt: 0, count: 0,
+};
+
+/** The light in the room; see `Evening`. */
+export interface Light {
+  dark: number;
+  lamp: number;
+}
+const DAY: Light = { dark: 0, lamp: 0 };
+/** All that can be seen at some time, to get it ready before. */
+const EVERYTHING: Show = { ...AT_REST, lamps: Array(SHOTS).fill(1), strip: 1, tilt: 1, count: 3 };
+
+const TRAVEL = 0.075;
+
+/** Everything that is seen. It keeps no state of its own but the picture. */
+export const makeStage = ({ renderer, render }: Stand, files: Files, layout: LayoutName) => {
+  const sizes = SIZES[layout];
+  const { window: pane, opening } = sizes;
+  let shadows = "";
+  let gone = false;
+  const scene = new Scene();
+  const studio = makeStudio(renderer);
+  scene.environment = studio.hall;
+  const model = makeModel(files, studio, sizes);
+  const { materials, behind } = model;
+  const mirror = makeMirror(behind, opening);
+
+  /** Holds a part that was modelled around its own middle. */
+  const hold = (thing: Object3D, x: number, y: number, z: number) => {
+    const holder = new Group();
+    holder.add(thing);
+    holder.position.set(x, y, z);
+    return holder;
+  };
+  const button = hold(model.button, sizes.button[0], sizes.button[1], sizes.face);
+  const lamps = sizes.lamps.map(([x, y], i) => hold(model.lamps[i], x, y, sizes.face));
+
+  const letters = makeLetters(layout, sizes);
+  const glass = new Mesh(new PlaneGeometry(opening[0], opening[1]), materials.glass);
+  glass.position.set(pane[0], pane[1], sizes.glass);
+
+  // The strip comes through the top of the tray, and what is higher is cut off.
+  const tray = makeTray(materials.photo, sizes);
+
+  // The light of the flash itself, on the wall and in the tray.
+  const burst = new PointLight("#fff3df", 0, 0, 1.2);
+  // Above the glass, where the eye does not find it as a white dot.
+  burst.position.set(pane[0], pane[1] + pane[3] * 0.75, 3.6);
+  const { key } = studio;
+  scene.add(
+    model.mesh, model.booth, model.flash, button, ...lamps, ...letters.objects, glass, ...tray.objects, burst, ...studio.lights
+  );
+  key.shadow.camera.near = 6;
+  key.shadow.camera.far = 40;
+
+  const view = makeView(layout);
+  let size = [1, 1];
+  let spare: Spare = { above: 16, below: 16, aside: 16 };
+
+  /** Puts everything in its place, and the light on it. */
+  const set = (show: Show, { dark, lamp }: Light, turning: Turning | null = null) => {
+    const front = view.look(size[0], size[1], spare, show.focus, show.lean, turning);
+    const { x, y, wide, high } = front;
+    model.seen.set(x, y, wide, high);
+    const day = 1 - dark;
+    /** At night a little is left of everything, or it would be a hole. */
+    const left = (little: number) => little + (1 - little) * day;
+    model.day.value = left(0.04);
+    scene.environmentIntensity = left(0.05);
+    materials.chrome.envMapIntensity = left(0.3);
+    materials.lip.envMapIntensity = 1.5 * left(0.4);
+    materials.button.envMapIntensity = left(0.24);
+    // The lamp in the hallway stays where it is, seen from each stop.
+    key.position.set(x - 7.5, y + 9, 17);
+    key.target.position.set(x, y - 0.6, 0);
+    key.intensity = 1.5 * left(0.025);
+    studio.shine(lamp, [x, y], [wide, high]);
+
+    button.position.z = sizes.face - TRAVEL * show.pressed;
+    show.lamps.forEach((bright, i) => {
+      model.light(i, bright);
+      letters.halos[i].material.opacity = bright * (1 + 0.5 * dark);
+    });
+    materials.frost.emissiveIntensity = 0.3 * left(0.2) + (3 + 1.5 * dark) * show.flash;
+    burst.intensity = (26 + 12 * dark) * show.flash;
+
+    mirror.set(show);
+    tray.place(show.strip, show.tilt);
+    const now = [x, y, wide, show.pressed, lamp > 0].join();
+    if (now !== shadows) renderer.shadowMap.needsUpdate = true;
+    shadows = now;
+    return front;
+  };
+
+  return {
+    camera: view.camera,
+    /** What can be touched, for finding it under a finger. */
+    button: button as Object3D,
+    strip: tray.strip as Object3D,
+    fit: (width: number, height: number, room: Spare) => {
+      size = [width, height];
+      spare = room;
+    },
+    /** Gets day and night ready; `show` draws the real picture. */
+    warm: (night: boolean, show: () => void) =>
+      warmUp({
+        renderer, scene, camera: () => view.camera, night, show,
+        light: (dark, lamp) => void set(EVERYTHING, { dark, lamp }),
+        gone: () => gone,
+      }),
+    /** Points the eye somewhere without drawing, for `onPicture`. */
+    look: (focus: number) => {
+      view.look(size[0], size[1], spare, focus, [0, 0]);
+    },
+    /** Where a point is in the picture, in pixels. */
+    onPicture: (point: Vector3) => {
+      const at = point.clone().project(view.camera);
+      return { x: ((at.x + 1) / 2) * size[0], y: ((1 - at.y) / 2) * size[1] };
+    },
+    showLive: mirror.show,
+    setLevels: mirror.setLevels,
+    printStrip: tray.print,
+    sheet: tray.sheet,
+    draw: (show: Show, light: Light = DAY, turning: Turning | null = null) => {
+      render(scene, view.camera, set(show, light, turning), turning);
+    },
+    dispose: () => {
+      gone = true;
+      for (const thing of [model, mirror, letters, tray, glass.geometry, model.mesh.geometry, model.mesh.material, studio])
+        thing.dispose();
+    },
+  };
+};
+export type Stage = ReturnType<typeof makeStage>;

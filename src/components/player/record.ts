@@ -22,6 +22,10 @@ import { VEIL } from "./veil";
 export const LABEL = 0.5;
 
 const EDGE = deck.record;
+/** How far forward a sleeve comes that is held up, in the smallest steps of depth. */
+const FORWARD = -4e6;
+/** The light in which something is held up in a dark room. */
+const GLOW = new Color("#fff8f0").multiplyScalar(1.05);
 
 /** Seen from the side: flat label, smooth run-out, grooves, raised rim. */
 const PROFILE = [
@@ -97,9 +101,14 @@ export interface Look {
   disc: Group;
   sleeve: Mesh<BoxGeometry, MeshStandardMaterial[]>;
   /** Draws it after the veil, so that it stays bright. */
-  light: (thing: "sleeve" | "disc", bright: boolean) => void;
-  /** From 0, glossy in the daylight, to 1, held up to be looked at. */
-  face: (way: number) => void;
+  lift: (thing: "sleeve" | "disc", bright: boolean) => void;
+  /**
+   * `way` goes from 0, glossy in the daylight, to 1, held up to be looked at. The
+   * darker the room, the more it then shines by itself.
+   */
+  face: (way: number, dark: number) => void;
+  /** Lets the label shine as well, while the record is carried through the dark. */
+  carry: (bright: number) => void;
   dispose: () => void;
 }
 
@@ -119,8 +128,8 @@ export const makeRecord = (
   });
   const cover: Texture = drawCover(info, index);
   const label: Texture = drawLabel(info);
-  const labelPaper = new MeshStandardMaterial({ map: label, roughness: 0.62 });
-  const front = new MeshPhysicalMaterial({ map: cover, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.35 });
+  const labelPaper = new MeshStandardMaterial({ map: label, emissiveMap: label, roughness: 0.62 });
+  const front = new MeshPhysicalMaterial({ map: cover, emissiveMap: cover, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.35 });
   const side = new MeshStandardMaterial({ color: new Color(info.paper).multiplyScalar(0.8), roughness: 0.7 });
   const pictures: Texture[] = [groove.map, groove.roughnessMap, cover, label];
   if (info.cover)
@@ -128,7 +137,7 @@ export const makeRecord = (
       picture.colorSpace = SRGBColorSpace;
       picture.anisotropy = 8;
       pictures.push(picture);
-      front.map = labelPaper.map = picture;
+      front.map = front.emissiveMap = labelPaper.map = labelPaper.emissiveMap = picture;
       onPicture();
     });
 
@@ -146,16 +155,31 @@ export const makeRecord = (
   return {
     disc,
     sleeve,
-    light: (thing, bright) => {
+    lift: (thing, bright) => {
       // Whatever is see-through is drawn last; these only claim to be.
       const [meshes, materials] = thing === "sleeve" ? [[sleeve], [front, side]] : [[plate, middle], [vinyl, labelPaper]];
       for (const mesh of meshes) mesh.renderOrder = bright ? VEIL + 1 : 0;
       for (const material of materials) material.transparent = bright;
     },
     // Seen straight on, the gloss would lie over the picture like a haze.
-    face: (way) => {
-      front.clearcoat = 0.25 - 0.23 * way;
-      front.specularIntensity = 1 - 0.88 * way;
+    face: (way, dark) => {
+      const matt = Math.max(way, 0.8 * dark);
+      front.clearcoat = 0.25 - 0.23 * matt;
+      front.specularIntensity = 1 - 0.88 * matt;
+      // The crate and the player are nearer to us than its lower edge, but would
+      // cut into the picture. By half way it is out of the crate.
+      for (const material of [front, side]) {
+        material.polygonOffset = way > 0.5;
+        material.polygonOffsetUnits = FORWARD * Math.max(2 * way - 1, 0);
+      }
+      front.emissive.copy(GLOW).multiplyScalar(way * dark);
+      // The lamps over the table only reach a part of it.
+      front.color.setScalar(1 - 0.9 * way * dark);
+      // Under a lamp the shine in the grooves stays closer together.
+      vinyl.roughness = 0.66 - 0.24 * dark;
+    },
+    carry: (bright) => {
+      labelPaper.emissive.copy(GLOW).multiplyScalar(bright);
     },
     dispose: () => {
       for (const picture of pictures) picture.dispose();

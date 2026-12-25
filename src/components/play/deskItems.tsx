@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { color } from "../../theme/tokens";
 import Face from "../face/Face";
 import { Balance, DataRing, Switch, Ticket, TopUp } from "./pieces";
 
@@ -21,7 +22,7 @@ export const leftItems: DeskItem[] = [
     content: (
       <div
         className="dot"
-        style={{ width: "120px", height: "120px", background: "#ece8df" }}
+        style={{ width: "120px", height: "120px", background: color.tableMark }}
       />
     ),
   },
@@ -33,7 +34,7 @@ export const leftItems: DeskItem[] = [
     content: (
       <div
         className="dot"
-        style={{ width: "128px", height: "128px", background: "#ece8df" }}
+        style={{ width: "128px", height: "128px", background: color.tableMark }}
       />
     ),
   },
@@ -49,7 +50,7 @@ export const leftItems: DeskItem[] = [
     rotate: 8,
     content: <TopUp />,
   },
-  { left: 282, top: 34, rotate: 6, content: <Face size={148} /> },
+  { left: 282, top: 34, rotate: 6, content: <Face size={148} lit /> },
   {
     left: 316,
     top: 214,
@@ -227,7 +228,7 @@ export const rightItems: DeskItem[] = [
     content: (
       <div
         className="dot"
-        style={{ width: "128px", height: "128px", background: "#ece8df" }}
+        style={{ width: "128px", height: "128px", background: color.tableMark }}
       />
     ),
   },
@@ -239,7 +240,7 @@ export const rightItems: DeskItem[] = [
     content: (
       <div
         className="dot"
-        style={{ width: "140px", height: "140px", background: "#ece8df" }}
+        style={{ width: "140px", height: "140px", background: color.tableMark }}
       />
     ),
   },
@@ -354,7 +355,7 @@ export const rightItems: DeskItem[] = [
     top: 392,
     rotate: 9,
     content: (
-      <svg width="96" height="96" viewBox="0 0 96 96">
+      <svg className="tile" style={{ borderRadius: "26px" }} width="96" height="96" viewBox="0 0 96 96">
         <rect width="96" height="96" rx="26" fill="#ffffff" />
         <circle
           cx="48"

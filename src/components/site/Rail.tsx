@@ -1,14 +1,18 @@
 import React from "react";
 import styled from "@emotion/styled";
-import { Link, NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 import type { Project } from "../../data/portfolio.data";
-import { color, ease, font, media } from "../../theme/tokens";
-import Face from "../face/Face";
+import { color, ease, font, late, media } from "../../theme/tokens";
+import LightSwitch from "../switch/LightSwitch";
 import ContactLinks from "./ContactLinks";
+import { BACK, parts } from "./parts";
 
 interface RailProps {
-  /** On a case study the rail lists its sections instead of the pages. */
+  /** On a case study the rail lists its sections instead of Work, Play and About. */
   project?: Project;
+  /** The part of the home page that the case study was opened from. */
+  cameFrom: number;
+  /** The one on screen, or -1 on a page that is not in the list. */
   activeSection: number;
   onSection: (index: number) => void;
 }
@@ -20,41 +24,77 @@ const Bar = styled.aside`
   padding: 36px 0 32px;
   display: flex;
   flex-direction: column;
+  /* Above the picture on the first screen, which is as wide as the window. */
+  z-index: 1;
 
   ${media.narrow} {
     z-index: 20;
     height: auto;
-    padding: 14px 0;
+    /* To the edges of the screen: cards are wider than the words. */
+    margin: 0 -20px;
+    padding: 14px 20px;
     flex-direction: row;
     align-items: center;
     gap: 10px;
-    background: ${color.page};
   }
 `;
 
-const Brand = styled(Link)`
+/** The blur of each layer, in pixels, and where it has faded out, from the top. */
+const LAYERS = [
+  { blur: 1.5, from: 60, to: 100 },
+  { blur: 3, from: 40, to: 80 },
+  { blur: 6, from: 20, to: 60 },
+  { blur: 12, from: 0, to: 45 },
+];
+
+/**
+ * What scrolls below the bar on a phone blurs more and more towards the top, as
+ * on iOS. No edge, and only a breath of the page's colour, for the words.
+ */
+const Blur = styled.div`
+  display: none;
+
+  ${media.narrow} {
+    position: absolute;
+    z-index: -1;
+    inset: -2px 0 -24px;
+    display: block;
+    pointer-events: none;
+
+    > * {
+      position: absolute;
+      inset: 0;
+    }
+
+    > :last-child {
+      background: linear-gradient(${color.page}, transparent);
+      opacity: 0.6;
+    }
+
+    /* The light of the opening shines up to the edge of the screen. */
+    html[data-opening] & {
+      display: none;
+    }
+  }
+`;
+
+/** The name, and the light switch that stands behind it like a letter. */
+const Head = styled.div`
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 76px 12px;
-  font: 500 21px/24px ${font.display};
-  letter-spacing: -0.5px;
-  color: ${color.ink};
-
-  [data-face] {
-    margin: -18px -4px -18px -8px;
-  }
+  margin: 0 0 76px 14px;
 
   ${media.narrow} {
     flex: 1;
     margin: 0;
-
-    [data-face] {
-      width: 46px;
-      height: 46px;
-      margin: -8px -2px -8px -6px;
-    }
   }
+`;
+
+const Brand = styled(Link)`
+  font: 500 21px/24px ${font.display};
+  letter-spacing: -0.5px;
+  color: ${color.ink};
+  ${late(0.2)}
 `;
 
 const Nav = styled.nav`
@@ -63,6 +103,7 @@ const Nav = styled.nav`
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
+  ${late(0.2)}
 
   a,
   button {
@@ -97,6 +138,14 @@ const Nav = styled.nav`
 
     a {
       padding: 0 12px;
+      /* Pictures pass below them. */
+      color: ${color.ink};
+    }
+  }
+
+  @media (max-width: 430px) {
+    a {
+      padding: 0 9px;
     }
   }
 `;
@@ -122,7 +171,8 @@ const Pill = styled.span`
   border-radius: 20px;
   background: ${color.base};
   opacity: 0;
-  transition: transform 0.45s ${ease.out}, width 0.45s ${ease.out};
+  transition: transform 0.45s ${ease.out}, width 0.45s ${ease.out},
+    opacity 0.2s ease;
 `;
 
 const Foot = styled.div`
@@ -131,6 +181,7 @@ const Foot = styled.div`
   font-size: 14px;
   line-height: 25px;
   color: ${color.muted};
+  ${late(0.2)}
 
   a {
     display: block;
@@ -148,12 +199,6 @@ const Foot = styled.div`
     display: none;
   }
 `;
-
-const pages = [
-  { to: "/", label: "Work" },
-  { to: "/play", label: "Play" },
-  { to: "/about", label: "About" },
-];
 
 /** Puts the pill behind the current link; slides there unless `jump` is set. */
 const placePill = (nav: HTMLElement, jump: boolean) => {
@@ -175,7 +220,7 @@ const placePill = (nav: HTMLElement, jump: boolean) => {
   }
 };
 
-const Rail: React.FC<RailProps> = ({ project, activeSection, onSection }) => {
+const Rail: React.FC<RailProps> = ({ project, cameFrom, activeSection, onSection }) => {
   const navRef = React.useRef<HTMLElement | null>(null);
   const list = project?.id ?? "pages";
   const lastList = React.useRef<string | null>(null);
@@ -197,34 +242,46 @@ const Rail: React.FC<RailProps> = ({ project, activeSection, onSection }) => {
 
   return (
     <Bar>
-      <Brand to="/">
-        <Face size={60} />
-        Viphou
-      </Brand>
-      <Nav ref={navRef} aria-label={project ? "Case study" : "Main"}>
-        <Pill data-pill="" />
-        {project ? (
-          <>
-            <BackLink to="/">← Work</BackLink>
-            {project.sections.map((section, index) => (
-              <SectionButton
-                key={section.nav}
-                type="button"
-                aria-current={index === activeSection ? "true" : undefined}
-                onClick={() => onSection(index)}
+      <Blur aria-hidden="true">
+        {LAYERS.map(({ blur, from, to }) => {
+          const [filter, mask] = [`blur(${blur}px)`, `linear-gradient(#000 ${from}%, transparent ${to}%)`];
+          return <span key={blur} style={{ backdropFilter: filter, WebkitBackdropFilter: filter, maskImage: mask, WebkitMaskImage: mask }} />;
+        })}
+        <span />
+      </Blur>
+      <Head>
+        <Brand to="/">Viphou</Brand>
+        <LightSwitch />
+      </Head>
+        <Nav ref={navRef} aria-label={project ? "Case study" : "Main"}>
+          <Pill data-pill="" />
+          {project ? (
+            <>
+              <BackLink to={cameFrom ? parts[cameFrom].path : "/#work"} state={BACK}>← {parts[cameFrom].label}</BackLink>
+              {project.sections.map((section, index) => (
+                <SectionButton
+                  key={section.nav}
+                  type="button"
+                  aria-current={index === activeSection ? "true" : undefined}
+                  onClick={() => onSection(index)}
+                >
+                  {section.nav}
+                </SectionButton>
+              ))}
+            </>
+          ) : (
+            parts.map(({ id, path, label }, index) => (
+              <Link
+                key={id}
+                // The top of the page is the opening, so the work has a place of its own.
+                to={index ? path : `/#${id}`}
+                aria-current={index === activeSection ? "page" : undefined}
               >
-                {section.nav}
-              </SectionButton>
-            ))}
-          </>
-        ) : (
-          pages.map((page) => (
-            <NavLink key={page.to} to={page.to} end>
-              {page.label}
-            </NavLink>
-          ))
-        )}
-      </Nav>
+                {label}
+              </Link>
+            ))
+          )}
+        </Nav>
       <Foot>
         <ContactLinks />
       </Foot>

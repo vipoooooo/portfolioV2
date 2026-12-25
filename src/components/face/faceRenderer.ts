@@ -1,3 +1,5 @@
+import { isNight, onNight } from "../../theme/night";
+
 /**
  * Viphou's face: a picture stretched over a height map, drawn in WebGL and
  * turning towards a pointer close by. The eyes go first and furthest; the head
@@ -37,9 +39,9 @@ void main(){mat3 m=turn();vec3 w=m*(p-vec3(0.,0.,.1))+vec3(0.,0.,.1);v=t;q=m*n;o
  * lids(): how far (0 to 1) `shut` pulls the skin above an eye down over it.
  * Each eye is a pair of curves, upper and lower lid, fitted to the picture. The
  * 7 pixels of lashes keep their width and darken as they meet; the 23 above
- * them stretch.
+ * them stretch. `night`: a warm lamp from above, weaker than the day.
  */
-const FRAGMENT = `precision highp float;uniform sampler2D s;uniform sampler2D e;uniform vec2 g;uniform float shut;varying vec2 v;varying vec3 q;varying vec3 o;
+const FRAGMENT = `precision highp float;uniform sampler2D s;uniform sampler2D e;uniform vec2 g;uniform float shut;uniform float night;varying vec2 v;varying vec3 q;varying vec3 o;
 vec3 eye(vec2 p,float row){vec2 u=clamp((p-vec2(220.,470.))/vec2(512.,64.),.012,.988);return texture2D(e,vec2(u.x,(u.y+row)*.5)).rgb;}
 float curve(float t,vec4 a,float b){return a.x+t*(a.y+t*(a.z+t*(a.w+t*b)));}
 vec3 lids(vec2 k){bool left=k.x<472.;float t=(k.x-(left?350.:594.))/44.5;if(abs(t)>=1.)return vec3(k,0.);
@@ -49,7 +51,8 @@ float drop=(max(l-u,0.)+4.*(1.-t*t))*shut,up=u+drop-k.y;if(up<0.||up>30.+drop)re
 return vec3(k.x,u-(up<7.?up:7.+(up-7.)*23./(23.+drop)),1.+shut*sqrt(1.-t*t)*(1.-smoothstep(2.5,7.,up)));}
 void main(){vec2 k=v*970.-10.;vec3 h=lids(k);vec4 c=texture2D(s,(h.xy+10.)/970.);if(c.a<.5)discard;float lid=eye(k,1.).r*(1.-min(h.z,1.)*step(.001,shut));
 c.rgb=mix(c.rgb,vec3(.13,.08,.07),max(h.z-1.,0.)*.8);c.rgb=mix(c.rgb,eye(k-g,0.),eye(k-g,1.).b*lid);c.rgb=mix(c.rgb,vec3(.93,.92,.95),eye(k-g*.7,1.).g*lid);vec3 l=normalize(vec3(.35,.5,.8)),n=normalize(q);
-float d=dot(n,l)-dot(normalize(o),l),g=pow(max(dot(reflect(-l,n),vec3(0.,0.,1.)),0.),36.)*.16;gl_FragColor=vec4(c.rgb*(1.+.55*d)+g,1.);}`;
+float d=dot(n,l)-dot(normalize(o),l),g=pow(max(dot(reflect(-l,n),vec3(0.,0.,1.)),0.),36.)*.16;c.rgb=c.rgb*(1.+.55*d)+g;
+float lamp=.6+.42*max(dot(n,vec3(.12,.77,.63)),0.);gl_FragColor=vec4(c.rgb*mix(vec3(1.),vec3(1.,.93,.83)*lamp,night),1.);}`;
 
 /** Where a face should look, from -1 to 1 on each axis. */
 export const lookAt = (face: Box, pointer: Point | null, wasNear: boolean) => {
@@ -77,6 +80,10 @@ interface FaceState {
   scale: number;
   /** How far the eyes are closed, from 0 to 1. */
   shut: number;
+  /** How far the light of the day has given way to a lamp, from 0 to 1. */
+  night: number;
+  /** Another lamp shines on it, so its own light stays as it is. */
+  lit: boolean;
   /** The eyes stay closed until this time. */
   shutUntil: number;
   near: boolean;
@@ -90,6 +97,7 @@ interface Renderer {
   turn: WebGLUniformLocation | null;
   gaze: WebGLUniformLocation | null;
   shut: WebGLUniformLocation | null;
+  night: WebGLUniformLocation | null;
   count: number;
 }
 
@@ -99,6 +107,7 @@ let starting: Promise<void> | null = null;
 let pointer: Point | null = null;
 let forgetTimer = 0;
 let frame = 0;
+let stopNight = () => {};
 let lastTime = 0;
 
 const loadImage = (src: string) =>
@@ -233,6 +242,7 @@ const buildRenderer = (
     turn: gl.getUniformLocation(program, "r"),
     gaze: gl.getUniformLocation(program, "g"),
     shut: gl.getUniformLocation(program, "shut"),
+    night: gl.getUniformLocation(program, "night"),
     count: mesh.indices.length,
   };
 };
@@ -240,7 +250,7 @@ const buildRenderer = (
 const draw = (face: FaceState) => {
   const context = face.canvas.getContext("2d");
   if (!renderer || !context) return;
-  const { gl, canvas, turn, gaze, shut, count } = renderer;
+  const { gl, canvas, turn, gaze, shut, night, count } = renderer;
   const shown = face.host.offsetWidth || face.size;
   const size = Math.round(shown * Math.min(devicePixelRatio || 1, 3));
   // Drawn at twice the size, then scaled down, for smooth edges.
@@ -254,6 +264,7 @@ const draw = (face: FaceState) => {
   gl.uniform3f(turn, face.headX, -face.headY, 0.96 * face.scale);
   gl.uniform2f(gaze, face.eyeX * EYE_X, face.eyeY * EYE_Y);
   gl.uniform1f(shut, face.shut);
+  gl.uniform1f(night, face.night);
   gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
 
   context.imageSmoothingQuality = "high";
@@ -261,6 +272,8 @@ const draw = (face: FaceState) => {
   context.drawImage(canvas, 0, 0, size, size);
   if (!face.canvas.isConnected) face.host.append(face.canvas);
 };
+
+const nightFor = (face: { lit: boolean }) => (isNight() && !face.lit ? 1 : 0);
 
 /** Moves one face a step closer to where it should look. */
 const advance = (face: FaceState, time: number, dt: number) => {
@@ -275,7 +288,7 @@ const advance = (face: FaceState, time: number, dt: number) => {
 
   let moving = face.busy;
   const ease = (
-    key: "headX" | "headY" | "eyeX" | "eyeY" | "scale" | "shut",
+    key: "headX" | "headY" | "eyeX" | "eyeY" | "scale" | "shut" | "night",
     goal: number,
     speed: number
   ) => {
@@ -287,6 +300,7 @@ const advance = (face: FaceState, time: number, dt: number) => {
   ease("headY", look.y * PITCH, 6);
   ease("eyeX", look.x, 17);
   ease("eyeY", look.y, 17);
+  ease("night", nightFor(face), 12);
   ease("scale", face.pressed ? 0.9 : 1, 22);
   const closing = time < face.shutUntil;
   ease("shut", face.pressed || closing ? 1 : 0, closing ? 55 : 22);
@@ -333,6 +347,7 @@ const onLift = (event: PointerEvent) => {
 };
 
 const listen = () => {
+  stopNight = onNight(wake);
   window.addEventListener("pointermove", onPointer, { passive: true });
   window.addEventListener("pointerdown", onPointer, { passive: true });
   window.addEventListener("pointerup", onLift);
@@ -342,6 +357,7 @@ const listen = () => {
 };
 
 const stop = () => {
+  stopNight();
   window.removeEventListener("pointermove", onPointer);
   window.removeEventListener("pointerdown", onPointer);
   window.removeEventListener("pointerup", onLift);
@@ -366,7 +382,7 @@ const start = async () => {
 };
 
 /** Brings the still picture inside `host` to life. Returns a cleanup. */
-export const addFace = (host: HTMLElement, size: number, busy: boolean) => {
+export const addFace = (host: HTMLElement, size: number, busy: boolean, lit = false) => {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     return () => {};
   }
@@ -382,6 +398,8 @@ export const addFace = (host: HTMLElement, size: number, busy: boolean) => {
     eyeY: 0,
     scale: 1,
     shut: 0,
+    night: nightFor({ lit }),
+    lit,
     shutUntil: 0,
     near: false,
     pressed: false,
