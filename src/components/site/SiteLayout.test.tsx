@@ -47,12 +47,9 @@ describe("SiteLayout", () => {
     expect(home.getAttribute("href")).toBe("/");
   });
 
-  it("links to the legacy site", () => {
-    open("/about");
-    const links = screen.getAllByRole("link", { name: "Legacy version" });
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(
-      links.map(() => "/legacy")
-    );
+  it("does not send visitors to the old site", () => {
+    const { container } = open("/about");
+    expect(container.querySelector('a[href^="/legacy"]')).toBeNull();
   });
 
   it("shows a not found page for unknown addresses", () => {

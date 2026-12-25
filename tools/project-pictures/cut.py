@@ -21,7 +21,7 @@ def near(mask, far):
     return np.asarray(grown) > 0
 
 
-for name in ("final", "f-final", "f-comp", "f-screens"):
+for name in ("final", "f-comp", "f-screens"):
     picture = np.asarray(Image.open(os.path.join(HERE, name + ".jpg")).convert("RGB")).astype(float)
     paper = picture[3, 3]
     off = np.abs(picture - paper).max(axis=2)

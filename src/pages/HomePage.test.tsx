@@ -80,6 +80,6 @@ describe("HomePage", () => {
     act(() => scrollTo(0));
     act(() => void vi.advanceTimersByTime(400));
     expect(window.location.pathname).toBe("/");
-    expect(document.title).toBe("Viphou Chhun | Product Designer");
+    expect(document.title).toBe("Viphou Chhun | UXUI Designer");
   });
 });

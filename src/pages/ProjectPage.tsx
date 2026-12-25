@@ -26,7 +26,7 @@ const Lead = styled.p`
 
 const Facts = styled.dl`
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 24px;
   margin-top: 32px;
   padding: 22px 0;

@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { answers, starters } from "./answers.data";
-import { projects } from "./portfolio.data";
+import { about, jobs, projects, short } from "./portfolio.data";
 
 const everything = JSON.stringify({ projects, answers, starters });
 
@@ -27,6 +27,24 @@ describe("portfolio content", () => {
     const files = everything.match(/\/(work|projects)\/[^"]+/g) ?? [];
     expect(files.length).toBeGreaterThan(20);
     expect(files.filter((file) => !existsSync(`public${file}`))).toEqual([]);
+  });
+
+  it("says for each project what came of it", () => {
+    for (const { facts } of projects)
+      expect(facts.map(({ label }) => label)).toEqual(["Role", "Team", "Timeline", "Result"]);
+  });
+
+  it("shows no picture twice in one project", () => {
+    for (const project of projects) {
+      const pictures = JSON.stringify(project).match(/\/(work|projects)\/[^"]+\.(webp|jpg)/g) ?? [];
+      expect(new Set(pictures).size).toBe(pictures.length);
+    }
+  });
+
+  it("calls the present job the same everywhere", () => {
+    expect(jobs[0].role).toBe("UXUI designer");
+    expect(short.text).toContain("UXUI designer");
+    expect(about.text[0]).toContain("UXUI designer");
   });
 
   it("never mentions BillZone", () => {

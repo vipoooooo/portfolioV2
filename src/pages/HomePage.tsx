@@ -33,7 +33,7 @@ const Part = styled.section`
     }
   }
 
-  /* On a phone it looks over the edge of the first screen. */
+  /* The light of the opening reaches down behind it. */
   &#work {
     position: relative;
     z-index: 1;

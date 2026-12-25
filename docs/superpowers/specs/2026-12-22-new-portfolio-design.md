@@ -19,7 +19,7 @@ Viphou wants a new portfolio that feels like family.co (bright, calm, springy) a
 - No CMS, blog, analytics or contact form.
 - No dark mode for the new site.
 - No separate social preview image for `/legacy`. Links to it show the new site's preview.
-- No ABA project details. The Work page shows only a blurred ABA Bank tile that cannot be opened. BillZone is not named anywhere.
+- No ABA project details. The site only names ABA Bank as the present employer. BillZone is not named anywhere.
 - No storage of visitor questions.
 
 ## What would make this a failure
@@ -46,7 +46,7 @@ The approved prototype is saved in [`2026-12-22-new-portfolio-prototype/`](2026-
 
 | URL | Page |
 |---|---|
-| `/` | The opening with the ID card, then Work: three project tiles (SmartNas tall, ECCC, Filelog), then the blurred ABA Bank tile |
+| `/` | The opening with the ID card, then Work: the heading "Take a look around.", three project tiles (SmartNas tall, ECCC, Filelog) and "The short version" |
 | `/project/smartnas`, `/project/eccc-website`, `/project/filelog` | Case studies. Same URLs as today, so old links open the new version |
 | `/play` | Loose pieces to press or drag (the data ring renews, the ticket moves along, the balance tops up, the switch flips), a plaster bust to break with a hammer, a record player with a crate of favourite songs, a clock on Phnom Penh time, two photo booths back to back, and an ID card that visitors can make their own |
 | `/about` | Short bio, jobs, education, contact |
@@ -63,12 +63,12 @@ The approved prototype is saved in [`2026-12-22-new-portfolio-prototype/`](2026-
 - *The light.* It does not end with the first screen: the picture is 1.6 times as high, and the lamp fades out behind the first projects. The lamp does this itself (`fadeOut` in `spotlight.ts`), as a mask on the page left a hard edge on some screens.
 - *Links.* `/` is the opening, `/#work` is the work. The Work tab goes to the second. No tab is marked during the opening.
 
-**One card at a time.** On phones held upright (up to 600 pixels wide and at least 560 high) the page rests at one card at a time: the intro, each project, ABA Bank, the Play title, each piece in Play, then About, where the scrolling is free. A card is as high as the screen less 148 pixels, so the next one shows below it. The card in view has 10 pixels free on either side and the waiting one 20, in line with the words. A card grows from 94% as it comes and shrinks as it goes, moved by the scroll itself, in CSS or by `useCards.ts` in older browsers; not with reduced motion. One swipe goes one stop, however hard it is (`useOneStop.ts`). The menu may pass over cards on its way (`passCards.ts`). The table fits its card; on it a swipe up or down goes on to the next card, and a sideways pull or a short hold moves a piece. The sizes are in `src/components/site/paged.ts`.
+**One card at a time.** On phones held upright (up to 600 pixels wide and at least 560 high) the page rests at one card at a time: the opening, the Work title, each project, "The short version", the Play title, each piece in Play, then About, where the scrolling is free. A card is as high as the screen less 148 pixels, so the next one shows below it. The card in view has 10 pixels free on either side and the waiting one 20, in line with the words. A card grows from 94% as it comes and shrinks as it goes, moved by the scroll itself, in CSS or by `useCards.ts` in older browsers; not with reduced motion. One swipe goes one stop, however hard it is (`useOneStop.ts`). The menu may pass over cards on its way (`passCards.ts`). The table fits its card; on it a swipe up or down goes on to the next card, and a sideways pull or a short hold moves a piece. The sizes are in `src/components/site/paged.ts`.
 | anything else | "Page not found", in the style of the site you are on |
 
 **Frame.** Left rail with Viphou's face as the logo, page links and contact links. On a project page the rail shows "← Work" and the project's sections, highlighting the one in view. At 860px and below the rail becomes a top bar. The contact links include "Legacy version", which opens `/legacy`.
 
-**ABA Bank tile.** Full width, below the projects, so visitors first see work they can open. A blurred picture, the ABA Bank logo, a "Coming soon" label with a lock, and the caption "ABA Bank / Working here now". It is not a link. The picture is made-up shapes with the blur saved into the file, so there is nothing to uncover. The greeting's second line is "Product designer at ABA Bank. I build things too."
+**ABA Bank.** No tile of its own since 25 December 2026. It is named on the ID card, in "The short version" and in About.
 
 **Face.** Replaces the blue flower in the rail, the Ask button, the Ask panel and on the Play page. It is Viphou's own picture on a 3D surface. It looks straight ahead until the mouse comes within 170px of its edge, and looks ahead again once the mouse is more than 210px away. The eyes move first and do most of the looking; the head follows more slowly and turns 15° at most. On a phone it looks towards a nearby touch, then looks ahead again 1.2 seconds after the finger lifts. Pressing it makes it shrink slightly. While the AI is thinking it looks around. With reduced motion, or without WebGL, it is a still picture. Drawing stops when the face is at rest.
 
@@ -212,3 +212,14 @@ The API key lives only in Vercel's settings. It never reaches the browser or the
 3. Confirm "ABA Bank, Product designer, Now". That line is a guess.
 4. Done: the phone number is blurred in the SmartNas recording and pictures, on both sites.
 5. A read through the About text and the written answers.
+
+## For recruiters (25 December 2026)
+
+- **The short version.** Between the projects and Play: who this is, where they worked, *Get in touch* and *More about me*. On phones it is a stop of its own.
+- **Result.** Every project has a fourth fact that says what came of it, and links to the live thing where there is one.
+- **No picture twice.** ECCC shows four of its pages instead of the laptop again; Filelog no longer repeats its devices.
+- **One job title.** The present job is "UXUI designer" everywhere. Past jobs keep their own titles.
+- **Old site.** `/legacy` still works, but nothing on the new site links to it.
+- **Share picture.** `public/global/og-card.jpg`: the ID card on its wall, with the name large enough to read in a chat.
+- **Statue.** While it loads, its card says so.
+- **Still missing**, because only Viphou knows them: a CV, results in numbers, their own part in SmartNas, the start at ABA Bank, a bachelor's degree, and whether the three SmartNas quotes are real reviews.
