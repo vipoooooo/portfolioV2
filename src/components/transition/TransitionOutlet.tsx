@@ -5,6 +5,9 @@ import {
   type Location,
 } from "react-router-dom";
 import { getProject } from "../../data/portfolio.data";
+import { goesBackHome, isHome, isPart, partAt, partIds, parts, topOf } from "../site/parts";
+import { passCards } from "../site/passCards";
+import { sectionInView } from "../site/useActiveSection";
 import { pickFlight, scrollTarget, type Flight } from "./geometry";
 import { makeGhost } from "./ghost";
 import { measureStart, type FlightStart } from "./measure";
@@ -20,10 +23,49 @@ interface Pending {
   from: FlightStart | null;
   ghost: HTMLElement | null;
   fadeRail: boolean;
-  scrollTo: number;
-  /** The id of the part of the page to scroll on to. */
-  part: string;
+  /** Where the page was before, if it goes back there. */
+  saved: number | undefined;
+  /** One thing on the page to scroll on to, or the part that it starts at. */
+  hash: string;
 }
+
+const isStill = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** The piece that something is in, or the thing itself. */
+const pieceOf = (id: string) => {
+  const thing = document.getElementById(id);
+  return thing?.closest("[data-card]") ?? thing;
+};
+
+/** Goes on to one thing on the page, in the middle of the window. */
+const showPart = (id: string) => {
+  passCards();
+  pieceOf(id)?.scrollIntoView({
+    behavior: isStill() ? "instant" : "smooth",
+    block: "center",
+  });
+};
+
+/** Where the home page was left for a project, whichever part that was in. */
+const LEFT = "left";
+
+/** Where the home page was when it was left or reloaded. */
+const KEPT = "home-scroll";
+const keepPlace = () => {
+  try {
+    sessionStorage.setItem(KEPT, String(window.scrollY));
+  } catch {
+    // Then a reload starts at the top of its part.
+  }
+};
+const readPlace = () => {
+  try {
+    return Number(sessionStorage.getItem(KEPT)) || undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 const getMain = () => document.getElementById("main");
 const isProject = (path: string) =>
@@ -44,17 +86,39 @@ const TransitionOutlet: React.FC<TransitionOutletProps> = ({ children }) => {
   React.useLayoutEffect(() => {
     if (location === shown) return;
     const main = getMain();
-    if (location.pathname === shown.pathname || !main) {
+    const wasHome = isHome(shown.pathname);
+    scrolls.current.set(shown.key, window.scrollY);
+    if (
+      !main ||
+      location.pathname === shown.pathname ||
+      (wasHome && isHome(location.pathname))
+    ) {
+      // The same page: it only scrolls.
       setShown(location);
-      if (action !== "POP") window.scrollTo({ top: 0, behavior: "smooth" });
+      const goesBack = action === "POP";
+      passCards();
+      if (location.hash && !goesBack && !isPart(location.hash)) showPart(location.hash.slice(1));
+      else
+        window.scrollTo({
+          top:
+            (goesBack ? scrolls.current.get(location.key) : undefined) ??
+            topOf(location.pathname, location.hash),
+          behavior: goesBack || isStill() ? "instant" : "smooth",
+        });
+      if (wasHome)
+        document
+          .getElementById(parts[partAt(location.pathname)]?.id)
+          ?.focus({ preventScroll: true });
       return;
     }
 
-    scrolls.current.set(shown.key, window.scrollY);
-    if (shown.pathname === "/") scrolls.current.set("/", window.scrollY);
+    if (wasHome && sectionInView(partIds) === 0)
+      scrolls.current.set("/", window.scrollY);
+    if (wasHome) scrolls.current.set(LEFT, window.scrollY);
     const saved = scrolls.current.get(action === "POP" ? location.key : "/");
+    const returns = action !== "POP" && goesBackHome(location.state);
 
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = isStill();
     const flight = pickFlight(shown.pathname, location.pathname);
     // Measured before the last move ends, so a reversed one carries on.
     const from = still ? null : measureStart(main, flight);
@@ -66,8 +130,8 @@ const TransitionOutlet: React.FC<TransitionOutletProps> = ({ children }) => {
       from,
       ghost: still ? null : makeGhost(main, flight, Boolean(from)),
       fadeRail: isProject(shown.pathname) || isProject(location.pathname),
-      scrollTo: scrollTarget(action, location.pathname, saved),
-      part: action === "POP" ? "" : location.hash.slice(1),
+      saved: returns ? scrolls.current.get(LEFT) : scrollTarget(action, location.pathname, saved),
+      hash: action === "POP" ? "" : location.hash,
     };
     setShown(location);
   }, [location, shown, action]);
@@ -77,7 +141,11 @@ const TransitionOutlet: React.FC<TransitionOutletProps> = ({ children }) => {
     const main = getMain();
     if (!change || !main) return;
     pending.current = null;
-    window.scrollTo({ top: change.scrollTo, behavior: "instant" });
+    passCards();
+    window.scrollTo({
+      top: change.saved ?? topOf(shown.pathname, change.hash),
+      behavior: "instant",
+    });
     if (change.ghost) {
       running.current = runFlight({
         ghost: change.ghost,
@@ -92,15 +160,46 @@ const TransitionOutlet: React.FC<TransitionOutletProps> = ({ children }) => {
       });
     }
     main.focus({ preventScroll: true });
-    // A link to one part of a page goes on to that part.
-    if (change.part) {
-      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      document.getElementById(change.part)?.scrollIntoView({
-        behavior: still ? "instant" : "smooth",
-        block: "center",
-      });
-    }
+    // A link to one thing on a page goes on to that.
+    if (change.hash && !isPart(change.hash)) showPart(change.hash.slice(1));
   }, [shown]);
+
+  // A link from outside to Play or About starts there.
+  const first = React.useRef(location);
+  React.useLayoutEffect(() => {
+    const { pathname, hash } = first.current;
+    const [visit] = performance.getEntriesByType?.("navigation") ?? [];
+    const type = (visit as PerformanceNavigationTiming | undefined)?.type;
+    if (partAt(pathname) < 1 && !(isHome(pathname) && hash)) return;
+    // Browsers do not always find the place again on a page this long.
+    const place =
+      type === "reload" || type === "back_forward" ? readPlace() : undefined;
+    let gone = false;
+    const go = () => {
+      passCards();
+      const target =
+        place === undefined &&
+        hash &&
+        !isPart(hash) &&
+        pieceOf(hash.slice(1));
+      if (target) target.scrollIntoView({ behavior: "instant", block: "center" });
+      else
+        window.scrollTo({
+          top: place ?? topOf(pathname, hash),
+          behavior: "instant",
+        });
+      return window.scrollY;
+    };
+    const at = go();
+    // The typefaces change the height of what is above, unless someone has
+    // scrolled in the meantime.
+    document.fonts?.ready.then(() => {
+      if (!gone && Math.abs(window.scrollY - at) < 2) go();
+    });
+    return () => {
+      gone = true;
+    };
+  }, []);
 
   React.useEffect(() => {
     // The outlet restores scroll itself, except when the page is reloaded.
@@ -111,10 +210,12 @@ const TransitionOutlet: React.FC<TransitionOutletProps> = ({ children }) => {
     const auto = setRestoration("auto");
     manual();
     window.addEventListener("pagehide", auto);
+    window.addEventListener("pagehide", keepPlace);
     window.addEventListener("pageshow", manual);
     return () => {
       auto();
       window.removeEventListener("pagehide", auto);
+      window.removeEventListener("pagehide", keepPlace);
       window.removeEventListener("pageshow", manual);
       running.current?.end();
     };

@@ -1,10 +1,23 @@
 import React from "react";
 import styled from "@emotion/styled";
-import { color, media, radius } from "../../theme/tokens";
+import { atNight, color, dimmed, media, radius } from "../../theme/tokens";
+import { page } from "../site/paged";
 import { TileCaption } from "./tile";
 
 const Tile = styled.section`
   margin-top: 32px;
+
+  ${media.paged} {
+    display: flex;
+    flex-direction: column;
+    margin-top: 24px;
+
+    [data-card] {
+      flex: 1;
+    }
+  }
+
+  ${page}
 `;
 
 const Cover = styled.div`
@@ -25,13 +38,17 @@ const Cover = styled.div`
   }
 `;
 
-/** Made-up shapes with the blur saved into the file: nothing to uncover. */
+/**
+ * Made-up shapes with the blur saved into the file: nothing to uncover. At
+ * night they turn into a dark app, with the same colours.
+ */
 const Backdrop = styled.img`
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  ${dimmed("invert(0.92) hue-rotate(180deg) sepia(0.12)")}
 `;
 
 const Front = styled.div`
@@ -44,6 +61,12 @@ const Front = styled.div`
   img {
     width: 176px;
     height: auto;
+    transition: filter 0.35s ease;
+  }
+
+  /* The letters are dark, so with the light off they turn around. */
+  ${atNight} img {
+    filter: brightness(0) invert(0.92);
   }
 
   ${media.narrow} {
@@ -69,7 +92,7 @@ const Soon = styled.span`
 
 const CurrentJob: React.FC = () => (
   <Tile aria-label="Current job" data-current-job="">
-    <Cover>
+    <Cover data-card="">
       <Backdrop src="/work/aba.jpg" alt="" />
       <Front>
         <img src="/work/aba.svg" alt="ABA Bank" />

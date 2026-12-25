@@ -2,6 +2,7 @@ import { Object3D, Vector3, type PerspectiveCamera } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RecordInfo } from "../../data/records.data";
 import { restoreBrowser, stubBrowser } from "../../test/browser";
+import { setNight } from "../../theme/night";
 import deck from "./deck.json";
 import type { Files } from "./model";
 import { startScene } from "./scene";
@@ -35,7 +36,7 @@ vi.mock("./stage", () => ({
         now.arm.position.set(dx + deck.pivot[0], deck.armUp, dz - deck.pivot[1]);
         return now.layout;
       },
-      warm: () => Promise.resolve(),
+      warm: async (_night: boolean, show: () => void) => show(),
       onPicture: () => ({ x: 0, y: 0 }),
       draw: (show: Show) => {
         now.show = show;
@@ -129,6 +130,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   scene.stop();
+  setNight(false);
   vi.useRealTimers();
   restoreBrowser();
 });
@@ -453,6 +455,68 @@ describe("the record player", () => {
     gone(new Error("offline"));
     await wait(0.1);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  describe("when the light goes out", () => {
+    const light = () => {
+      const { dark, lamp } = seen().show;
+      return [dark, lamp];
+    };
+
+    it("turns dark, then the lamps come on, and then it rests", async () => {
+      await start();
+      expect(light()).toEqual([0, 0]);
+      setNight(true);
+      await wait(0.32);
+      expect(light()[0]).toBeGreaterThan(0.95);
+      expect(light()[1]).toBeLessThan(0.3);
+      await wait(1);
+      expect(light()).toEqual([1, 1]);
+      expect(vi.getTimerCount()).toBe(0);
+      setNight(false);
+      await wait(1);
+      expect(light()).toEqual([0, 0]);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("is dark from the start when it already is night", async () => {
+      setNight(true);
+      await start();
+      expect(light()).toEqual([1, 1]);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("lets the music play on, also while a record is changed", async () => {
+      await start();
+      scene.choose(0);
+      await wait(6);
+      sound.turn.mockClear();
+      sound.use.mockClear();
+      sound.seek.mockClear();
+      setNight(true);
+      await wait(1.2);
+      expect(sound.turn.mock.calls.every(([rate, playing]) => rate === 1 && playing)).toBe(true);
+      expect(sound.use).not.toHaveBeenCalled();
+      expect(sound.seek).not.toHaveBeenCalled();
+      scene.choose(1);
+      await wait(0.5);
+      setNight(false);
+      await wait(5);
+      expect(light()).toEqual([0, 0]);
+      expect(status()).toMatchObject({ record: 1, on: true });
+      expect(seen().show.machine.playing).toBe(true);
+    });
+
+    it("changes in one go without motion, and not at all once the page has gone", async () => {
+      await start(true);
+      setNight(true);
+      await wait(0.05);
+      expect(light()).toEqual([1, 1]);
+      scene.stop();
+      setNight(false);
+      await wait(0.5);
+      expect(light()).toEqual([1, 1]);
+    });
   });
 
   it("rests when nothing moves, and skips the trip without motion", async () => {

@@ -48,14 +48,19 @@ describe("geometry", () => {
       id: "eccc-website",
     });
     expect(pickFlight("/play", "/about")).toBeNull();
-    expect(pickFlight("/project/smartnas", "/about")).toBeNull();
+    expect(pickFlight("/project/smartnas", "/nope")).toBeNull();
+    // Work is on the same page as Play and About, whatever the address says.
+    expect(pickFlight("/about", "/project/filelog")).toEqual({
+      kind: "open",
+      id: "filelog",
+    });
     expect(pickFlight("/", "/project/billzone")).toBeNull();
   });
 
-  it("restores scroll when returning home and on back, else starts at the top", () => {
+  it("restores scroll when returning home and on back, else has no place to return to", () => {
     expect(scrollTarget("PUSH", "/", 640)).toBe(640);
     expect(scrollTarget("POP", "/project/smartnas", 900)).toBe(900);
-    expect(scrollTarget("PUSH", "/project/smartnas", 900)).toBe(0);
-    expect(scrollTarget("POP", "/about", undefined)).toBe(0);
+    expect(scrollTarget("PUSH", "/project/smartnas", 900)).toBeUndefined();
+    expect(scrollTarget("POP", "/play", undefined)).toBeUndefined();
   });
 });

@@ -1,0 +1,46 @@
+import { PerspectiveCamera } from "three";
+import { aim, between, frameFor, type Box, type Spare, type Turned } from "./gaze";
+import { SIZES, type LayoutName } from "./parts";
+
+/** How far the eye moves along with a pointer, in tens of centimetres. */
+const SWAY = [1.5, 1];
+
+const around = (boxes: number[][]): Box => [
+  Math.min(...boxes.map(([x, , w]) => x - w / 2)),
+  Math.min(...boxes.map(([, y, , h]) => y - h / 2)),
+  Math.max(...boxes.map(([x, , w]) => x + w / 2)),
+  Math.max(...boxes.map(([, y, , h]) => y + h / 2)),
+];
+
+/** What stays in the picture while photos are taken, and when they arrive. */
+export const stopsFor = (layout: LayoutName): [camera: Box, tray: Box] => {
+  const { window, flashes, plate, sign, tray } = SIZES[layout];
+  const camera = [window, ...flashes, plate];
+  // Large screens show everything at once, so the view never has to move.
+  if (layout === "wide") {
+    const all = around([...camera, sign, tray]);
+    return [all, all];
+  }
+  const near = around([sign, tray]);
+  // The upper part of the sign may leave the picture, as if one stands close.
+  return [around(camera), [near[0], near[1], near[2], near[3] - 0.18]];
+};
+
+/** Looks at the red wall; see `aim`. */
+export const makeView = (layout: LayoutName) => {
+  const camera = new PerspectiveCamera();
+  const stops = stopsFor(layout);
+  return {
+    camera,
+    /** `focus` goes from the camera, 0, to the tray, 1; `lean` from -1 to 1. */
+    look: (width: number, height: number, spare: Spare, focus: number, lean: number[], turned: Omit<Turned, "front"> | null = null) => {
+      const [from, to] = stops.map((box) => frameFor(box, width, height, spare));
+      const frame = between(from, to, focus);
+      // On phones the tray is seen from a little to the left, for its depth.
+      const beside = lean[0] * SWAY[0] - (layout === "tall" ? 1.1 * focus : 0);
+      const over = lean[1] * SWAY[1] + 0.25 + (layout === "tall" ? 1.9 * focus : 0);
+      aim(camera, frame, [beside, over], turned && { ...turned, front: frame });
+      return frame;
+    },
+  };
+};

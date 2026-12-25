@@ -1,7 +1,7 @@
 import React from "react";
 import styled from "@emotion/styled";
 import type { Section, SectionExtra } from "../../data/portfolio.data";
-import { color, media, radius } from "../../theme/tokens";
+import { atNight, color, dimmed, media, radius, spotlit } from "../../theme/tokens";
 import InViewVideo from "../shared/InViewVideo";
 import { sectionId } from "../site/useActiveSection";
 import { PillLink, PillRow, SectionTitle } from "../site/ui";
@@ -29,6 +29,26 @@ const Frame = styled.div`
   video {
     width: 100%;
     height: auto;
+    ${dimmed()}
+  }
+
+  /* A picture without a background of its own stands in a room. */
+  &[data-room] {
+    position: relative;
+    isolation: isolate;
+    background: ${color.base};
+
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      ${spotlit}
+    }
+
+    ${atNight} {
+      --glow: 1;
+    }
   }
 `;
 
@@ -122,7 +142,7 @@ const Extra: React.FC<{ extra: SectionExtra }> = ({ extra }) => {
   switch (extra.kind) {
     case "image":
       return (
-        <Frame>
+        <Frame data-room={extra.src.endsWith(".webp") ? "" : undefined}>
           <img
             src={extra.src}
             alt={extra.alt}

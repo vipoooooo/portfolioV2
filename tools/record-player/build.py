@@ -11,6 +11,7 @@ import sys
 import bpy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from shade import bake, daylight, floor, show, unwrap  # noqa: E402
 from shapes import (apply, arc, bevel, box, disc, join, lathe, loft, material,  # noqa: E402
                     moulding, obj, outline, place, slab, tube, turn_to_y)
 
@@ -256,69 +257,14 @@ print("SIZES", {o.name: len(o.data.polygons) for o in bpy.data.objects})
 
 # --- The soft shade that daylight leaves in corners and under things.
 SHADE = 1024
-scene = bpy.context.scene
-scene.render.engine = "CYCLES"
-scene.cycles.samples = 16 if "--quick" in sys.argv else 192
-scene.cycles.use_denoising = False
-scene.world = bpy.data.worlds.new("sky")
-scene.world.light_settings.distance = 2.2
-
-
-def bake(made, name, size):
-    """Bakes the shade into its own picture; needs a layer called 'shade'."""
-    image = bpy.data.images.new(name, size, size)
-    for slot in made.material_slots:
-        mat = slot.material
-        mat.use_nodes = True
-        node = mat.node_tree.nodes.new("ShaderNodeTexImage")
-        node.image = image
-        mat.node_tree.nodes.active = node
-    bpy.ops.object.select_all(action="DESELECT")
-    made.select_set(True)
-    bpy.context.view_layer.objects.active = made
-    bpy.ops.object.bake(type="AO", margin=6, use_clear=True)
-    image.filepath_raw = os.path.join(OUT, name + ".png")
-    image.file_format = "PNG"
-    image.save()
-    for slot in made.material_slots:
-        nodes = slot.material.node_tree.nodes
-        for node in [n for n in nodes if n.type == "TEX_IMAGE"]:
-            nodes.remove(node)
-
-
-def unwrap(made):
-    layer = made.data.uv_layers.new(name="shade")
-    made.data.uv_layers.active = layer
-    bpy.ops.object.select_all(action="DESELECT")
-    made.select_set(True)
-    bpy.context.view_layer.objects.active = made
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.004)
-    bpy.ops.object.mode_set(mode="OBJECT")
-
-
-def show(names):
-    for made in bpy.data.objects:
-        made.hide_render = made.name not in names
-
-
-def floor(width, depth):
-    made = obj("floor", [(-width / 2, -depth / 2, 0), (width / 2, -depth / 2, 0), (width / 2, depth / 2, 0), (-width / 2, depth / 2, 0)], [(0, 1, 2, 3)], "floor")
-    layer = made.data.uv_layers.new(name="shade")
-    for loop, uv in zip(layer.data, [(0, 0), (1, 0), (1, 1), (0, 1)]):
-        loop.uv = uv
-    made.data.uv_layers.active = layer
-    return made
-
-
+daylight(16 if "--quick" in sys.argv else 192)
 FLOORS = {"deck": (W + 2.4, D + 2.4), "crate": (cw + 2.4, cd + 2.4)}
 for made, seen in ((still, ["deck", "platter", "mat", "speed", "start", "fader", "back", "next"]), (crate, ["crate"])):
     unwrap(made)
     ground = floor(*FLOORS[made.name])
     show(seen + ["floor"])
-    bake(made, made.name + "-shade", SHADE)
-    bake(ground, made.name + "-floor", 256)
+    bake(made, made.name + "-shade", SHADE, OUT)
+    bake(ground, made.name + "-floor", 256, OUT)
     bpy.data.objects.remove(ground)
 show([o.name for o in bpy.data.objects])
 

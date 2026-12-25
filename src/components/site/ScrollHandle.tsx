@@ -1,6 +1,6 @@
 import React from "react";
 import styled from "@emotion/styled";
-import { media } from "../../theme/tokens";
+import { color, media } from "../../theme/tokens";
 import { handleAt } from "./scrollHandleSize";
 
 /** How long it stays after the last movement. */
@@ -28,7 +28,7 @@ const Handle = styled.div`
     inset: 0 3px 0 auto;
     width: 7px;
     border-radius: 4px;
-    background: rgba(18, 18, 18, 0.36);
+    background: color-mix(in srgb, ${color.ink} 36%, transparent);
     transition: background-color 0.2s ease;
   }
 
@@ -38,14 +38,14 @@ const Handle = styled.div`
   }
 
   &[data-held]::after {
-    background: rgba(18, 18, 18, 0.6);
+    background: color-mix(in srgb, ${color.ink} 60%, transparent);
   }
 
   ${media.hover} {
     display: block;
 
     &:hover::after {
-      background: rgba(18, 18, 18, 0.6);
+      background: color-mix(in srgb, ${color.ink} 60%, transparent);
     }
   }
 `;

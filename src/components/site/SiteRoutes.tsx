@@ -1,21 +1,22 @@
 import React from "react";
 import { Route, Routes, useParams, type Location } from "react-router-dom";
-import AboutPage from "../../pages/AboutPage";
+import HomePage from "../../pages/HomePage";
 import NotFoundPage from "../../pages/NotFoundPage";
-import PlayPage from "../../pages/PlayPage";
 import ProjectPage from "../../pages/ProjectPage";
-import WorkPage from "../../pages/WorkPage";
+import { partAt } from "./parts";
 
 const ProjectRoute: React.FC = () => <ProjectPage id={useParams().id} />;
 
-const SiteRoutes: React.FC<{ location: Location }> = ({ location }) => (
-  <Routes location={location}>
-    <Route path="/" element={<WorkPage />} />
-    <Route path="/project/:id" element={<ProjectRoute />} />
-    <Route path="/play" element={<PlayPage />} />
-    <Route path="/about" element={<AboutPage />} />
-    <Route path="*" element={<NotFoundPage />} />
-  </Routes>
-);
+const SiteRoutes: React.FC<{ location: Location }> = ({ location }) => {
+  const part = partAt(location.pathname);
+  // One page for its three addresses, so that nothing on it starts over.
+  if (part >= 0) return <HomePage part={part} />;
+  return (
+    <Routes location={location}>
+      <Route path="/project/:id" element={<ProjectRoute />} />
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+};
 
 export default SiteRoutes;

@@ -19,9 +19,13 @@ const Button = styled.button`
   white-space: nowrap;
   background: ${color.dark};
   color: ${color.page};
-  box-shadow: 0 10px 30px rgba(20, 18, 14, 0.18);
+  box-shadow: 0 10px 30px ${color.shade};
   transition: transform 0.45s ${ease.out}, opacity 0.2s ease,
     background-color 0.2s ease;
+
+  html[data-opening] & {
+    opacity: 0;
+  }
 
   &[inert] {
     opacity: 0;

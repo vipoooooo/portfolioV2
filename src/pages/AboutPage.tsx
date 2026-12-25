@@ -7,18 +7,34 @@ import {
   SectionTitle,
 } from "../components/site/ui";
 import { about, contact, education, jobs } from "../data/portfolio.data";
-import { usePageTitle } from "../hooks/usePageTitle";
 import { color, media } from "../theme/tokens";
 
+/** Three columns from edge to edge, shared by the text and both lists. */
+const WIDE = "@container (min-width: 720px)";
+const columns = `
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 32px;
+`;
+
 const Page = styled.div`
-  max-width: 640px;
+  container-type: inline-size;
 
   p {
     margin-top: 16px;
   }
+`;
 
-  p + h2 {
-    margin-top: 52px;
+const Words = styled.div`
+  margin-bottom: 52px;
+
+  ${WIDE} {
+    ${columns}
+    margin: 28px 0 72px;
+
+    p {
+      margin: 0;
+    }
   }
 `;
 
@@ -28,18 +44,22 @@ const Milestones = styled.ul`
   li {
     display: grid;
     grid-template-columns: 184px 1fr;
-    gap: 16px;
+    gap: 0 16px;
     padding: 16px 0;
     border-top: 1px solid ${color.line};
   }
 
   span {
+    grid-column: 2;
+  }
+
+  small {
+    grid-area: 1 / 1;
     font-size: 15px;
     color: ${color.muted};
   }
 
   b {
-    display: block;
     font-weight: 600;
     color: ${color.ink};
   }
@@ -48,6 +68,23 @@ const Milestones = styled.ul`
     li {
       grid-template-columns: 1fr;
       gap: 2px;
+    }
+
+    small,
+    span {
+      grid-area: auto;
+    }
+  }
+
+  ${WIDE} {
+    margin-bottom: 72px;
+
+    li {
+      ${columns}
+    }
+
+    span {
+      grid-area: 1 / 3;
     }
   }
 `;
@@ -61,11 +98,9 @@ const Timeline: React.FC<{ title: string; items: typeof jobs }> = ({
     <Milestones aria-label={title}>
       {items.map(({ when, where, role }) => (
         <li key={where}>
-          <span>{when}</span>
-          <div>
-            <b>{where}</b>
-            {role}
-          </div>
+          <small>{when}</small>
+          <b>{where}</b>
+          <span>{role}</span>
         </li>
       ))}
     </Milestones>
@@ -73,14 +108,14 @@ const Timeline: React.FC<{ title: string; items: typeof jobs }> = ({
 );
 
 const AboutPage: React.FC = () => {
-  usePageTitle("About");
-
   return (
     <Page>
-      <PageTitle>{about.title}</PageTitle>
-      {about.text.map((text) => (
-        <p key={text}>{text}</p>
-      ))}
+      <PageTitle as="h2">{about.title}</PageTitle>
+      <Words>
+        {about.text.map((text) => (
+          <p key={text}>{text}</p>
+        ))}
+      </Words>
       <Timeline title="Work" items={jobs} />
       <Timeline title="Education" items={education} />
       <SectionTitle>Say hi</SectionTitle>

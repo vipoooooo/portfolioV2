@@ -1,0 +1,61 @@
+import { CanvasTexture, VideoTexture, type Texture } from "three";
+import { cover, type Picture } from "./camera";
+import type { Levels } from "./develop";
+import { makeMark } from "./mark";
+import type { makeModel } from "./model";
+
+type Behind = ReturnType<typeof makeModel>["behind"];
+
+/** Whoever is behind the glass, and the number that is counted in front of them. */
+export const makeMirror = (behind: Behind, opening: number[]) => {
+  let seen: Picture | null = null;
+  /**
+   * The mirror is kept while a photo is shown: a new one would be black until
+   * the camera gives its next picture.
+   */
+  const pictures = new Map<Picture["source"], Texture>();
+  const textureOf = (source: Picture["source"]) => {
+    let picture = pictures.get(source);
+    if (!picture) {
+      picture = source instanceof HTMLVideoElement ? new VideoTexture(source) : new CanvasTexture(source);
+      pictures.set(source, picture);
+    }
+    return picture;
+  };
+  const forget = () => {
+    for (const picture of pictures.values()) picture.dispose();
+    pictures.clear();
+  };
+  const mark = makeMark();
+  behind.mark.value = mark.picture;
+
+  return {
+    /** Null when nobody is there. */
+    show: (sitter: Picture | null) => {
+      seen = sitter;
+      behind.live.value = sitter && textureOf(sitter.source);
+      behind.mirrored.value = sitter?.mirrored ? 1 : 0;
+      behind.raw.value = sitter?.raw ? 1 : 0;
+      if (!sitter) forget();
+    },
+    /** How dark and how bright the light on the sitter is. */
+    setLevels: ([dark, bright]: Levels) => {
+      behind.levels.value.set(dark, bright, 0, 0);
+    },
+    set: ({ live, count }: { live: number; count: number }) => {
+      behind.shown.value = behind.live.value ? live : 0;
+      if (seen && live) {
+        const all = seen.size();
+        const part = cover(all, opening);
+        behind.part.value.set(part.x / all[0], part.y / all[1], part.width / all[0], part.height / all[1]);
+        behind.moment.value = (behind.moment.value + 17) % 401;
+      }
+      behind.marked.value = count ? 1 : 0;
+      if (count) mark.draw(count);
+    },
+    dispose: () => {
+      forget();
+      mark.picture.dispose();
+    },
+  };
+};

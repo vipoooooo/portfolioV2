@@ -1,5 +1,7 @@
 import { Raycaster, Vector2, Vector3 } from "three";
 import type { RecordInfo } from "../../data/records.data";
+import { isNight, onNight } from "../../theme/night";
+import { Evening } from "../shared/evening";
 import { isOver, PARKED } from "./arm";
 import { between, PEEK, Row, rowPose } from "./row";
 import deck from "./deck.json";
@@ -71,6 +73,7 @@ export const startScene = ({
   const stage = makeStage(canvas, files, records, () => wake());
   const hands = makeHands(stage.arm);
   const row = new Row(records.length);
+  const evening = new Evening(isNight(), still);
   let browsing: number | null = null;
   let shelf: Shelf | null = null;
   let layout: ReturnType<typeof stage.fit>;
@@ -94,7 +97,7 @@ export const startScene = ({
   };
   let warm = false;
   const draw = () => {
-    if (shelf && warm) stage.draw({ machine, shelf, row, volume, on: isOn(), power, pressed, knob });
+    if (shelf && warm) stage.draw({ machine, shelf, row, volume, on: isOn(), power, pressed, knob, dark: evening.dark, lamp: evening.lamp });
   };
 
   const land = (i: number) => {
@@ -167,7 +170,7 @@ export const startScene = ({
     }
   };
   const settled = () =>
-    machine.resting && !shelf?.moving && !row.moving && !holding && power === 0 &&
+    evening.resting && machine.resting && !shelf?.moving && !row.moving && !holding && power === 0 &&
     Math.abs(knob) === 1 && KEYS.every((key) => pressed[key] === 0);
 
   let frame = 0;
@@ -188,6 +191,7 @@ export const startScene = ({
   const tick = (time: number) => {
     let seconds = Math.min((time - last) / 1000, document.hidden ? 2 : STEP);
     last = time;
+    evening.step(seconds);
     if (holding?.thing.kind === "disc" && time - holding.moved > HELD) machine.turnDisc(0, 1);
     if (still && !holding) {
       // Straight to the end of whatever is going on.
@@ -499,11 +503,19 @@ export const startScene = ({
     frame = schedule();
   }, { signal });
 
-  fit();
-  stage.warm().catch(() => {}).then(() => {
-    warm = true;
+  const stopNights = onNight(() => {
+    evening.turn(isNight());
     wake();
   });
+
+  fit();
+  const appear = () => {
+    if (signal.aborted) return;
+    warm = true;
+    draw();
+    wake();
+  };
+  stage.warm(isNight(), appear).catch(appear);
   const sizes = new ResizeObserver(fit);
   sizes.observe(canvas);
   const sight = new IntersectionObserver(([{ isIntersecting }]) => {
@@ -543,6 +555,7 @@ export const startScene = ({
     },
     stop: () => {
       listeners.abort();
+      stopNights();
       sizes.disconnect();
       sight.disconnect();
       cancel();

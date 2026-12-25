@@ -78,7 +78,7 @@ export const runFlight = ({
       },
       flight
     );
-    // A glow behind the picture keeps filling the shape as it changes.
+    // The light behind the picture keeps filling the shape as it changes.
     const wide = from.box.width / (landing.width || 1);
     const high = from.box.height / (landing.height || 1);
     run(
@@ -93,6 +93,10 @@ export const runFlight = ({
       },
       { ...flight, pseudoElement: "::after" }
     );
+    const light = getComputedStyle(media).filter;
+    if (from.light && from.light !== light) {
+      run(media, { filter: [from.light, light] }, { duration: FLIGHT_MS });
+    }
     if (from.picture) {
       const dx = from.picture.x - end.x;
       const dy = from.picture.y - end.y;
@@ -122,7 +126,6 @@ export const runFlight = ({
 
     const holders = from.loose.map(({ copy, rect }) => {
       const isBar = from.kind === "next";
-      const behind = copy.dataset.flightLoose === "behind";
       const holder = document.createElement("div");
       holder.setAttribute("aria-hidden", "true");
       holder.style.cssText = `position:absolute;pointer-events:none;left:${rect.x - landing.x}px;top:${rect.y - landing.y}px;width:${rect.width}px;height:${rect.height}px`;
@@ -131,8 +134,7 @@ export const runFlight = ({
         .filter(({ name }) => name.startsWith("data-flight") || name === "href")
         .forEach(({ name }) => copy.removeAttribute(name));
       holder.append(copy);
-      if (behind) box.prepend(holder);
-      else box.append(holder);
+      box.append(holder);
       run(
         holder,
         { opacity: [1, 0], transform: ["none", isBar ? "none" : "scale(0.8)"] },
@@ -163,7 +165,9 @@ export const runFlight = ({
       ]
     : main.querySelector("[data-case]")
       ? all("[data-case] > *")
-      : [...main.children];
+      : main.querySelector("[data-part]")
+        ? all("[data-part] > *")
+        : [...main.children];
   parts
     .filter((part) => !(lands && part === box))
     .filter((part) => isSeen(part.getBoundingClientRect()))

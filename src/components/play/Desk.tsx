@@ -1,6 +1,7 @@
 import React from "react";
+import { keyframes } from "@emotion/react";
 import styled from "@emotion/styled";
-import { color, font, radius } from "../../theme/tokens";
+import { atNight, color, font, media, PAGED, radius } from "../../theme/tokens";
 import { BalanceContext, useBalance } from "./balance";
 import { leftItems, rightItems, type DeskItem } from "./deskItems";
 import { restingPiece, stepPiece, type Piece } from "./spring";
@@ -14,13 +15,75 @@ const TALL_BELOW = 460;
 const STRAY = 6;
 /** How hard a pressed piece hops. */
 const HOP = 3;
+/** A finger that rests this long, in milliseconds, takes hold of a piece. */
+const HOLD = 180;
+
+/** The light is out for a moment before the lamp comes on, as in the 3D scenes. */
+const lampWarms = keyframes`
+  from,
+  30% {
+    opacity: 1;
+  }
+`;
 
 const Table = styled.div`
   position: relative;
   height: ${WIDE.height}px;
   overflow: hidden;
-  border-radius: ${radius.tile}px;
-  background: ${color.base};
+  isolation: isolate;
+  /* Cut off as one picture: with a radius, the lamp would miss the edge. */
+  clip-path: inset(0 round ${radius.tile}px);
+  background: ${color.table};
+
+  /* The frame around it does the cutting here: see PlayPage. */
+  ${media.paged} {
+    height: 100%;
+    clip-path: none;
+  }
+
+  /* One lamp above the table: first its pool of light, then the dark before it.
+     They multiply, so they change the colours as real light does. */
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: 20;
+    /* Over the edge, or a hair of unlit table is left there. */
+    inset: -2px;
+    opacity: 0;
+    /* By day there is nothing to draw, not even an invisible layer. */
+    visibility: hidden;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+    transition: opacity 0.35s ease, visibility 0.35s;
+  }
+
+  &::before {
+    background: radial-gradient(
+      62% 74% at 50% 46%,
+      #f5e9d5,
+      #ecddc5 36%,
+      #b9ab97 72%,
+      #6b6b6b
+    );
+  }
+
+  &::after {
+    background: #8a8378;
+  }
+
+  ${atNight}::before,
+  ${atNight}::after {
+    visibility: visible;
+  }
+
+  ${atNight}::before {
+    opacity: 1;
+  }
+
+  ${atNight}::after {
+    animation: ${lampWarms} 0.9s ease;
+  }
 `;
 
 const Inner = styled.div`
@@ -63,6 +126,12 @@ const Item = styled.div`
   &[data-piece] {
     cursor: grab;
     touch-action: none;
+
+    /* The table fills the screen here, so a swipe over a piece still goes on
+       to the next card. Sideways, or after a short hold, it moves the piece. */
+    ${media.paged} {
+      touch-action: pan-y;
+    }
   }
 
   &:has([data-press]) {
@@ -82,11 +151,20 @@ const Item = styled.div`
     border-radius: 50%;
   }
 
+  .sq,
+  .chip:not([aria-hidden]),
+  .ring,
+  .tick,
+  .tile,
+  &[data-piece] .dot {
+    box-shadow: 0 2px 4px ${color.cast}, 0 12px 22px ${color.cast};
+  }
+
   .sq {
     display: grid;
     place-items: center;
     border-radius: 20px;
-    background: ${color.page};
+    background: #ffffff;
   }
 
   .chip {
@@ -185,6 +263,11 @@ const Item = styled.div`
     margin-left: auto;
     color: #8f8499;
   }
+
+  /* The lamp takes most from the greys, so these get some of it back. */
+  ${atNight} :is(.ring small, .tick p, .tick .file span) {
+    color: #bdb5c2;
+  }
 `;
 
 const place = (element: HTMLElement, piece: Piece, rotate: number) => {
@@ -195,13 +278,17 @@ const place = (element: HTMLElement, piece: Piece, rotate: number) => {
 
 /** Scales the table to the page, and stacks its two sides when narrow. */
 const fitTable = (table: HTMLElement, inner: HTMLElement) => {
-  const tall = table.clientWidth < TALL_BELOW;
+  const paged = window.matchMedia(PAGED).matches;
+  const tall = paged || table.clientWidth < TALL_BELOW;
   const size = tall ? TALL : WIDE;
-  const scale = table.clientWidth / size.width || 1;
+  // On phones the table is a card as high as the others, and all of it shows.
+  const across = table.clientWidth / size.width || 1;
+  if (paged) table.style.height = "";
+  const scale = paged ? Math.min(across, (table.clientHeight - 12) / size.height || 1) : across;
   inner.toggleAttribute("data-tall", tall);
   inner.style.width = `${size.width}px`;
   inner.style.transform = `scale(${scale}) translateX(-50%)`;
-  table.style.height = `${size.height * scale}px`;
+  if (!paged) table.style.height = `${size.height * scale}px`;
   return scale;
 };
 
@@ -252,6 +339,7 @@ const startDesk = (table: HTMLElement, inner: HTMLElement) => {
     let time = 0;
     let from = { x: 0, y: 0 };
     let dragged = false;
+    let since = 0;
     const remember = (event: PointerEvent) => {
       x = event.clientX;
       y = event.clientY;
@@ -263,6 +351,7 @@ const startDesk = (table: HTMLElement, inner: HTMLElement) => {
       remember(event);
       from = { x, y };
       dragged = false;
+      since = performance.now();
       element.setPointerCapture(event.pointerId);
       element.dataset.held = "";
       wake();
@@ -293,6 +382,11 @@ const startDesk = (table: HTMLElement, inner: HTMLElement) => {
       }
       wake();
     };
+    // Once a finger has hold of it, the page no longer scrolls along.
+    element.addEventListener("touchmove", (event) => {
+      const taken = state.held && performance.now() - since > HOLD;
+      if (taken && event.cancelable) event.preventDefault();
+    }, { signal: listeners.signal, passive: false });
     on("pointerup", (event) => {
       const pressed = state.held && !dragged && event.button === 0;
       drop();

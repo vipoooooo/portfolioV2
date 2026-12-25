@@ -4,14 +4,18 @@ import AskButton from "../ask/AskButton";
 import AskPanel from "../ask/AskPanel";
 import AskProvider from "../ask/AskProvider";
 import NowPlaying from "../player/NowPlaying";
+import { usePageSound } from "../shared/pageSound";
 import TransitionOutlet from "../transition/TransitionOutlet";
 import Dock from "./Dock";
 import ScrollHandle from "./ScrollHandle";
 import SiteLayout from "./SiteLayout";
 import SiteRoutes from "./SiteRoutes";
+import { useLight } from "./useLight";
 
 const NewSite: React.FC = () => {
   useSite("new");
+  useLight();
+  usePageSound();
 
   return (
     <AskProvider>

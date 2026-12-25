@@ -1,6 +1,6 @@
 import React from "react";
 import styled from "@emotion/styled";
-import { color, ease, media } from "../../theme/tokens";
+import { atNight, color, ease, media } from "../../theme/tokens";
 import { useAsk } from "./askContext";
 
 interface AskChipsProps {
@@ -34,8 +34,8 @@ const List = styled.div`
   }
 
   &[data-stacked] button {
-    background: ${color.page};
-    box-shadow: 0 0 0 1px #ece9e3;
+    background: ${color.raised};
+    box-shadow: 0 0 0 1px ${color.edge};
   }
 
   ${media.hover} {
@@ -45,6 +45,10 @@ const List = styled.div`
 
     &[data-stacked] button:hover {
       background: ${color.base};
+    }
+
+    ${atNight}[data-stacked] button:hover {
+      background: ${color.baseHover};
     }
   }
 

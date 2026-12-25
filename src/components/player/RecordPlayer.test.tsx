@@ -28,6 +28,7 @@ vi.mock("./model", () => ({ loadFiles }));
 vi.mock("./sound", () => ({ makeSound: () => ({ stop: stopSound }) }));
 
 let near: () => void;
+let see: (isIntersecting: boolean) => void;
 const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 30))));
 const arrive = async () => {
   act(() => near());
@@ -36,8 +37,12 @@ const arrive = async () => {
 const prepare = (reducedMotion = false, narrow = false) => {
   stubBrowser({ reducedMotion, narrow });
   vi.stubGlobal("IntersectionObserver", class {
-    constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
-      near = () => callback([{ isIntersecting: true }]);
+    constructor(
+      callback: (entries: { isIntersecting: boolean }[]) => void,
+      options?: { rootMargin: string }
+    ) {
+      if (options?.rootMargin) near = () => callback([{ isIntersecting: true }]);
+      else see = (isIntersecting) => callback([{ isIntersecting }]);
     }
     observe() {}
     disconnect() {}
@@ -96,7 +101,11 @@ describe("RecordPlayer", () => {
     render(<RecordPlayer />);
     await arrive();
     expect(screen.queryByRole("link")).toBeNull();
+    // What to do, and then what is on, is written on the wall under its title.
+    const wall = screen.getByRole("heading", { name: "On repeat" }).parentElement!;
+    expect(wall.textContent).toContain("Songs I keep coming back to");
     say({ record: 0, on: true });
+    expect(wall.textContent).toContain("A songA band");
     expect(screen.getByRole("status").textContent).toBe("Playing: A song, A band");
     expect(screen.getByRole("link").getAttribute("href")).toBe("https://music.apple.com/x");
     say({ record: 0, failed: true });
@@ -251,6 +260,24 @@ describe("RecordPlayer", () => {
     expect(stopSound).toHaveBeenCalledOnce();
     expect(screen.queryByRole("group", { name: "Now playing" })).toBeNull();
     unmount();
+  });
+
+  it("keeps the song at hand while the player is scrolled out of view", async () => {
+    render(<><RecordPlayer /><NowPlaying /></>, { wrapper: MemoryRouter });
+    await arrive();
+    const bar = () => screen.queryByRole("group", { name: "Now playing" });
+    act(() => see(false));
+    expect(bar()).toBeNull();
+    say({ record: 0, on: true });
+    act(() => see(true));
+    expect(bar()).toBeNull();
+    act(() => see(false));
+    expect(bar()).not.toBeNull();
+    // Paused from the bar, it can be played on from there too.
+    say({ record: 0, on: false });
+    expect(bar()).not.toBeNull();
+    act(() => see(true));
+    expect(bar()).toBeNull();
   });
 
   it("ends when it is not playing, or the whole site is left", async () => {

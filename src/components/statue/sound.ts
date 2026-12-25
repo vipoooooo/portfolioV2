@@ -1,3 +1,4 @@
+import { restSound, soundReady, takeSound } from "../shared/pageSound";
 import { loadRecording, REAL_RATE, type Recording } from "./recording";
 import type { Blow } from "./room";
 import { crackle, grind, knock, RATE } from "./stone";
@@ -144,7 +145,7 @@ export const makeVoices = (
   };
 };
 
-/** What the sculpture sounds like. Silent until `unlock`, after a touch. */
+/** What the sculpture sounds like. Silent until someone touched the page. */
 export const makeSound = (muted = false) => {
   const takes = makeTakes();
   let recording: Recording | null = null;
@@ -158,6 +159,7 @@ export const makeSound = (muted = false) => {
   let context: AudioContext | null = null;
   let voices: ReturnType<typeof makeVoices> | null = null;
   let master: GainNode | null = null;
+  let limit: DynamicsCompressorNode | null = null;
   /** How loud each thing still is, so that one blow is heard once. */
   const ringing = new Map<number, number>();
   let budget = MOST.together;
@@ -172,26 +174,31 @@ export const makeSound = (muted = false) => {
     return true;
   };
 
+  /** Browsers only allow sound from a press or a tap. */
+  const unlock = () => {
+    const audio = takeSound();
+    if (audio && !context) {
+      context = audio;
+      master = context.createGain();
+      // Only catches the peaks when a lot happens at once.
+      limit = context.createDynamicsCompressor();
+      limit.threshold.value = -8;
+      limit.knee.value = 4;
+      limit.ratio.value = 20;
+      limit.attack.value = 0.001;
+      limit.release.value = 0.08;
+      master.connect(limit).connect(context.destination);
+      voices = makeVoices(context, master, takes);
+      if (recording) voices.use(recording);
+      mute(muted);
+    }
+  };
+
   return {
-    /** Browsers only allow sound from a press or a tap. */
-    unlock: () => {
-      if (!context) {
-        if (typeof AudioContext === "undefined") return;
-        context = new AudioContext();
-        master = context.createGain();
-        // Only catches the peaks when a lot happens at once.
-        const limit = context.createDynamicsCompressor();
-        limit.threshold.value = -8;
-        limit.knee.value = 4;
-        limit.ratio.value = 20;
-        limit.attack.value = 0.001;
-        limit.release.value = 0.08;
-        master.connect(limit).connect(context.destination);
-        voices = makeVoices(context, master, takes);
-        if (recording) voices.use(recording);
-        mute(muted);
-      }
-      if (context.state !== "running") context.resume().catch(() => {});
+    unlock,
+    /** It is about to drop in by itself: heard if they pressed anything before. */
+    arrive: () => {
+      if (soundReady()) unlock();
     },
     /** What happened in this moment, and how many new parts it left. */
     hear: (blows: Blow[], seconds: number, broken: number) => {
@@ -221,7 +228,8 @@ export const makeSound = (muted = false) => {
     mute,
     stop: () => {
       voices = null;
-      context?.close().catch(() => {});
+      if (context) restSound();
+      limit?.disconnect();
       context = null;
     },
   };
