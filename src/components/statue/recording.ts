@@ -1,9 +1,11 @@
+import { bring } from "../shared/files";
+
 /**
  * A real stone breaking, 0.44 s, with the wind taken out of it.
  * "Breaking Rock" by themightyglider, after a recording by SoundCollectah, CC0:
  * https://opengameart.org/content/breaking-rock
  */
-const FILE = "/play/stone-break.wav";
+const FILE = "stone-break.wav";
 /** Its samples per second. */
 export const REAL_RATE = 24000;
 /** A plain WAV file starts with this many bytes about itself. */
@@ -39,8 +41,4 @@ export const cut = (file: ArrayBuffer): Recording => {
   };
 };
 
-export const loadRecording = async () => {
-  const answer = await fetch(FILE);
-  if (!answer.ok) throw new Error("The recording is missing");
-  return cut(await answer.arrayBuffer());
-};
+export const loadRecording = async () => cut(await bring(FILE));

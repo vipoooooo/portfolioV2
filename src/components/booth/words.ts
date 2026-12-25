@@ -15,8 +15,8 @@ const PHASES: Record<Exclude<Phase, "posing">, Words> = {
   printing: { title: "Printing", text: "Four seconds. The camera is already off." },
   done: { title: "There you are", text: "Tap the strip to save it. It is only on your device." },
 };
-/** Why there is no camera, for both booths. */
-export const TROUBLES: Record<Trouble, Words> = {
+/** Why there is no camera. */
+const TROUBLES: Record<Trouble, Words> = {
   refused: { title: "Your browser said no", text: "Allow the camera, then try again." },
   none: { title: "I can’t find a camera", text: "Plug one in, then try again." },
   busy: { title: "Your camera is busy", text: "Close the other app, then try again." },

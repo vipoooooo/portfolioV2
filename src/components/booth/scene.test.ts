@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Object3D, type WebGLRenderer } from "three";
+import { PerspectiveCamera, Object3D } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { restoreBrowser, stubBrowser } from "../../test/browser";
 import type { Files } from "./model";
@@ -29,7 +29,7 @@ const start = (still = false) => {
   const told = { onPhase: vi.fn(), onTrouble: vi.fn(), onPlace: vi.fn(), onPrinted: vi.fn(), onSave: vi.fn() };
   const sound = { unlock: vi.fn(), play: vi.fn(), hush: vi.fn(), stop: vi.fn() } satisfies Sound;
   const scene = startScene({
-    canvas, stand: { renderer: {} as WebGLRenderer, on: () => true, render: vi.fn(), refresh: vi.fn() }, veil: document.createElement("div"), files: {} as Files, layout: "wide", still, sound,
+    canvas, veil: document.createElement("div"), files: {} as Files, layout: "wide", still, sound,
     spare: () => ({ above: 0, below: 0, aside: 0 }), ...told,
   });
   return { scene, sound, ...told };
@@ -80,7 +80,7 @@ describe("the camera", () => {
     scene.press();
     scene.release();
     expect(ask).toHaveBeenCalledOnce();
-    scene.machine.stop();
+    scene.stop();
   });
 
   it("goes off with the fourth photo, before anything is printed", async () => {
@@ -98,11 +98,11 @@ describe("the camera", () => {
     await pass(8);
     expect(onPrinted).toHaveBeenCalledOnce();
     expect(onPhase).toHaveBeenLastCalledWith("done", 4);
-    scene.machine.stop();
+    scene.stop();
   });
 
   it.each([
-    ["the page is left", (scene: ReturnType<typeof startScene>) => scene.machine.stop()],
+    ["the page is left", (scene: ReturnType<typeof startScene>) => scene.stop()],
     ["someone presses stop", (scene: ReturnType<typeof startScene>) => scene.leave()],
     ["the section is scrolled far away", () => look(false)],
     ["the browser puts the page away", () => window.dispatchEvent(new Event("pagehide"))],
@@ -115,7 +115,7 @@ describe("the camera", () => {
     leave(scene);
     expect(off()).toBe(true);
     expect(stage.showLive).toHaveBeenLastCalledWith(null);
-    scene.machine.stop();
+    scene.stop();
   });
 
   it("goes off when the tab is out of sight for long, but not at a glance", async () => {
@@ -132,7 +132,7 @@ describe("the camera", () => {
     await pass(AWAY / 1000 + 1);
     expect(off()).toBe(true);
     expect(onPhase).toHaveBeenLastCalledWith("idle", 0);
-    scene.machine.stop();
+    scene.stop();
   });
 
   it("goes off at once when it comes after someone left", async () => {
@@ -147,7 +147,7 @@ describe("the camera", () => {
     await flush();
     expect(off()).toBe(true);
     expect(onPhase).toHaveBeenLastCalledWith("idle", 0);
-    scene.machine.stop();
+    scene.stop();
   });
 
   it("can be asked for again after a no", async () => {
@@ -165,7 +165,7 @@ describe("the camera", () => {
     await pass(25);
     expect(ask).toHaveBeenCalledTimes(2);
     expect(onPrinted).toHaveBeenCalledOnce();
-    scene.machine.stop();
+    scene.stop();
   });
 });
 
@@ -176,5 +176,5 @@ it("draws nothing while nothing moves", async () => {
   stage.draw.mockClear();
   await pass(10);
   expect(stage.draw).not.toHaveBeenCalled();
-  scene.machine.stop();
+  scene.stop();
 });

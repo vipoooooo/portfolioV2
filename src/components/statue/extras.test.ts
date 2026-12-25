@@ -8,7 +8,7 @@ import { read, toBody, toRoom, turnOf } from "./hand";
 import { Room, type Blow } from "./room";
 
 const blueprint: Blueprint = JSON.parse(
-  readFileSync("public/play/statue-pieces.json", "utf8")
+  readFileSync("src/assets/play/statue-pieces.json", "utf8")
 );
 beforeAll(() => RAPIER.init());
 

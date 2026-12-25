@@ -12,6 +12,6 @@ blender --background --python tools/clock/build.py -- /tmp/clock
 sh tools/clock/pack.sh /tmp/clock
 ```
 
-Add `--quick` for a rough bake. `pack.sh` writes to `public/play/clock*` and puts all measures in `src/components/clock/clock.json`.
+Add `--quick` for a rough bake. `pack.sh` writes to `src/assets/play/clock*` and puts all measures in `src/components/clock/clock.json`.
 
 The dial is not in the model: the page prints it (`src/components/clock/dial.ts`), so it stays sharp and uses the site's own typeface.

@@ -1,5 +1,5 @@
 import { PerspectiveCamera } from "three";
-import { aim, between, frameFor, type Box, type Spare, type Turned } from "./gaze";
+import { aim, between, frameFor, type Box, type Spare } from "./gaze";
 import { SIZES, type LayoutName } from "./parts";
 
 /** How far the eye moves along with a pointer, in tens of centimetres. */
@@ -33,13 +33,13 @@ export const makeView = (layout: LayoutName) => {
   return {
     camera,
     /** `focus` goes from the camera, 0, to the tray, 1; `lean` from -1 to 1. */
-    look: (width: number, height: number, spare: Spare, focus: number, lean: number[], turned: Omit<Turned, "front"> | null = null) => {
+    look: (width: number, height: number, spare: Spare, focus: number, lean: number[]) => {
       const [from, to] = stops.map((box) => frameFor(box, width, height, spare));
       const frame = between(from, to, focus);
       // On phones the tray is seen from a little to the left, for its depth.
       const beside = lean[0] * SWAY[0] - (layout === "tall" ? 1.1 * focus : 0);
       const over = lean[1] * SWAY[1] + 0.25 + (layout === "tall" ? 1.9 * focus : 0);
-      aim(camera, frame, [beside, over], turned && { ...turned, front: frame });
+      aim(camera, frame, [beside, over]);
       return frame;
     },
   };

@@ -13,9 +13,11 @@ import {
   type PerspectiveCamera,
 } from "three";
 import type { RecordInfo } from "../../data/records.data";
+import { NARROW } from "../../theme/tokens";
 import { warmUp } from "../shared/warmUp";
 import { throwShadows } from "../shared/shadows";
-import { peekPose, rowFor, type Row } from "./row";
+import { peekPose, type Row } from "./row";
+import { rowFor } from "./rowSize";
 import deck from "./deck.json";
 import { KEYS, type Key } from "./hands";
 import { makeDarkRoom, makeLamps, type Lamps } from "./lamps";
@@ -81,7 +83,7 @@ export const makeStage = (
   const { part, materials } = model;
   const prints = makePrints();
   const shapes = makeShapes();
-  const looks = records.map((info, i) => makeRecord(info, i, shapes, onPicture));
+  const looks = records.map((info, i) => makeRecord(info, i, shapes, onPicture, window.innerWidth <= NARROW));
   const ground = new Mesh(
     new PlaneGeometry(60, 40),
     new ShadowMaterial({ opacity: SHADOW, depthWrite: false })
@@ -184,7 +186,9 @@ export const makeStage = (
       before = places;
       veil.visible = row.open > 0;
       veil.material.uniforms.strong.value = calm(row.dark);
-      looks.forEach(({ disc, sleeve, lift, face, carry }, i) => {
+      looks.forEach(({ disc, sleeve, lift, face, carry, sharpen }, i) => {
+        // Held up, it is looked at from close by.
+        if (row.open > 0 && Math.abs(i - row.place) <= 2) sharpen();
         const pose = shelf.sleeveNow(i);
         sleeve.position.copy(pose.position);
         sleeve.quaternion.copy(pose.quaternion);

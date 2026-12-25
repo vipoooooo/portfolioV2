@@ -10,6 +10,17 @@ const root = () => document.documentElement;
 export const isClosed = () => root().dataset.opening !== undefined;
 export const openCurtain = () => delete root().dataset.opening;
 
+/** Calls `go` once the page can be seen: at once, if nothing is played. */
+export const whenOpen = (go: () => void) => {
+  if (!isClosed()) return go();
+  const watch = new MutationObserver(() => {
+    if (isClosed()) return;
+    watch.disconnect();
+    go();
+  });
+  watch.observe(root(), { attributes: true, attributeFilter: ["data-opening"] });
+};
+
 /** Out goes the light, unless someone wants it on. */
 export const lightsOut = () => {
   if (!wantsDay()) setNight(true);

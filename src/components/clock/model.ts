@@ -5,31 +5,20 @@ import {
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
-  TextureLoader,
   Vector2,
   type Group,
   type Material,
   type Texture,
 } from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { makePowder, paint } from "../player/looks";
+import { openModel, openPicture } from "../shared/openFiles";
 import sizes from "./clock.json";
 import { DIAL, printDial } from "./dial";
 
-const FOLDER = "/play/clock";
 /** Dots of the picture for each measured dot of the dial. */
 const SHARP = 2.5;
 /** Makes the brightest part of the picture of the window one. */
 const WINDOW = 1.05;
-
-const loadShade = async (name: string) => {
-  const picture = await new TextureLoader().loadAsync(`${FOLDER}-${name}.webp`);
-  picture.flipY = false;
-  // The second set of coordinates was laid out for this.
-  picture.channel = 1;
-  return picture;
-};
 
 export interface Files {
   scene: Group;
@@ -40,11 +29,11 @@ export interface Files {
 }
 
 export const loadFiles = async (): Promise<Files> => {
-  const [{ scene }, shade, window, floor] = await Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${FOLDER}.glb`),
-    loadShade("shade"),
-    loadShade("window"),
-    loadShade("floor"),
+  const [scene, shade, window, floor] = await Promise.all([
+    openModel("clock.glb"),
+    openPicture("clock-shade.webp", 1),
+    openPicture("clock-window.webp", 1),
+    openPicture("clock-floor.webp", 1),
   ]);
   return { scene, shade, window, floor };
 };

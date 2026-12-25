@@ -11,6 +11,11 @@ export const holdOthers = (until: Promise<unknown>) => {
   });
 };
 
+/** Resolves when nobody came for one thing alone, or once that is over. */
+export const afterOthers = async () => {
+  await held;
+};
+
 /**
  * Starts something heavy once, for people who come near it. Starting it holds
  * up the page for a moment, so it waits until the scrolling rests; and whoever

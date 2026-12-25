@@ -89,11 +89,15 @@ describe("RecordPlayer", () => {
     expect(parts().still).toBe(true);
   });
 
-  it("disappears when it cannot be shown", async () => {
-    loadFiles.mockRejectedValue(new Error("offline"));
-    const { container } = render(<RecordPlayer />);
+  it("keeps its place when it does not come, and tries again", async () => {
+    loadFiles.mockRejectedValueOnce(new Error("offline"));
+    render(<RecordPlayer />);
     await arrive();
-    expect(container.childElementCount).toBe(0);
+    expect(startScene).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await arrive();
+    expect(startScene).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   it("names what is on, and links to the full song", async () => {

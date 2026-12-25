@@ -1,11 +1,9 @@
 import RAPIER from "@dimforge/rapier3d-compat";
 import { ObjectSpaceNormalMap, type Mesh, type MeshStandardMaterial } from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { bring } from "../shared/files";
+import { openModel } from "../shared/openFiles";
 import type { Blueprint } from "./cracks";
-
-const MODELS = "/play/statue.glb";
-const PIECES = "/play/statue-pieces.json";
+import { PIECES } from "./downloads";
 
 export type ModelMesh = Mesh<Mesh["geometry"], MeshStandardMaterial>;
 
@@ -16,17 +14,11 @@ export interface Model {
   engine: typeof RAPIER;
 }
 
-const loadBlueprint = async (): Promise<Blueprint> => {
-  const answer = await fetch(PIECES);
-  if (!answer.ok) throw new Error("The statue's pieces are missing");
-  return answer.json();
-};
-
 /** The statue, the hammer, how the statue breaks, and the physics engine. */
-export const loadModel = async (): Promise<Model> => {
-  const [{ scene }, blueprint] = await Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(MODELS),
-    loadBlueprint(),
+export const loadModel = async (name: string): Promise<Model> => {
+  const [scene, blueprint] = await Promise.all([
+    openModel(name),
+    bring(PIECES).then((bytes) => JSON.parse(new TextDecoder().decode(bytes)) as Blueprint),
     RAPIER.init(),
   ]);
   const statue = scene.getObjectByName("statue") as ModelMesh;

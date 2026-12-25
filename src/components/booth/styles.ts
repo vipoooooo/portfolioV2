@@ -28,10 +28,6 @@ export const Card = styled.dialog`
   background: #7a0603;
   color: #fff3e6;
 
-  &[data-machine="1"] {
-    background: #4a3212;
-  }
-
   &[data-full] {
     position: fixed;
     inset: 0;
@@ -56,8 +52,6 @@ export const Card = styled.dialog`
     -webkit-user-select: none;
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
-    /* A finger to the side turns the machine; up and down is for the page. */
-    touch-action: pan-y;
   }
 
   canvas:is([data-over="button"], [data-over="strip"]) {
@@ -85,16 +79,6 @@ export const Row = styled.div`
   font-size: 15px;
   line-height: 22px;
   pointer-events: none;
-  isolation: isolate;
-
-  /* The second booth is white, and the words are too. */
-  &[data-trouble]::before {
-    content: "";
-    position: absolute;
-    inset: -64px -40px -80px;
-    z-index: -1;
-    background: linear-gradient(to top, rgb(24 8 4 / 0.94) 45%, rgb(24 8 4 / 0.7) 70%, rgb(24 8 4 / 0));
-  }
 
   p {
     color: #f3cbbb;
@@ -197,27 +181,7 @@ export const Part = styled.span`
   }
 `;
 
-/** One key of the touch screen, for every kind of finger. */
-export const Key = styled.button`
-  position: absolute;
-  opacity: 0;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-
-  &[aria-disabled="true"] {
-    cursor: default;
-  }
-
-  &:focus-visible {
-    opacity: 1;
-    border-radius: 10px;
-    outline: 3px solid ${color.focus};
-    outline-offset: 1px;
-  }
-`;
-
-/** Turns the machine, and lets it fill the window. */
+/** Lets it fill the window. */
 export const Tools = styled.div`
   position: absolute;
   top: calc(16px + env(safe-area-inset-top));
@@ -239,11 +203,6 @@ export const Tools = styled.div`
     transition: background-color 0.2s ease, opacity 0.2s ease;
   }
 
-  button[aria-disabled="true"] {
-    opacity: 0.4;
-    cursor: default;
-  }
-
   svg {
     width: 20px;
     height: 20px;
@@ -255,7 +214,7 @@ export const Tools = styled.div`
   }
 
   ${media.hover} {
-    button:not([aria-disabled="true"]):hover {
+    button:hover {
       background: rgb(24 12 6 / 0.85);
     }
   }

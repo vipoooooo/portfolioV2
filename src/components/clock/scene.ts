@@ -70,11 +70,15 @@ export const startScene = ({ canvas, files, still, spare }: Parts) => {
     wake();
   });
   sight.observe(canvas);
+  let appeared = () => {};
+  /** Resolves with the first picture. */
+  const shown = new Promise<void>((done) => (appeared = done));
   const appear = () => {
     if (stopped) return;
     ready = true;
     draw();
     wake();
+    appeared();
   };
   stage.warm(isNight(), appear).catch(appear);
 
@@ -112,6 +116,7 @@ export const startScene = ({ canvas, files, still, spare }: Parts) => {
   });
 
   return {
+    shown,
     stop: () => {
       stopped = true;
       ready = false;

@@ -16,7 +16,7 @@ sh tools/photo-booth/pack.sh <folder>
 
 Add `--quick` after the layout for a rough shade while you try things.
 
-`pack.sh` needs gltfpack, and writes to `public/play/booth-*` and
+`pack.sh` needs gltfpack, and writes to `src/assets/play/booth-*` and
 `src/components/booth/sizes.json`.
 
 - One unit is ten centimetres.
@@ -24,20 +24,6 @@ Add `--quick` after the layout for a rough shade while you try things.
 - `booth` never moves. `button`, `lamp` and `flash` are parts of their own.
 - The wall, the letters, the glass and the photos are drawn on the page.
 - `shapes.py` and `shade.py` come from the record player next door.
-
-## The second booth
-
-`cabin.py` models the gold cabin on the other side, and works out the light of
-its panel, its tubes and the ring of its tray, one in each colour of a picture.
-
-```bash
-$BLENDER --background --python tools/photo-booth/cabin.py -- <folder> wide
-$BLENDER --background --python tools/photo-booth/cabin.py -- <folder> tall
-sh tools/photo-booth/pack.sh <folder> cabin
-```
-
-It writes `public/play/cabin-*` and `src/components/cabin/sizes.json`. The
-screens, the prints and the name are drawn on the page.
 
 ## The camera
 

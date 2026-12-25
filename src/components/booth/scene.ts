@@ -11,7 +11,6 @@ import type { Sound } from "./sound";
 import { makeStage } from "./stage";
 import { frames } from "./strip";
 import type { Spare } from "./gaze";
-import type { Machine, Stand, Turning } from "./hall";
 
 /** Where a part is in the picture, in pixels: its middle and its size. */
 export interface Place {
@@ -23,8 +22,6 @@ export interface Place {
 
 interface Parts {
   canvas: HTMLCanvasElement;
-  /** Where it stands; the picture is shared with other machines. */
-  stand: Stand;
   /** A white sheet over the picture, for the flash. */
   veil: HTMLElement;
   files: Files;
@@ -50,12 +47,12 @@ export const AWAY = 20_000;
 const VEIL = { quick: 0.6, still: 0.35 };
 
 export const startScene = ({
-  canvas, stand, veil, files, layout, still, sound, spare, onPhase, onTrouble, onPlace, onPrinted, onSave,
+  canvas, veil, files, layout, still, sound, spare, onPhase, onTrouble, onPlace, onPrinted, onSave,
 }: Parts) => {
   const sizes = SIZES[layout];
   const session = new Session(still);
   const evening = new Evening(isNight(), still);
-  const stage = makeStage(stand, files, layout);
+  const stage = makeStage(canvas, files, layout);
   const listeners = new AbortController();
   const { signal } = listeners;
   let warm = false;
@@ -86,7 +83,7 @@ export const startScene = ({
   };
 
   const begin = async () => {
-    if (!stand.on() || (session.phase !== "idle" && session.phase !== "done")) return;
+    if (session.phase !== "idle" && session.phase !== "done") return;
     const turn = ++turns;
     photos = [];
     session.ask();
@@ -153,11 +150,11 @@ export const startScene = ({
     onPhase(session.phase, session.taken);
   };
 
-  const draw = (turning: Turning | null = null) => {
-    if (!warm || !(turning || stand.on())) return;
+  const draw = () => {
+    if (!warm) return;
     veil.style.opacity = String(session.flash * (still ? VEIL.still : VEIL.quick));
     const { pressed, flash, focus, live, strip, tilt, lamps, count } = session;
-    stage.draw({ pressed, flash, focus, live, strip, tilt, lamps, count, lean: hands.lean }, evening, turning);
+    stage.draw({ pressed, flash, focus, live, strip, tilt, lamps, count, lean: hands.lean }, evening);
   };
 
   let frame = 0;
@@ -210,7 +207,7 @@ export const startScene = ({
   };
 
   const hands = watchHands({
-    canvas, on: stand.on, signal, still, camera: stage.camera, sizes, unlock: sound.unlock, press, release, wake,
+    canvas, signal, still, camera: stage.camera, sizes, unlock: sound.unlock, press, release, wake,
     strip: () => (session.phase === "done" ? stage.strip : null), onSave,
   });
 
@@ -223,9 +220,13 @@ export const startScene = ({
   window.addEventListener("pagehide", leave, { signal });
 
   fit();
+  let appeared = () => {};
+  /** Resolves with the first picture. */
+  const shown = new Promise<void>((done) => (appeared = done));
   const show = () => {
     warm = true;
     draw();
+    appeared();
   };
   stage.warm(isNight(), show).catch(() => {
     if (!signal.aborted) show();
@@ -247,27 +248,8 @@ export const startScene = ({
     wake();
   });
 
-  const machine: Machine = {
-    free: () => session.phase === "idle" || session.phase === "done",
-    paint: draw,
-    face: (on) => {
-      if (on) wake();
-      else veil.style.opacity = "0";
-    },
-    stop: () => {
-      leave();
-      sendAway();
-      listeners.abort();
-      stopListening();
-      clearTimeout(hidden);
-      for (const observer of [sight, near]) observer.disconnect();
-      cancelAnimationFrame(frame);
-      stage.dispose();
-    },
-  };
-
   return {
-    machine,
+    shown,
     /** For the keyboard and for screen readers. */
     press: () => {
       sound.unlock();
@@ -284,6 +266,16 @@ export const startScene = ({
     },
     leave,
     fit,
+    stop: () => {
+      leave();
+      sendAway();
+      listeners.abort();
+      stopListening();
+      clearTimeout(hidden);
+      for (const observer of [sight, near]) observer.disconnect();
+      cancelAnimationFrame(frame);
+      stage.dispose();
+    },
   };
 };
 export type BoothScene = ReturnType<typeof startScene>;

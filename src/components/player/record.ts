@@ -109,15 +109,21 @@ export interface Look {
   face: (way: number, dark: number) => void;
   /** Lets the label shine as well, while the record is carried through the dark. */
   carry: (bright: number) => void;
+  /** Brings the large cover, if there is only a small one so far. */
+  sharpen: () => void;
   dispose: () => void;
 }
+
+/** In the crate of a phone a cover is hardly wider than a thumb. */
+const smaller = (cover: string) => cover.replace("/600x600bb.", "/300x300bb.");
 
 /** A record and its sleeve. */
 export const makeRecord = (
   info: RecordInfo,
   index: number,
   shapes: { disc: LatheGeometry; label: CircleGeometry; sleeve: BoxGeometry },
-  onPicture: () => void
+  onPicture: () => void,
+  small = false
 ): Look => {
   const groove = makeGroove(31 + index, [0.48, 0.61, 0.72, 0.86]);
   const vinyl = new MeshPhysicalMaterial({
@@ -132,14 +138,22 @@ export const makeRecord = (
   const front = new MeshPhysicalMaterial({ map: cover, emissiveMap: cover, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.35 });
   const side = new MeshStandardMaterial({ color: new Color(info.paper).multiplyScalar(0.8), roughness: 0.7 });
   const pictures: Texture[] = [groove.map, groove.roughnessMap, cover, label];
-  if (info.cover)
-    new TextureLoader().setCrossOrigin("anonymous").load(info.cover, (picture) => {
+  /** The best one that was asked for. A small one that comes late is not used. */
+  let asked = "";
+  const bring = (address: string) => {
+    if (asked === address) return;
+    asked = address;
+    new TextureLoader().setCrossOrigin("anonymous").load(address, (picture) => {
+      if (asked !== address) return picture.dispose();
       picture.colorSpace = SRGBColorSpace;
       picture.anisotropy = 8;
       pictures.push(picture);
       front.map = front.emissiveMap = labelPaper.map = labelPaper.emissiveMap = picture;
       onPicture();
     });
+  };
+  const large = info.cover;
+  if (large) bring(small ? smaller(large) : large);
 
   const disc = new Group();
   const plate = new Mesh(shapes.disc, vinyl);
@@ -181,7 +195,11 @@ export const makeRecord = (
     carry: (bright) => {
       labelPaper.emissive.copy(GLOW).multiplyScalar(bright);
     },
+    sharpen: () => {
+      if (large) bring(large);
+    },
     dispose: () => {
+      asked = "";
       for (const picture of pictures) picture.dispose();
       for (const material of [vinyl, labelPaper, front, side]) material.dispose();
     },

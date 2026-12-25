@@ -4,6 +4,10 @@ import { listenForTouch } from "../shared/pageSound";
 import type { Blow } from "./room";
 import { makeSound } from "./sound";
 
+/** The recording: it only comes when a test says so. */
+const { bring } = vi.hoisted(() => ({ bring: vi.fn(async (): Promise<ArrayBuffer> => { throw new Error("offline"); }) }));
+vi.mock("../shared/files", () => ({ bring }));
+
 /** Counts what is played. Everything else about the sound card is ignored. */
 let started = 0;
 let made = 0;
@@ -118,9 +122,7 @@ describe("sound", () => {
   });
 
   it("plays the real stone as soon as it is loaded", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
-      ok: true, arrayBuffer: async () => new ArrayBuffer(44 + 2 * 10_485),
-    }));
+    bring.mockResolvedValueOnce(new ArrayBuffer(44 + 2 * 10_485));
     const sound = makeSound();
     sound.unlock();
     await new Promise((done) => setTimeout(done, 10));

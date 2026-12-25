@@ -5,8 +5,6 @@ import type { Sizes } from "./parts";
 interface Parts {
   canvas: HTMLCanvasElement;
   signal: AbortSignal;
-  /** Whether this machine is the one in front. */
-  on: () => boolean;
   /** Without motion, the eye does not follow the mouse. */
   still: boolean;
   camera: Camera;
@@ -22,7 +20,7 @@ interface Parts {
 }
 
 /** Mouse and fingers on the picture: the button, the strip, and the eye. */
-export const watchHands = ({ canvas, signal, on: isOn, still, camera, sizes, unlock, press, release, strip, onSave, wake }: Parts) => {
+export const watchHands = ({ canvas, signal, still, camera, sizes, unlock, press, release, strip, onSave, wake }: Parts) => {
   const rays = new Raycaster();
   const find = (event: PointerEvent): "button" | "strip" | null => {
     const box = canvas.getBoundingClientRect();
@@ -37,7 +35,7 @@ export const watchHands = ({ canvas, signal, on: isOn, still, camera, sizes, unl
 
   let holding: "button" | "strip" | null = null;
   canvas.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || holding || !isOn()) return;
+    if (event.button !== 0 || holding) return;
     unlock();
     holding = find(event);
     if (!holding) return;
@@ -56,7 +54,7 @@ export const watchHands = ({ canvas, signal, on: isOn, still, camera, sizes, unl
   canvas.addEventListener("pointercancel", (event) => letGo(event, false), { signal });
 
   canvas.addEventListener("pointermove", (event) => {
-    if (event.pointerType === "mouse" && isOn()) canvas.dataset.over = find(event) ?? "";
+    if (event.pointerType === "mouse") canvas.dataset.over = find(event) ?? "";
   }, { signal });
-  return followMouse({ canvas, signal, on: isOn, still, wake });
+  return followMouse({ canvas, signal, still, wake });
 };

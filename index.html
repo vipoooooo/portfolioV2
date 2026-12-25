@@ -49,9 +49,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Not in the way of the page: the letters may come a moment later. -->
     <link
       href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
+      data-letters
     />
     <title>Viphou Chhun | UXUI Designer</title>
     <meta
@@ -71,6 +75,23 @@
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
+    <!-- The cord that the card will hang on, while everything is still on its
+         way: see src/components/opening/cord.ts -->
+    <div id="cord" role="progressbar" aria-label="Loading"><i></i><span></span></div>
+    <script>
+      // Without its script there is no page, so the visitor has to know.
+      addEventListener(
+        "error",
+        function (event) {
+          var cord = document.getElementById("cord");
+          if (!cord || !event.target || event.target.type !== "module") return;
+          cord.removeAttribute("role");
+          cord.innerHTML =
+            '<p role="alert">The page did not load. Check your connection.<button type="button" onclick="location.reload()">Try again</button></p>';
+        },
+        true
+      );
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -14,6 +14,7 @@ import type { ProjectId } from "../../data/portfolio.data";
 import { isNight, onNight } from "../../theme/night";
 import { Evening } from "../shared/evening";
 import { warmUp } from "../shared/warmUp";
+import type { Push } from "./shaking";
 import { throwShadows } from "../shared/shadows";
 import { LOOKS, makeBlocks } from "./blocks";
 import { burst, makeEar, stepBits, type Bit } from "./debris";
@@ -549,10 +550,14 @@ export const startScene = ({
   }, { signal });
 
   fit();
+  let appeared = () => {};
+  /** Resolves with the first picture. */
+  const drawn = new Promise<void>((done) => (appeared = done));
   const begin = () => {
     const first = !ready;
     ready = true;
     draw();
+    appeared();
     if (first && (arrived || still)) wake();
   };
   warmUp({
@@ -586,6 +591,7 @@ export const startScene = ({
   });
 
   return {
+    shown: drawn,
     setTool: (next: Tool) => {
       tool = next;
       room.poise(null);
@@ -598,9 +604,9 @@ export const startScene = ({
       room.setMoon(moon);
       wake();
     },
-    shake: (push: Vector3) => {
+    shake: ({ x, y, z }: Push) => {
       if (!arrived || !seen) return;
-      room.shake(push);
+      room.shake(new Vector3(x, y, z));
       wake();
     },
     /** Uses the tool on a good spot, for people who do not point. */

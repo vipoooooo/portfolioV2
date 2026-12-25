@@ -1,9 +1,10 @@
 import React from "react";
 import styled from "@emotion/styled";
 import { wallText } from "../shared/wallText";
-import { whenNear } from "../shared/whenNear";
+import Arriving from "../shared/Arriving";
+import { loadLetters } from "../shared/letters";
+import { usePiece } from "../shared/usePiece";
 import { color, font, media, radius } from "../../theme/tokens";
-import type { startScene } from "./scene";
 import { sayGap, sayTime, stampTime } from "./time";
 
 const Card = styled.div`
@@ -77,6 +78,8 @@ const Wall = styled.div`
   }
 `;
 
+const FILES = ["clock.glb", "clock-floor.webp", "clock-shade.webp", "clock-window.webp"];
+
 /** Room for the wall with its words above the clock, in pixels. */
 const spare = (width: number) =>
   width <= 620
@@ -110,39 +113,26 @@ const useMinute = () => {
 const Clock: React.FC = () => {
   const sectionRef = React.useRef<HTMLElement | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
-  const [near, setNear] = React.useState(false);
-  const [failed, setFailed] = React.useState(false);
   const now = useMinute();
 
-  // It only loads for people who come near.
-  React.useEffect(() => whenNear(sectionRef.current, () => setNear(true)), []);
-
-  React.useEffect(() => {
-    if (!near) return;
-    let gone = false;
-    let scene: ReturnType<typeof startScene> | undefined;
-    const start = async () => {
-      const [{ startScene }, { loadFiles }] = await Promise.all([import("./scene"), import("./model")]);
-      const files = await loadFiles();
+  const piece = usePiece({
+    ref: sectionRef,
+    files: FILES,
+    code: () => Promise.all([import("./scene"), import("./model")]),
+    start: async ([{ startScene }, { loadFiles }], gone) => {
       // The dial is printed with the site's own typeface.
-      await document.fonts?.load("600 24px Inter").catch(() => {});
+      const [files] = await Promise.all([loadFiles(), loadLetters("600 24px Inter")]);
       const canvas = canvasRef.current;
-      if (gone || !canvas) return;
+      if (gone() || !canvas) return null;
       const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      scene = startScene({ canvas, files, still, spare });
-    };
-    // Without WebGL or a connection the page simply goes on without it.
-    start().catch(() => !gone && setFailed(true));
-    return () => {
-      gone = true;
-      scene?.stop();
-    };
-  }, [near]);
+      return startScene({ canvas, files, still, spare });
+    },
+  });
 
-  if (failed) return null;
   return (
     <section ref={sectionRef} aria-labelledby="clock">
       <Card data-card="">
+        <Arriving piece="clock" files={FILES} phase={piece.phase} again={piece.again} />
         <Wall>
           <h2 id="clock">Phnom Penh</h2>
           <p>
@@ -150,7 +140,7 @@ const Clock: React.FC = () => {
             Where I live, {sayGap(new Date(now).getTimezoneOffset())}.
           </p>
         </Wall>
-        <canvas ref={canvasRef} role="img" aria-label="A black table clock with a cream dial, showing the time in Phnom Penh" />
+        <canvas key={piece.turn} ref={canvasRef} role="img" aria-label="A black table clock with a cream dial, showing the time in Phnom Penh" />
       </Card>
     </section>
   );
