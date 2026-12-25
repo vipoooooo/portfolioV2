@@ -159,6 +159,8 @@ export const startScene = ({
   /** It waits to fall in until someone can see it. */
   let arrived = false;
   let seen = false;
+  /** Nothing is drawn before the graphics card is ready: that holds up the page. */
+  let ready = false;
 
   const middleOf = (block: number) => onPicture(room.blockPoses()[block].position);
   const onPicture = (point: Vector3) => {
@@ -196,6 +198,7 @@ export const startScene = ({
   };
 
   const draw = () => {
+    if (!ready) return;
     light();
     room.writePoses(pieces.poses);
     pieces.update();
@@ -312,7 +315,7 @@ export const startScene = ({
   };
   /** Draws until nothing changes any more. */
   const run = () => {
-    if (frame || !seen) return;
+    if (frame || !seen || !ready) return;
     last = performance.now();
     frame = requestAnimationFrame(tick);
   };
@@ -546,12 +549,18 @@ export const startScene = ({
   }, { signal });
 
   fit();
+  const begin = () => {
+    const first = !ready;
+    ready = true;
+    draw();
+    if (first && (arrived || still)) wake();
+  };
   warmUp({
     renderer, scene, camera: () => camera!, night: isNight(),
     light: (dark, lamp) => light({ dark, lamp }),
-    show: draw,
+    show: begin,
     gone: () => signal.aborted,
-  }).catch(() => {});
+  }).catch(begin);
   const sizes = new ResizeObserver(fit);
   sizes.observe(canvas);
   const sight = new IntersectionObserver(

@@ -3,7 +3,6 @@ import styled from "@emotion/styled";
 import { stop } from "../components/site/paged";
 import { parts } from "../components/site/parts";
 import { useCards } from "../components/site/useCards";
-import { useOneStop } from "../components/site/useOneStop";
 import { usePageTitle } from "../hooks/usePageTitle";
 import Opening from "../components/opening/Opening";
 import { media } from "../theme/tokens";
@@ -56,7 +55,6 @@ const pages = { work: WorkPage, play: PlayPage, about: AboutPage };
 const HomePage: React.FC<{ part: number }> = ({ part }) => {
   usePageTitle(part > 0 ? parts[part].label : undefined);
   useCards();
-  useOneStop();
 
   const all = parts.map(({ id, label }) => {
     const Page = pages[id];

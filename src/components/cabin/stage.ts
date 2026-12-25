@@ -8,7 +8,7 @@ import { SIZES } from "./parts";
 import { makeRoom, type Files } from "./room";
 import { makeAtrium } from "./studio";
 import { makeView } from "./view";
-import { makeOwn, makePrints, makeSoft } from "./wall";
+import { makeOwn, makePrints, makeSoft, type Sheet } from "./wall";
 
 /** The light in the hall around it, by day and at night; see `Evening`. */
 export interface Light {
@@ -50,7 +50,7 @@ const makeScreen = ([x, y, z, wide, high, lean]: number[], dots: number) => {
 };
 
 /** Everything that is seen of the second booth. It keeps no state of its own. */
-export const makeStage = ({ renderer, render, refresh }: Stand, files: Files, layout: LayoutName, samples: HTMLCanvasElement[], day: string) => {
+export const makeStage = ({ renderer, render, refresh }: Stand, files: Files, layout: LayoutName, sheet: Sheet) => {
   const sizes = SIZES[layout];
   const atrium = makeAtrium(renderer);
   const scene = new Scene();
@@ -69,7 +69,7 @@ export const makeStage = ({ renderer, render, refresh }: Stand, files: Files, la
   lens.position.set(eye[0], eye[1], back - 0.03);
   const name = makeName(layout);
   const soft = makeSoft();
-  const prints = makePrints(layout, samples, soft, day);
+  const prints = makePrints(layout, sheet, soft);
   const own = makeOwn(layout, soft);
   scene.add(room.group, upper.mesh, lower.mesh, lens, ...name.objects, ...prints.objects, ...own.objects);
 

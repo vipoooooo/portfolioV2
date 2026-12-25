@@ -41,7 +41,7 @@ vi.mock("./hall", () => ({
     return hall;
   },
 }));
-vi.mock("../cabin/scene", () => ({ startScene: startCabin }));
+vi.mock("../cabin/scene", () => ({ startScene: startCabin, hangPrints: async () => ({}) }));
 vi.mock("../cabin/room", () => ({ loadFiles: async () => ({}) }));
 vi.mock("./save", () => ({ saveStrip, toFile }));
 

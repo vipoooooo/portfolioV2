@@ -95,15 +95,17 @@ export const useMachines = ({ canvasRef, veilRef, layout, spare, onSave, onAnew 
     };
 
     const add = async (canvas: HTMLCanvasElement, veil: HTMLDivElement) => {
-      const [{ startScene }, { loadFiles }] = await Promise.all([import("../cabin/scene"), import("../cabin/room")]);
+      const [{ startScene, hangPrints }, { loadFiles }] = await Promise.all([import("../cabin/scene"), import("../cabin/room")]);
       const viphou = new Image();
       viphou.src = "/work/viphou.webp";
       const [model] = await Promise.all([loadFiles(layout), viphou.decode()]);
+      if (gone) return;
+      const wall = await hangPrints(viphou);
       const running = runningRef.current;
       if (gone || !running) return;
       const { hall, sound } = running;
       const scene = startScene({
-        canvas, stand: hall.stand(1), veil, files: model, viphou, layout, sound, still, ...calls,
+        canvas, stand: hall.stand(1), veil, files: model, wall, layout, sound, still, ...calls,
         onPhase: (phase, taken) => {
           setCabin((was) => ({ phase, taken, trouble: phase === "asking" ? null : was.trouble }));
           if (phase === "done") return;

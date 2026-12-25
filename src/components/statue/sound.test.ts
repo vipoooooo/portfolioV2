@@ -46,13 +46,23 @@ class FakeContext {
   resume = async () => void (this.state = "running");
   suspend = async () => void ((this.state = "suspended"), resting++);
   close = async () => {};
-  createBuffer = () => ({ getChannelData: () => new Float32Array(200_000) });
+  createBuffer = (_sides: number, _length: number, sampleRate: number) => ({
+    sampleRate, getChannelData: () => new Float32Array(200_000),
+  });
   createGain = () => {
     const gain = node();
     master ??= gain.gain;
     return gain;
   };
-  createConvolver = node;
+  /** Safari refuses an echo with another rate than its own, and throws. */
+  createConvolver = () => {
+    const { sampleRate } = this;
+    return Object.defineProperty(node(), "buffer", {
+      set: (buffer: { sampleRate: number }) => {
+        if (buffer.sampleRate !== sampleRate) throw new Error("NotSupportedError");
+      },
+    });
+  };
   createBufferSource = node;
   createBiquadFilter = node;
   createStereoPanner = node;

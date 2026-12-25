@@ -18,6 +18,7 @@ import { takePhoto } from "./photo";
 import type { Files } from "./room";
 import { Run, type News, type Phase } from "./run";
 import { makeSamples } from "./samples";
+import { drawSheet, type Sheet } from "./wall";
 import { makeStage } from "./stage";
 import { drawUpper } from "./upper";
 
@@ -33,13 +34,27 @@ export interface Touch {
   height: number;
 }
 
+/** The prints from before anyone was there, and the photos on them. */
+export interface Wall {
+  samples: HTMLCanvasElement[];
+  sheet: Sheet;
+  day: string;
+}
+
+/** Makes the prints that hang there, from one photo of Viphou. It takes a while. */
+export const hangPrints = async (viphou: CanvasImageSource): Promise<Wall> => {
+  const day = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const samples = makeSamples(viphou);
+  return { samples, day, sheet: await drawSheet(samples, day) };
+};
+
 interface Parts {
   canvas: HTMLCanvasElement;
   stand: Stand;
   veil: HTMLElement;
   files: Files;
-  /** The photo of Viphou, for the prints that already hang there. */
-  viphou: CanvasImageSource;
+  /** What already hangs there. */
+  wall: Wall;
   layout: LayoutName;
   still: boolean;
   sound: Sound;
@@ -71,13 +86,11 @@ const makeSheet = () => {
 };
 
 export const startScene = ({
-  canvas, stand, veil, files, viphou, layout, still, sound, spare, onPhase, onTrouble, onTouch, onPrinted, onSave,
+  canvas, stand, veil, files, wall: { samples, sheet: prints, day }, layout, still, sound, spare, onPhase, onTrouble, onTouch, onPrinted, onSave,
 }: Parts) => {
-  const day = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  const samples = makeSamples(viphou);
   const run = new Run(still);
   const evening = new Evening(isNight(), still);
-  const stage = makeStage(stand, files, layout, samples, day);
+  const stage = makeStage(stand, files, layout, prints);
   stage.lower.canvas.width = DOTS;
   stage.lower.canvas.height = heightOf(layout);
   const [low, high] = [stage.lower.canvas.getContext("2d"), stage.upper.canvas.getContext("2d")];
