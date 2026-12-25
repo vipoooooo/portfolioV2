@@ -13,7 +13,11 @@ export type SectionExtra =
     }
   | { kind: "quotes"; items: { title: string; text: string }[] }
   | { kind: "screens"; items: { src: string; label: string }[] }
-  | { kind: "link"; href: string; label: string };
+  | {
+      kind: "pages";
+      items: { src: string; alt: string; caption: string }[];
+    }
+  | { kind: "links"; items: { href: string; label: string }[] };
 
 export interface Section {
   nav: string;
@@ -49,6 +53,7 @@ export const projects: Project[] = [
         value: "Customer Experience and Digital Touchpoint",
       },
       { label: "Timeline", value: "Dec 2023 to Apr 2025" },
+      { label: "Result", value: "Live on the App Store and Google Play" },
     ],
     suggested: ["What did Viphou change in SmartNas?", "What was hard about it?"],
     sections: [
@@ -121,6 +126,19 @@ export const projects: Project[] = [
         title: "What stayed with me",
         text:
           "It took months of user research, design iteration, internal reviews and usability testing. This project reinforced my belief that research and iteration are what make a complex app feel simple.",
+        extra: {
+          kind: "links",
+          items: [
+            {
+              href: "https://apps.apple.com/us/app/smartnas/id1205849979",
+              label: "App Store",
+            },
+            {
+              href: "https://play.google.com/store/apps/details?id=net.omobio.smartsc&hl=en",
+              label: "Google Play",
+            },
+          ],
+        },
       },
     ],
   },
@@ -139,6 +157,7 @@ export const projects: Project[] = [
         value: "Two UX/UI designers and one brand designer",
       },
       { label: "Timeline", value: "Jul to Nov 2023" },
+      { label: "Result", value: "Live at eccc.gov.kh" },
     ],
     suggested: [
       "What was Viphou’s role on the ECCC website?",
@@ -150,18 +169,37 @@ export const projects: Project[] = [
         title: "Joining halfway through",
         text:
           "The brand identity and visual direction were already final when I joined. My job was to turn them into a working, interactive website that respected the weight of the content and stayed accessible to the public.",
-        extra: {
-          kind: "image",
-          src: "/work/eccc.webp",
-          ratio: "1200 / 675",
-          alt: "The ECCC home page on a laptop",
-        },
       },
       {
         nav: "My part",
         title: "From vision to web",
         text:
           "I designed the interface components, refined the interactions, and structured pages for archives, documents and non-linear storytelling. I worked closely with the brand director and the developers to keep the tone right and the history precise.",
+        extra: {
+          kind: "pages",
+          items: [
+            {
+              src: "/projects/eccc/other/2.webp",
+              alt: "Four tall photographs side by side, one for each case",
+              caption: "The four cases",
+            },
+            {
+              src: "/projects/eccc/other/5.webp",
+              alt: "A table of publications with search and sorting",
+              caption: "Bibliography",
+            },
+            {
+              src: "/projects/eccc/other/6.webp",
+              alt: "News and resources with search and filters",
+              caption: "Digital resources",
+            },
+            {
+              src: "/projects/eccc/other/1.webp",
+              alt: "A dark page about a peace learning center, with photographs",
+              caption: "Support for victims",
+            },
+          ],
+        },
       },
       {
         nav: "Stories",
@@ -195,9 +233,8 @@ export const projects: Project[] = [
         text:
           "This project challenged me to balance sensitivity with function. The website is a tool for education and remembrance, and I’m proud to have helped make those stories easier to reach.",
         extra: {
-          kind: "link",
-          href: "https://eccc.gov.kh/en",
-          label: "Visit eccc.gov.kh",
+          kind: "links",
+          items: [{ href: "https://eccc.gov.kh/en", label: "Visit eccc.gov.kh" }],
         },
       },
     ],
@@ -214,6 +251,7 @@ export const projects: Project[] = [
       { label: "Role", value: "Web designer and developer" },
       { label: "Team", value: "Just me" },
       { label: "Timeline", value: "Jan to Jun 2023" },
+      { label: "Result", value: "A complete design, handed over but not built" },
     ],
     suggested: ["What problem does Filelog solve?", "Was Filelog ever built?"],
     sections: [
@@ -228,12 +266,6 @@ export const projects: Project[] = [
         title: "One place to send, sign and track",
         text:
           "The process was slow, easy to get wrong and overwhelming. I proposed one digital system for storage, approvals and tracking, designed to grow across departments.",
-        extra: {
-          kind: "image",
-          src: "/work/f-final.webp",
-          ratio: "1600 / 1232",
-          alt: "Filelog on a tablet and a phone",
-        },
       },
       {
         nav: "Components",
@@ -271,10 +303,16 @@ export const projects: Project[] = [
 export const getProject = (id?: string) =>
   projects.find((project) => project.id === id);
 
+/** For people in a hurry, between the work and Play. */
+export const short = {
+  title: "The short version",
+  text: "I’m a UXUI designer in Phnom Penh who also builds. I’m at ABA Bank now. Before that I worked at Smart Axiata, Melon Rouge Agency and the Ministry of Economy and Finance.",
+};
+
 export const about = {
   title: "I want to design products that make a big difference to a lot of people.",
   text: [
-    "I’m a product designer who also builds. What I enjoy most is design systems: the shared pieces and rules that help a whole team move faster, and make a product feel like one thing.",
+    "I’m a UXUI designer who also builds. What I enjoy most is design systems: the shared pieces and rules that help a whole team move faster, and make a product feel like one thing.",
     "I care just as much about where they end up: in apps people rely on every day, clear enough for anyone to use.",
     "I started out at Edemy, leading the design of a learning app for students. Today I’m at ABA Bank, and studying for a master’s in global innovation management.",
   ],
@@ -287,7 +325,7 @@ interface Milestone {
 }
 
 export const jobs: Milestone[] = [
-  { when: "Now", where: "ABA Bank", role: "Product designer" },
+  { when: "Now", where: "ABA Bank", role: "UXUI designer" },
   {
     when: "Dec 2023 to Apr 2025",
     where: "Smart Axiata",

@@ -160,7 +160,6 @@ export const runFlight = ({
     ? [
         ...all("[data-intro]"),
         ...all("[data-tile]").filter((other) => other !== tile),
-        ...all("[data-current-job]"),
         ...[...tile.children].filter((child) => child !== box),
       ]
     : main.querySelector("[data-case]")

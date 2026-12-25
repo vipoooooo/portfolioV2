@@ -1,7 +1,8 @@
 import React from "react";
 import styled from "@emotion/styled";
+import PartIntro from "../components/site/PartIntro";
 import { page } from "../components/site/paged";
-import CurrentJob from "../components/work/CurrentJob";
+import InShort from "../components/work/InShort";
 import ProjectTile from "../components/work/ProjectTile";
 import { TILE_SMALL } from "../components/work/tile";
 import { projects } from "../data/portfolio.data";
@@ -33,12 +34,16 @@ const Grid = styled.div`
 const WorkPage: React.FC = () => {
   return (
     <Tiles>
+      <PartIntro
+        title="Take a look around."
+        more="An app, an archive and a desk full of paper."
+      />
       <Grid>
         {projects.map((project, index) => (
           <ProjectTile key={project.id} project={project} tall={index === 0} />
         ))}
       </Grid>
-      <CurrentJob />
+      <InShort />
     </Tiles>
   );
 };

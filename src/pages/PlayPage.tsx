@@ -5,15 +5,10 @@ import PhotoBooth from "../components/booth/PhotoBooth";
 import Clock from "../components/clock/Clock";
 import Desk from "../components/play/Desk";
 import RecordPlayer from "../components/player/RecordPlayer";
-import { page, stop } from "../components/site/paged";
-import { PageTitle } from "../components/site/ui";
+import PartIntro from "../components/site/PartIntro";
+import { page } from "../components/site/paged";
 import Sculpture from "../components/statue/Sculpture";
 import { media, radius } from "../theme/tokens";
-
-const Intro = styled.div`
-  padding-bottom: 32px;
-  ${stop(80)}
-`;
 
 /**
  * The one place for the gap, so that it is the same between all of them.
@@ -48,13 +43,10 @@ const Frame = styled.div`
 const PlayPage: React.FC = () => {
   return (
     <>
-      <Intro data-intro="">
-        <PageTitle as="h2">
-          Go on, touch things.
-          <br />
-          <span>Pieces of my projects, loose on a table.</span>
-        </PageTitle>
-      </Intro>
+      <PartIntro
+        title="Go on, touch things."
+        more="Pieces of my projects, loose on a table."
+      />
       <Sections>
         <div>
           <Frame data-card="">

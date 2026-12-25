@@ -85,6 +85,22 @@ const Quotes = styled.ul`
   }
 `;
 
+/** Two next to each other, as large as the pictures are sharp. */
+const Pages = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 20px;
+  margin-top: 28px;
+
+  figure > div {
+    margin-top: 0;
+  }
+
+  ${media.narrow} {
+    grid-template-columns: 1fr;
+  }
+`;
+
 const Screens = styled.div`
   display: flex;
   gap: 20px;
@@ -208,17 +224,38 @@ const Extra: React.FC<{ extra: SectionExtra }> = ({ extra }) => {
           ))}
         </Screens>
       );
-    case "link":
+    case "pages":
+      return (
+        <Pages>
+          {extra.items.map((item) => (
+            <figure key={item.src}>
+              <Frame>
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  loading="lazy"
+                  style={{ aspectRatio: "918 / 574" }}
+                />
+              </Frame>
+              <Caption>{item.caption}</Caption>
+            </figure>
+          ))}
+        </Pages>
+      );
+    case "links":
       return (
         <PillRow>
-          <PillLink
-            tone="dark"
-            href={extra.href}
-            target="_blank"
-            rel="noopener"
-          >
-            {extra.label}
-          </PillLink>
+          {extra.items.map((link) => (
+            <PillLink
+              key={link.href}
+              tone="dark"
+              href={link.href}
+              target="_blank"
+              rel="noopener"
+            >
+              {link.label}
+            </PillLink>
+          ))}
         </PillRow>
       );
   }

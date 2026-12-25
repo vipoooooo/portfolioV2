@@ -32,16 +32,23 @@ describe("WorkPage", () => {
     ]);
   });
 
-  it("shows ABA Bank last, without a link", () => {
-    const tile = screen.getByText("Working here now").closest("section")!;
-    expect(tile.textContent).toContain("ABA Bank");
-    expect(tile.textContent).toContain("Coming soon");
-    expect(tile.querySelector("a, button")).toBeNull();
-    expect(tile.closest("a, button")).toBeNull();
-    const last = projectLinks().at(-1)!;
+  it("begins with a heading above the first project", () => {
+    const heading = screen.getByRole("heading", { level: 2, name: /Take a look around/ });
     expect(
-      last.compareDocumentPosition(tile) & Node.DOCUMENT_POSITION_FOLLOWING
+      heading.compareDocumentPosition(projectLinks()[0]) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
+  });
+
+  it("has no block for work that cannot be shown", () => {
+    expect(screen.queryByText("Coming soon")).toBeNull();
+  });
+
+  it("says who this is and how to reach them before Play begins", () => {
+    const strip = screen.getByRole("region", { name: "The short version" });
+    expect(strip.closest("#work")).toBeTruthy();
+    expect(strip.textContent).toContain("ABA Bank");
+    const links = [...strip.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    expect(links).toEqual([expect.stringMatching(/^mailto:/), "/about"]);
   });
 
   it("shows no status tag on the Filelog tile", () => {

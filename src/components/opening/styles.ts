@@ -21,7 +21,8 @@ export const Room = styled.div`
   ${media.narrow} {
     height: calc(100svh - ${BAR}px - 60px);
     min-height: 430px;
-    margin: -20px 0 24px;
+    /* The words above the work begin right below the first screen. */
+    margin: -20px 0 84px;
     padding-top: 20px;
   }
 
@@ -242,7 +243,7 @@ export const More = styled(Link)`
     }
   }
 
-  /* The first card already looks over the edge there. */
+  /* The Ask button is in this place there. */
   ${media.narrow} {
     display: none;
   }

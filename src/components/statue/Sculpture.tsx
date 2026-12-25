@@ -501,7 +501,9 @@ const Sculpture: React.FC = () => {
         <Wall>
           <h2 id="sculpture">Go on, hit me</h2>
           <p>
-            {parts === 1
+            {!ready
+              ? "Carrying me in. I weigh 50 kilos, so give it a moment."
+              : parts === 1
               ? "That is 50 kilos of plaster. Swing the hammer, or pick me up and drop me."
               : "Now fix me. With the hand, hold a piece next to where it broke off."}
           </p>
