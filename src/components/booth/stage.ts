@@ -89,7 +89,7 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
   glass.position.set(pane[0], pane[1], sizes.glass);
 
   // The strip comes through the top of the tray, and what is higher is cut off.
-  const tray = makeTray(materials.photo, sizes);
+  const tray = makeTray(renderer, materials.photo, sizes);
 
   // The light of the flash itself, on the wall and in the tray.
   const burst = new PointLight("#fff3df", 0, 0, 1.2);
