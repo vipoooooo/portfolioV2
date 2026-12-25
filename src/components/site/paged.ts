@@ -15,7 +15,11 @@ export const SMALL = 0.94;
 /** The height of a card with its caption, almost the whole screen. */
 export const PAGE_HEIGHT = `calc(100svh - ${TOP + BELOW}px)`;
 
-/** Somewhere a swipe on a phone comes to rest. Every swipe goes one further. */
+/**
+ * Somewhere a swipe on a phone comes to rest. Every swipe goes one further,
+ * which the browser sees to by itself: changing the stops during a swipe makes
+ * Safari pull the page back.
+ */
 export const stop = (top = TOP) => `
   ${media.paged} {
     scroll-snap-align: start;

@@ -54,6 +54,18 @@ describe("HomePage", () => {
     expect(all[1].id).toBe("work");
   });
 
+  it("leaves the stops alone during a swipe, or Safari pulls the page back", () => {
+    stubBrowser({ narrow: true });
+    const { container } = open("/");
+    const styles = () => [...container.querySelectorAll("[style]")].map((one) => one.getAttribute("style")).join();
+    fireEvent.touchStart(window, { touches: [{}] });
+    fireEvent.scroll(window);
+    expect(styles()).not.toContain("scroll-snap");
+    fireEvent.touchEnd(window, { touches: [] });
+    expect(styles()).not.toContain("scroll-snap");
+    expect(document.documentElement.style.getPropertyValue("scroll-snap-type")).toBe("");
+  });
+
   it("marks the tab of the part on screen, and none during the opening", () => {
     open("/");
     act(() => scrollTo(0));

@@ -18,20 +18,23 @@ const EACH = 4;
 const between = (low: number, high: number) => low + Math.random() * (high - low);
 const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
-/** A bare room, a few metres wide: early echoes, then a short tail. */
-const makeEcho = () => {
+/**
+ * A bare room, a few metres wide: early echoes, then a short tail.
+ * Safari only takes an echo with the rate of the device, 48000 on an iPhone.
+ */
+const makeEcho = (rate: number) => {
   const sides = [0, 1].map(() => {
-    const echo = new Float32Array(Math.round(RATE * 0.38));
+    const echo = new Float32Array(Math.round(rate * 0.38));
     for (let i = 0; i < 9; i++) {
       const at = between(0.004, 0.045);
-      echo[Math.floor(at * RATE)] += (Math.random() < 0.5 ? -1 : 1) * 0.5 * Math.exp(-at / 0.03);
+      echo[Math.floor(at * rate)] += (Math.random() < 0.5 ? -1 : 1) * 0.5 * Math.exp(-at / 0.03);
     }
     let soft = 0;
-    for (let i = Math.floor(RATE * 0.012); i < echo.length; i++) {
+    for (let i = Math.floor(rate * 0.012); i < echo.length; i++) {
       // High tones are lost first.
       const dull = 0.35 + 0.5 * (i / echo.length);
       soft = soft * dull + (Math.random() * 2 - 1) * (1 - dull);
-      echo[i] += soft * 0.22 * Math.exp(-i / RATE / 0.065);
+      echo[i] += soft * 0.22 * Math.exp(-i / rate / 0.065);
     }
     return echo;
   });
@@ -44,7 +47,6 @@ const makeTakes = () => ({
   knocks: SIZES.map((size) => Array.from({ length: EACH }, () => knock(size, 0.75))),
   cracks: [0.09, 0.14, 0.2, 0.28].map((seconds) => crackle(seconds)),
   grind: grind(MENDING * 0.8),
-  echo: makeEcho(),
 });
 
 type Take = Float32Array<ArrayBufferLike>;
@@ -58,14 +60,14 @@ export const makeVoices = (
   takes = makeTakes()
 ) => {
   const buffers = new Map<Take, AudioBuffer>();
-  const load = (sides: Take[]) => {
-    const buffer = context.createBuffer(sides.length, sides[0].length, RATE);
+  const load = (sides: Take[], rate = RATE) => {
+    const buffer = context.createBuffer(sides.length, sides[0].length, rate);
     sides.forEach((side, i) => buffer.getChannelData(i).set(side));
     return buffer;
   };
   const echo = context.createConvolver();
   echo.normalize = false;
-  echo.buffer = load(takes.echo);
+  echo.buffer = load(makeEcho(context.sampleRate), context.sampleRate);
   const far = context.createGain();
   far.gain.value = ECHO;
   echo.connect(far).connect(out);

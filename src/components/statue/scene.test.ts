@@ -21,6 +21,8 @@ vi.mock("three", async (original) => ({
     setPixelRatio() {}
     setSize() {}
     compileAsync = async () => {};
+    initTexture() {}
+    properties = { get: () => ({}) };
     render(scene: Scene) {
       card.scene = scene;
       card.drawn++;
@@ -72,7 +74,7 @@ const lamp = () => {
   return found;
 };
 
-const start = (still = false) => {
+const start = async (still = false) => {
   stop();
   let seed = 7;
   vi.spyOn(Math, "random").mockImplementation(() => (seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -83,6 +85,9 @@ const start = (still = false) => {
     canvas, model, still, sound,
     onStatus: vi.fn(), onKnock: vi.fn(), onTag: vi.fn(), onAim: vi.fn(), onOpen: vi.fn(),
   });
+  // Its first picture comes once the graphics card is ready.
+  const { drawn } = card;
+  await vi.waitFor(() => expect(card.drawn).toBeGreaterThan(drawn + 1));
 };
 
 beforeAll(() => RAPIER.init());
@@ -108,10 +113,10 @@ afterEach(() => {
 });
 
 describe("it drops in", () => {
-  it("turns its sound on before it lands, and only once", () => {
+  it("turns its sound on before it lands, and only once", async () => {
     vi.mocked(sound.arrive).mockClear();
     vi.mocked(sound.hear).mockClear();
-    start();
+    await start();
     expect(sound.arrive).not.toHaveBeenCalled();
     look(true);
     expect(sound.arrive).toHaveBeenCalledTimes(1);
@@ -126,9 +131,9 @@ describe("it drops in", () => {
 
 describe("night falls", () => {
   /** Where every piece is, a second and a half after a blow. */
-  const blow = (switched: boolean) => {
+  const blow = async (switched: boolean) => {
     const write = vi.spyOn(Room.prototype, "writePoses");
-    start();
+    await start();
     look(true);
     run(4);
     const whole = write.mock.lastCall![0].slice();
@@ -142,12 +147,12 @@ describe("night falls", () => {
     return poses;
   };
 
-  it("does not change how it breaks when someone presses the switch in the middle", () => {
-    expect(blow(true)).toEqual(blow(false));
+  it("does not change how it breaks when someone presses the switch in the middle", async () => {
+    expect(await blow(true)).toEqual(await blow(false));
   }, 20_000);
 
-  it("wakes the scene for the change, which then sleeps again", () => {
-    start();
+  it("wakes the scene for the change, which then sleeps again", async () => {
+    await start();
     look(true);
     run(12);
     expect(run(1)).toBe(0);
@@ -160,20 +165,20 @@ describe("night falls", () => {
     expect(lamp().visible).toBe(false);
   });
 
-  it("starts in the dark when it is already night", () => {
+  it("starts in the dark when it is already night", async () => {
     setNight(true);
-    start();
+    await start();
     expect(lamp().visible).toBe(true);
     expect(lamp().intensity).toBeGreaterThan(1);
   });
 
-  it("is over at once where nobody sees it, or without motion", () => {
-    start();
+  it("is over at once where nobody sees it, or without motion", async () => {
+    await start();
     setNight(true);
     expect(lamp().visible).toBe(true);
     const lit = lamp().intensity;
     setNight(false);
-    start(true);
+    await start(true);
     look(true);
     run(8);
     setNight(true);
@@ -181,8 +186,8 @@ describe("night falls", () => {
     expect(lamp().intensity).toBe(lit);
   });
 
-  it("no longer listens once the page is gone", () => {
-    start();
+  it("no longer listens once the page is gone", async () => {
+    await start();
     stop();
     const { drawn } = card;
     setNight(true);

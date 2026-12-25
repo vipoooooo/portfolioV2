@@ -26,19 +26,36 @@ const DESIGNS: Design[] = [
 const SMALL = 5;
 const [WIDE, HIGH] = [1024, 1024];
 
-/** All kinds of prints in one picture, and where in it each of them is. */
-const makeSheet = (samples: HTMLCanvasElement[], day: string) => {
+export interface Sheet {
+  canvas: HTMLCanvasElement;
+  places: { x: number; y: number; w: number; h: number }[];
+}
+
+/** Lets the page go on before the next photo. */
+const breathe = () => new Promise<void>((done) => setTimeout(done, 0));
+
+/**
+ * All kinds of prints in one picture, and where in it each of them is. That is
+ * more than forty photos, so they are developed one by one: all at once would
+ * hold up a phone for a second.
+ */
+export const drawSheet = async (samples: HTMLCanvasElement[], day: string): Promise<Sheet> => {
   const canvas = document.createElement("canvas");
   [canvas.width, canvas.height] = [WIDE, HIGH];
   const pen = canvas.getContext("2d");
   let [x, y, row] = [4, 4, 0];
-  const places = DESIGNS.map((design, k) => {
+  const places: Sheet["places"] = [];
+  for (const [k, design] of DESIGNS.entries()) {
     const { width, height } = PRINTS[design.shape];
     const [w, h] = [width / SMALL, height / SMALL];
     if (x + w > WIDE) [x, y, row] = [4, y + row + 6, 0];
-    const place = { x, y, w, h };
+    places.push({ x, y, w, h });
     if (pen) {
-      const photos: Photo[] = [0, 1, 2, 3].map((i) => develop(samples[(k * 3 + i) % samples.length], design.film));
+      const photos: Photo[] = [];
+      for (let i = 0; i < 4; i++) {
+        photos.push(develop(samples[(k * 3 + i) % samples.length], design.film));
+        await breathe();
+      }
       pen.save();
       pen.translate(x, y);
       pen.scale(1 / SMALL, 1 / SMALL);
@@ -47,12 +64,8 @@ const makeSheet = (samples: HTMLCanvasElement[], day: string) => {
     }
     x += w + 6;
     row = Math.max(row, h);
-    return place;
-  });
-  const picture = new CanvasTexture(canvas);
-  picture.colorSpace = SRGBColorSpace;
-  picture.anisotropy = 16;
-  return { picture, places };
+  }
+  return { canvas, places };
 };
 
 /** Many flat pieces as one shape: the corners of each, and of its picture. */
@@ -97,9 +110,11 @@ export const OWN: Record<LayoutName, [x: number, y: number, turn: number, size: 
 };
 
 /** The prints that visitors before left on the steel. */
-export const makePrints = (layout: LayoutName, samples: HTMLCanvasElement[], soft: CanvasTexture, day: string) => {
+export const makePrints = (layout: LayoutName, { canvas, places }: Sheet, soft: CanvasTexture) => {
   const { door } = SIZES[layout];
-  const { picture, places } = makeSheet(samples, day);
+  const picture = new CanvasTexture(canvas);
+  picture.colorSpace = SRGBColorSpace;
+  picture.anisotropy = 16;
   const chance = makeChance(layout === "wide" ? 26 : 12);
   const pieces: Parameters<typeof flats>[0] = [];
   const free = (x: number, y: number, r: number) =>

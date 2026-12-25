@@ -29,7 +29,7 @@ const start = () => {
   Object.defineProperties(canvas, { clientWidth: { value: 970 }, clientHeight: { value: 585 } });
   const told = { onPhase: vi.fn(), onTrouble: vi.fn(), onPrinted: vi.fn(), onSave: vi.fn() };
   const scene = startScene({
-    canvas, veil: document.createElement("div"), files: {} as Files, viphou: document.createElement("canvas"), layout: "wide", still: false,
+    canvas, veil: document.createElement("div"), files: {} as Files, wall: { samples: [document.createElement("canvas")], sheet: { canvas: document.createElement("canvas"), places: [] }, day: "1 May 2026" }, layout: "wide", still: false,
     stand: { renderer: {} as WebGLRenderer, on: () => front, render: vi.fn(), refresh: vi.fn() },
     sound: { unlock: vi.fn(), play: vi.fn(), hush: vi.fn(), stop: vi.fn() } satisfies Sound,
     spare: () => ({ above: 0, below: 0, aside: 0 }), onTouch: (next) => void (touches = next), ...told,
