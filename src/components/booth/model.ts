@@ -5,7 +5,6 @@ import {
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
-  TextureLoader,
   Vector2,
   Vector4,
   type Group,
@@ -13,20 +12,10 @@ import {
   type Object3D,
   type Texture,
 } from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { openModel, openPicture } from "../shared/openFiles";
 import { makeGrain, makeSmudge, makeSteel, makeTube } from "./looks";
 import { SHOTS, type LayoutName, type Sizes } from "./parts";
 import { inTray, nearRoom, onGlass } from "./shaders";
-
-const FOLDER = "/play/booth-";
-
-const loadShade = async (name: string, channel: number) => {
-  const picture = await new TextureLoader().loadAsync(`${FOLDER}${name}.webp`);
-  picture.flipY = channel === 0;
-  picture.channel = channel;
-  return picture;
-};
 
 export interface Files {
   scene: Group;
@@ -41,10 +30,10 @@ export interface Files {
 const breathe = () => new Promise((done) => setTimeout(done));
 
 export const loadFiles = async (layout: LayoutName): Promise<Files> => {
-  const [{ scene }, shade, wall] = await Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${FOLDER}${layout}.glb`),
-    loadShade(`${layout}-shade`, 1),
-    loadShade(`${layout}-wall`, 0),
+  const [scene, shade, wall] = await Promise.all([
+    openModel(`booth-${layout}.glb`),
+    openPicture(`booth-${layout}-shade.webp`, 1),
+    openPicture(`booth-${layout}-wall.webp`, 0),
   ]);
   await breathe();
   const grain = makeGrain();

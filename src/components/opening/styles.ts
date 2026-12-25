@@ -59,7 +59,26 @@ export const Words = styled.div`
     color: ${color.subhead};
   }
 
-  [data-intro]:not([data-plain]) > & > :is(h1, p) {
+  [data-late] > & {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: 0;
+    text-align: center;
+    animation: words-come 0.4s ease;
+  }
+
+  @keyframes words-come {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  [data-intro]:not([data-plain], [data-late]) > & > :is(h1, p) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -112,7 +131,7 @@ export const Tools = styled.div`
   top: 36px;
   left: 0;
 
-  [data-intro]:not([data-plain]) > &:not(:focus-within) {
+  [data-intro]:not([data-plain], [data-late]) > &:not(:focus-within) {
     width: 1px;
     height: 1px;
     overflow: hidden;
@@ -121,7 +140,19 @@ export const Tools = styled.div`
 
   [data-plain] > & {
     position: static;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
     margin-top: 32px;
+  }
+
+  /* Below the words, which are in the middle. */
+  [data-late] > & {
+    top: calc(50% + 190px);
+    right: 0;
+    display: flex;
+    justify-content: center;
+    animation: words-come 0.4s ease;
   }
 
   ${media.narrow} {

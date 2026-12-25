@@ -9,7 +9,7 @@ import { Room, type Blow } from "./room";
 import { STRIKE_AT } from "./swing";
 
 const blueprint: Blueprint = JSON.parse(
-  readFileSync("public/play/statue-pieces.json", "utf8")
+  readFileSync("src/assets/play/statue-pieces.json", "utf8")
 );
 const LOOK = new Vector3(0, -0.1, -1);
 

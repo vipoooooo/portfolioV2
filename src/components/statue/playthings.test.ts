@@ -26,7 +26,7 @@ describe("shaking a phone", () => {
     const ear = makeShakeEar();
     const push = ear(moved(-22), 0)!;
     expect(push.x).toBeLessThan(-0.7);
-    expect(push.length()).toBeLessThanOrEqual(1);
+    expect(Math.hypot(push.x, push.y, push.z)).toBeLessThanOrEqual(1);
     expect(ear(moved(25), 100)).toBeNull();
     expect(ear(moved(25), 900)!.x).toBeGreaterThan(0.7);
   });

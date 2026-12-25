@@ -5,13 +5,16 @@ import { wantsDay } from "../../theme/night";
 import { media } from "../../theme/tokens";
 import type { Box } from "../badge/sizes";
 import { makeClick } from "../switch/sound";
+import { FILES } from "../badge/downloads";
 import { invite } from "../badge/invite";
+import { bring, loadCode, OutdatedPage, partOf, savesData } from "../shared/files";
 import { whenNear } from "../shared/whenNear";
 import { PillLink } from "../site/ui";
-import { isClosed, openCurtain } from "./curtain";
+import { takeCord } from "./cord";
+import { isClosed, lightsOut, openCurtain } from "./curtain";
 import { playOpening } from "./play";
 import type { Opening as Scene } from "./scene";
-import { SPILL } from "./spots";
+import { SPILL } from "./spill";
 import { Answer, Back, More, Others, Picture, Place, Room, SIDEWAYS, Tools, Words } from "./styles";
 
 /** What covers the window: the Ask button below, and on a phone the bar above. */
@@ -37,6 +40,14 @@ export const CALM = 250;
 /** The switch sounds this much louder than under a finger: it is all there is. */
 const CLICK = 2.2;
 
+/** Whoever still waits for the card after so many milliseconds is told who this is. */
+export const LATE = 6500;
+/** But if this much is here by then, the card gets a little longer: words that go at once are only a flash. */
+const NEARLY = 0.6;
+export const LATEST = 11_000;
+/** A phone that takes the picture away so often has no room for it. */
+const CRASHES = 3;
+
 /** The first screen: a card that says who this is. It can be pulled and turned over. */
 const Opening: React.FC = () => {
   const roomRef = React.useRef<HTMLDivElement | null>(null);
@@ -48,7 +59,16 @@ const Opening: React.FC = () => {
   /** When the choices came. */
   const sinceRef = React.useRef(0);
   const [ready, setReady] = React.useState(false);
-  const [failed, setFailed] = React.useState(false);
+  /** `late`: the words are there until the card is. `plain`: only the words. */
+  const [mode, setMode] = React.useState<"card" | "late" | "plain">("card");
+  /** What can be done to get the card after all. */
+  const [offer, setOffer] = React.useState<string | null>(null);
+  /** Goes up with every new try, which needs a new canvas. */
+  const [turn, setTurn] = React.useState(0);
+  const wantedRef = React.useRef(false);
+  const outdatedRef = React.useRef(false);
+  const crashesRef = React.useRef(0);
+  const failed = mode === "plain";
   const [box, setBox] = React.useState<Box | null>(null);
   /** Whether the card shows its back, with the choices on it. */
   const [open, setOpen] = React.useState(false);
@@ -76,18 +96,36 @@ const Opening: React.FC = () => {
       sizing.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, []);
+  }, [turn]);
 
   React.useEffect(() => {
     const room = roomRef.current;
     let gone = false;
     let stop = () => {};
+    const cord = takeCord(placeRef.current);
+    if (savesData() && !wantedRef.current) {
+      if (isClosed()) lightsOut();
+      openCurtain();
+      cord.drop();
+      setMode("plain");
+      setOffer("Show my card");
+      return;
+    }
+    let slow = setTimeout(() => {
+      if (partOf(FILES) < NEARLY) return setMode("late");
+      slow = setTimeout(() => setMode("late"), LATEST - LATE);
+    }, LATE);
+    const begin = () => {
+      clearTimeout(slow);
+      cord.drop();
+      setMode("card");
+    };
     const load = async (playing: boolean) => {
-      const [{ startOpening }, { loadFiles }, { makeSound }] = await Promise.all([
-        import("./scene"),
-        import("../badge/files"),
-        import("../badge/sound"),
-      ]);
+      // They come at the same time as the code that needs them.
+      for (const name of FILES) void bring(name).catch(() => {});
+      const [{ startOpening }, { loadFiles }, { makeSound }] = await loadCode(() =>
+        Promise.all([import("./scene"), import("../badge/files"), import("../badge/sound")])
+      );
       const files = await loadFiles();
       const [canvas, place] = [canvasRef.current, placeRef.current];
       if (gone || !canvas || !place) return null;
@@ -110,13 +148,31 @@ const Opening: React.FC = () => {
       };
       return scene;
     };
-    const fail = () => !gone && setFailed(true);
+    const fail = (error: unknown) => {
+      if (gone) return;
+      clearTimeout(slow);
+      cord.drop();
+      outdatedRef.current = error instanceof OutdatedPage;
+      setMode("plain");
+      setOffer(/webgl/i.test(String(error)) ? null : "Try my card again");
+    };
+    // It does not bubble, so it is caught on its way down.
+    const crash = () => {
+      crashesRef.current += 1;
+      setReady(false);
+      setOpen(false);
+      if (crashesRef.current < CRASHES) return setTurn((now) => now + 1);
+      stop();
+      stop = () => {};
+      fail("crashed");
+    };
+    room?.addEventListener("webglcontextlost", crash, true);
     let leave = () => {};
     if (isClosed()) {
       // Heard where the browser allows sound without a press, and else not at all.
       const click = makeClick();
       click.unlock();
-      const play = playOpening(() => load(true), () => click.runs && click.play("down", CLICK));
+      const play = playOpening(() => load(true), () => click.runs && click.play("down", CLICK), begin);
       play.played.catch(fail);
       leave = () => {
         play.stop();
@@ -127,17 +183,32 @@ const Opening: React.FC = () => {
         load(false)
           .then(async (scene) => {
             await scene?.ready;
-            if (!gone) scene?.begin();
+            if (gone || !scene) return;
+            begin();
+            scene.begin();
           })
           .catch(fail);
       });
     return () => {
       gone = true;
+      clearTimeout(slow);
+      cord.letGo();
+      room?.removeEventListener("webglcontextlost", crash, true);
       leave();
       stop();
       sceneRef.current = null;
     };
-  }, []);
+  }, [turn]);
+
+  /** Someone wants the card after all. */
+  const again = () => {
+    if (outdatedRef.current) return window.location.reload();
+    wantedRef.current = true;
+    crashesRef.current = 0;
+    setMode("late");
+    setOffer(null);
+    setTurn((now) => now + 1);
+  };
 
   React.useEffect(() => {
     if (!ready) return;
@@ -183,7 +254,7 @@ const Opening: React.FC = () => {
   };
 
   return (
-    <Room ref={roomRef} data-intro="" data-plain={failed ? "" : undefined}>
+    <Room ref={roomRef} data-intro="" data-plain={failed ? "" : undefined} data-late={mode === "late" ? "" : undefined}>
       <Words>
         <h1>Hi, I’m Viphou.</h1>
         <p>
@@ -191,8 +262,9 @@ const Opening: React.FC = () => {
         </p>
       </Words>
       <Tools>
-        {failed && <PillLink tone="dark" href={`mailto:${contact.email}`}>Get in touch</PillLink>}
-        {ready && !failed && (
+        {mode !== "card" && <PillLink tone="dark" href={`mailto:${contact.email}`}>Get in touch</PillLink>}
+        {failed && offer && <PillLink as="button" {...{ type: "button" }} onClick={again}>{offer}</PillLink>}
+        {ready && mode === "card" && (
           <PillLink as="button" ref={turnRef as never} type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
             Turn my card over
           </PillLink>
@@ -200,6 +272,7 @@ const Opening: React.FC = () => {
       </Tools>
       <Place ref={placeRef} />
       <Picture
+        key={turn}
         ref={canvasRef}
         role="img"
         hidden={failed}

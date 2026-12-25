@@ -1,12 +1,15 @@
 import {
   Group,
   Mesh,
+  NeutralToneMapping,
   PlaneGeometry,
   PointLight,
   Scene,
   Vector3,
+  WebGLRenderer,
   type Object3D,
 } from "three";
+import { throwShadows } from "../shared/shadows";
 import { warmUp } from "../shared/warmUp";
 import { makeLetters } from "./letters";
 import { makeMirror } from "./mirror";
@@ -15,7 +18,6 @@ import { SHOTS, SIZES, type LayoutName } from "./parts";
 import { makeStudio } from "./studio";
 import { makeTray } from "./tray";
 import type { Spare } from "./gaze";
-import type { Stand, Turning } from "./hall";
 import { makeView } from "./view";
 
 /** How the booth looks at one moment. Parts go from 0 to 1. */
@@ -55,10 +57,15 @@ const EVERYTHING: Show = { ...AT_REST, lamps: Array(SHOTS).fill(1), strip: 1, ti
 const TRAVEL = 0.075;
 
 /** Everything that is seen. It keeps no state of its own but the picture. */
-export const makeStage = ({ renderer, render }: Stand, files: Files, layout: LayoutName) => {
+export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: LayoutName) => {
   const sizes = SIZES[layout];
   const { window: pane, opening } = sizes;
   let shadows = "";
+  const renderer = new WebGLRenderer({ canvas, antialias: true });
+  renderer.toneMapping = NeutralToneMapping;
+  throwShadows(renderer);
+  // Only drawn again when something that throws a shadow has moved.
+  renderer.shadowMap.autoUpdate = false;
   let gone = false;
   const scene = new Scene();
   const studio = makeStudio(renderer);
@@ -97,12 +104,12 @@ export const makeStage = ({ renderer, render }: Stand, files: Files, layout: Lay
 
   const view = makeView(layout);
   let size = [1, 1];
+  let fitted = "";
   let spare: Spare = { above: 16, below: 16, aside: 16 };
 
   /** Puts everything in its place, and the light on it. */
-  const set = (show: Show, { dark, lamp }: Light, turning: Turning | null = null) => {
-    const front = view.look(size[0], size[1], spare, show.focus, show.lean, turning);
-    const { x, y, wide, high } = front;
+  const set = (show: Show, { dark, lamp }: Light) => {
+    const { x, y, wide, high } = view.look(size[0], size[1], spare, show.focus, show.lean);
     model.seen.set(x, y, wide, high);
     const day = 1 - dark;
     /** At night a little is left of everything, or it would be a hole. */
@@ -131,7 +138,6 @@ export const makeStage = ({ renderer, render }: Stand, files: Files, layout: Lay
     const now = [x, y, wide, show.pressed, lamp > 0].join();
     if (now !== shadows) renderer.shadowMap.needsUpdate = true;
     shadows = now;
-    return front;
   };
 
   return {
@@ -140,14 +146,19 @@ export const makeStage = ({ renderer, render }: Stand, files: Files, layout: Lay
     button: button as Object3D,
     strip: tray.strip as Object3D,
     fit: (width: number, height: number, room: Spare) => {
-      size = [width, height];
       spare = room;
+      const now = [width, height, window.devicePixelRatio].join();
+      if (now === fitted) return;
+      fitted = now;
+      size = [width, height];
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(width, height, false);
     },
     /** Gets day and night ready; `show` draws the real picture. */
     warm: (night: boolean, show: () => void) =>
       warmUp({
         renderer, scene, camera: () => view.camera, night, show,
-        light: (dark, lamp) => void set(EVERYTHING, { dark, lamp }),
+        light: (dark, lamp) => set(EVERYTHING, { dark, lamp }),
         gone: () => gone,
       }),
     /** Points the eye somewhere without drawing, for `onPicture`. */
@@ -163,12 +174,13 @@ export const makeStage = ({ renderer, render }: Stand, files: Files, layout: Lay
     setLevels: mirror.setLevels,
     printStrip: tray.print,
     sheet: tray.sheet,
-    draw: (show: Show, light: Light = DAY, turning: Turning | null = null) => {
-      render(scene, view.camera, set(show, light, turning), turning);
+    draw: (show: Show, light: Light = DAY) => {
+      set(show, light);
+      renderer.render(scene, view.camera);
     },
     dispose: () => {
       gone = true;
-      for (const thing of [model, mirror, letters, tray, glass.geometry, model.mesh.geometry, model.mesh.material, studio])
+      for (const thing of [model, mirror, letters, tray, glass.geometry, model.mesh.geometry, model.mesh.material, studio, renderer])
         thing.dispose();
     },
   };

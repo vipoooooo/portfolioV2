@@ -203,11 +203,15 @@ export const startScene = ({ canvas, veil, engine, viphou, sound, still, onState
   tellState();
   let calm = () => {};
   const falling = new Promise<void>((done) => (calm = done));
+  let appeared = () => {};
+  /** Resolves with the first picture. */
+  const shown = new Promise<void>((done) => (appeared = done));
   const show = () => {
     if (!warm) setTimeout(calm, FALL);
     warm = true;
     draw();
     wake();
+    appeared();
   };
   // The light of the other hours can wait until the card has come down.
   stage.warm(isNight(), show, falling).catch(() => {
@@ -240,6 +244,7 @@ export const startScene = ({ canvas, veil, engine, viphou, sound, still, onState
     wake();
   };
   return {
+    shown,
     begin: press(begin),
     done: press(done),
     pen,

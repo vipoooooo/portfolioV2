@@ -50,8 +50,8 @@ beforeEach(() => {
   near = null;
   takeInvite();
   vi.stubGlobal("IntersectionObserver", class {
-    constructor(callback: (entries: { isIntersecting: boolean; intersectionRatio: number }[]) => void) {
-      if (!near) near = () => callback([{ isIntersecting: true, intersectionRatio: 0 }]);
+    constructor(callback: (entries: { isIntersecting: boolean; intersectionRatio: number }[]) => void, options?: { rootMargin?: string }) {
+      if (options?.rootMargin) near = () => callback([{ isIntersecting: true, intersectionRatio: 0 }]);
       see = (ratio) => callback([{ isIntersecting: ratio > 0, intersectionRatio: ratio }]);
     }
     observe() {}
@@ -96,12 +96,16 @@ describe("Badge", () => {
     expect(controls.begin).toHaveBeenCalledTimes(2);
   });
 
-  it("disappears when it cannot be shown", async () => {
-    loadFiles.mockRejectedValue(new Error("offline"));
-    const { container } = render(<Badge />);
+  it("keeps its place when it does not come, and tries again", async () => {
+    loadFiles.mockRejectedValueOnce(new Error("offline"));
+    render(<Badge />);
     act(() => near!());
     await settle();
-    expect(container.childElementCount).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    act(() => near!());
+    await settle();
+    expect(startScene).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   it("greets a visitor by the name that they type on the card", async () => {

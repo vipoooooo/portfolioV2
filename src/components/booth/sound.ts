@@ -1,10 +1,9 @@
-import { TURN } from "./hall";
 import { PRINT } from "./session";
 
 const RATE = 24000;
 
-export type Noise = "press" | "count" | "last" | "shoot" | "print" | "land" | "tap" | "stick" | "roll";
-const LOUDNESS: Record<Noise, number> = { press: 0.3, count: 0.09, last: 0.09, shoot: 0.34, print: 0.13, land: 0.3, tap: 0.1, stick: 0.3, roll: 0.42 };
+export type Noise = "press" | "count" | "last" | "shoot" | "print" | "land";
+const LOUDNESS: Record<Noise, number> = { press: 0.3, count: 0.09, last: 0.09, shoot: 0.34, print: 0.13, land: 0.3 };
 
 const make = (long: number, at: (t: number, noise: number) => number) =>
   Float32Array.from({ length: Math.round(RATE * long) }, (_, i) => {
@@ -51,35 +50,6 @@ const RECIPES: Record<Noise, () => Float32Array> = {
       dull += (noise - dull) * 0.6;
       const hop = burst(t, 0.012) + 0.4 * burst(t - 0.16, 0.012);
       return dull * hop + ring(t, 640, 0.03) * 0.2 + ring(t, 1530, 0.05) * 0.1 + ring(t - 0.16, 640, 0.02) * 0.08;
-    });
-  },
-  // A finger on glass, and the machine that says it noticed.
-  tap: () => make(0.09, (t, noise) => ring(t, 1320, 0.018) * 0.7 + ring(t, 230, 0.012) * 0.6 + noise * burst(t, 0.002) * 0.3),
-  // A hand that presses paper onto steel.
-  stick: () => {
-    let dull = 0;
-    return make(0.35, (t, noise) => {
-      dull += (noise - dull) * 0.35;
-      return dull * burst(t, 0.025) * 1.4 + ring(t, 96, 0.07) * 0.8 + ring(t, 341, 0.09) * 0.14;
-    });
-  },
-  // Hundreds of kilos on iron wheels over concrete, and then they stand.
-  roll: () => {
-    let [deep, dull, gate] = [0, 0, 0];
-    const end = TURN - 0.03;
-    return make(TURN + 0.55, (t, noise) => {
-      const part = Math.min(t / end, 1);
-      const speed = Math.sin(Math.PI * part) ** 1.6;
-      deep += (noise - deep) * 0.018;
-      dull += (noise - dull) * (0.05 + 0.16 * speed);
-      // Joints in the floor go by, faster in the middle of the turn.
-      gate = (part - Math.sin(2 * Math.PI * part) / (2 * Math.PI)) * 11;
-      const joint = Math.exp(-(gate % 1) * 9);
-      const wheels = (deep * 5 + dull * 0.8) * speed * (0.75 + 0.6 * joint);
-      const squeak = Math.sin(2 * Math.PI * (1480 * t + 60 * Math.sin(5 * t))) * 0.012 * speed * joint;
-      const stand = t - end;
-      const thud = ring(stand, 54, 0.13) * 0.95 + ring(stand, 131, 0.06) * 0.4 + ring(stand - 0.09, 71, 0.07) * 0.35;
-      return wheels + squeak + thud + (stand > 0 ? dull * burst(stand, 0.03) * 0.9 : 0);
     });
   },
 };

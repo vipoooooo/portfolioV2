@@ -1,9 +1,7 @@
 import { PerspectiveCamera, Vector3, type Quaternion } from "three";
-import { CARD, inRoom, onCard, UNIT, type Box } from "./sizes";
+import { type Box, CARD, inRoom, onCard, SMALL, UNIT } from "./sizes";
 
 const FIELD_OF_VIEW = 17;
-/** Below this width the words are above the card, and not beside it. */
-export const SMALL = 620;
 
 /** Where the middle of the card is in the picture, and how long one unit is there. */
 export interface Spot {

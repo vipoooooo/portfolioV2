@@ -13,9 +13,9 @@ const sleep = (long: number) => new Promise<void>((done) => setTimeout(done, lon
 /**
  * The order of things on a first visit: a blank page, the light goes out, and
  * then the scene plays. Any touch gets there at once. `load` brings the scene,
- * and `onDark` is called when the light goes out.
+ * `onDark` is called when the light goes out, and `onBegin` when the scene plays.
  */
-export const playOpening = (load: () => Promise<Opening | null>, onDark = () => {}) => {
+export const playOpening = (load: () => Promise<Opening | null>, onDark = () => {}, onBegin = () => {}) => {
   let gone = false;
   let touched = false;
   let scene: Opening | null = null;
@@ -50,6 +50,7 @@ export const playOpening = (load: () => Promise<Opening | null>, onDark = () => 
       await Promise.all([made.ready, touched ? null : off]);
       if (gone) return;
       begun = true;
+      onBegin();
       made.begin();
       if (touched) made.hurry();
     })

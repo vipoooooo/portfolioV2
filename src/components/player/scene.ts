@@ -509,11 +509,15 @@ export const startScene = ({
   });
 
   fit();
+  let appeared = () => {};
+  /** Resolves with the first picture. */
+  const drawn = new Promise<void>((done) => (appeared = done));
   const appear = () => {
     if (signal.aborted) return;
     warm = true;
     draw();
     wake();
+    appeared();
   };
   stage.warm(isNight(), appear).catch(appear);
   const sizes = new ResizeObserver(fit);
@@ -525,6 +529,7 @@ export const startScene = ({
   sight.observe(canvas);
 
   return {
+    shown: drawn,
     toggle: () => {
       sound.unlock();
       toggle();

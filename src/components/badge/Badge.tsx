@@ -1,8 +1,10 @@
 import React from "react";
 import { saveStrip, toFile, type Saved } from "../booth/save";
-import { whenNear } from "../shared/whenNear";
+import Arriving from "../shared/Arriving";
+import { usePiece } from "../shared/usePiece";
 import { INKS, LONGEST, type Ink } from "./print";
 import { onInvite, takeInvite } from "./invite";
+import { FILES } from "./downloads";
 import type { Boxes, startScene, State } from "./scene";
 import type { Box } from "./sizes";
 import { Inks, Over, Room, Spoken, Tools, Veil, Wall } from "./styles";
@@ -25,29 +27,19 @@ const Badge: React.FC = () => {
   const sceneRef = React.useRef<ReturnType<typeof startScene> | null>(null);
   /** The card as a file, made ahead of the press on save. Only in memory. */
   const fileRef = React.useRef<Promise<File> | null>(null);
-  const [near, setNear] = React.useState(false);
-  const [ready, setReady] = React.useState(false);
-  const [failed, setFailed] = React.useState(false);
   const [state, setState] = React.useState<State>(FIRST);
   const [boxes, setBoxes] = React.useState<Boxes | null>(null);
   const [saved, setSaved] = React.useState<Saved | null>(null);
 
-  // It only loads for people who come near.
-  React.useEffect(() => whenNear(sectionRef.current, () => setNear(true), true), []);
-
-  React.useEffect(() => {
-    if (!near) return;
-    let gone = false;
-    let stop = () => {};
-    const start = async () => {
-      const [{ startScene }, { loadFiles }, { makeSound }] = await Promise.all([
-        import("./scene"),
-        import("./files"),
-        import("./sound"),
-      ]);
+  const piece = usePiece({
+    ref: sectionRef,
+    files: FILES,
+    first: true,
+    code: () => Promise.all([import("./scene"), import("./files"), import("./sound")]),
+    start: async ([{ startScene }, { loadFiles }, { makeSound }], gone) => {
       const files = await loadFiles();
       const [canvas, veil] = [canvasRef.current, veilRef.current];
-      if (gone || !canvas || !veil) return;
+      if (gone() || !canvas || !veil) return null;
       const sound = makeSound();
       const scene = startScene({
         canvas, veil, sound, ...files,
@@ -60,21 +52,19 @@ const Badge: React.FC = () => {
         },
       });
       sceneRef.current = scene;
-      setReady(true);
-      stop = () => {
-        scene.stop();
-        sound.stop();
+      return {
+        shown: scene.shown,
+        stop: () => {
+          scene.stop();
+          sound.stop();
+          sceneRef.current = null;
+          fileRef.current = null;
+          setState(FIRST);
+        },
       };
-    };
-    // Without WebGL or a connection the page simply goes on without it.
-    start().catch(() => !gone && setFailed(true));
-    return () => {
-      gone = true;
-      stop();
-      sceneRef.current = null;
-      fileRef.current = null;
-    };
-  }, [near]);
+    },
+  });
+  const ready = piece.phase === "here";
 
   // With a mouse there is a keyboard too, so the name can be typed at once.
   const start = state.phase === "edit" && !state.name && !state.trouble;
@@ -103,8 +93,6 @@ const Badge: React.FC = () => {
     };
   }, [ready]);
 
-  if (failed) return null;
-
   const { phase, host, name, ink, signed, trouble, count } = state;
   const { title, text } = wordsFor({ phase, host, name, count, trouble, saved });
   const scene = () => sceneRef.current;
@@ -130,11 +118,13 @@ const Badge: React.FC = () => {
   return (
     <section ref={sectionRef} aria-labelledby="badge" onKeyDown={leave}>
       <Room data-card="">
+        <Arriving piece="badge" files={FILES} phase={piece.phase} again={piece.again} />
         <Wall>
           <h2 id="badge" style={{ "--long": Math.max(title.length, 10) } as React.CSSProperties}>{title}</h2>
           <p>{text}</p>
         </Wall>
         <canvas
+          key={piece.turn}
           ref={canvasRef}
           role="img"
           aria-label={host

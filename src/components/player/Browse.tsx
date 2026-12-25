@@ -2,7 +2,7 @@ import React from "react";
 import styled from "@emotion/styled";
 import { records } from "../../data/records.data";
 import { ease, font, media } from "../../theme/tokens";
-import { rowFor } from "./row";
+import { rowFor } from "./rowSize";
 import { controls, useSession } from "./session";
 
 /**

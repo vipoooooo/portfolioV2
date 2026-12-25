@@ -1,34 +1,28 @@
 import React from "react";
-import { spokenFor, wordsFor as cabinWords } from "../cabin/words";
-import { whenNear } from "../shared/whenNear";
+import Arriving from "../shared/Arriving";
 import type { Spare } from "./gaze";
 import { layoutFor, type LayoutName } from "./parts";
 import Row, { type Choice } from "./Row";
 import { saveStrip, type Saved } from "./save";
-import { Card, Key, Part, Slot, Spoken, Tools, Veil } from "./styles";
+import { Card, Part, Slot, Spoken, Tools, Veil } from "./styles";
 import { useFull } from "./useFull";
-import { useMachines } from "./useMachines";
+import { useBooth } from "./useBooth";
 import { wordsFor } from "./words";
 
 /** Room for the row below, in pixels. */
 const roomFor = (width: number): Spare =>
   layoutFor(width) === "tall" ? { above: 72, below: 72, aside: 14 } : { above: 68, below: 68, aside: 40 };
 
-const LABELS = [
-  "A red wall with a photo booth in it: a dark glass between two flash lamps, a big steel button, and a tray where the photos arrive",
-  "A gold steel wall covered with photo prints, and a white cabin in it with a screen, a touch screen and a lit tray",
-];
-/** A finger has to go so far to the side to turn the machine, in pixels. */
-const SWIPE = 56;
+const LABEL =
+  "A red wall with a photo booth in it: a dark glass between two flash lamps, a big steel button, and a tray where the photos arrive";
 
-/** Two photo booths, back to back. One takes strips, the other one any print. */
+/** A photo booth that takes strips of four, in black and white. */
 const PhotoBooth: React.FC = () => {
   const sectionRef = React.useRef<HTMLElement | null>(null);
   const slotRef = React.useRef<HTMLDivElement | null>(null);
   const cardRef = React.useRef<HTMLDialogElement | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const veilRef = React.useRef<HTMLDivElement | null>(null);
-  const [near, setNear] = React.useState(false);
   const [layout, setLayout] = React.useState<LayoutName | null>(null);
   const [saved, setSaved] = React.useState<Saved | null>(null);
 
@@ -40,18 +34,16 @@ const PhotoBooth: React.FC = () => {
     return { above: room.above + extra.above, below: room.below + extra.below, aside: room.aside + extra.aside };
   };
   const save = async () => {
-    const file = await filesRef.current[at]?.catch(() => null);
+    const file = await fileRef.current?.catch(() => null);
     if (file) setSaved(await saveStrip(file));
   };
-  const { runningRef, filesRef, failed, at, both, booth, cabin, place, touches, fit } = useMachines({
-    canvasRef, veilRef, spare, layout: near ? layout : null, onSave: () => void save(), onAnew: () => setSaved(null),
+  const booth = useBooth({
+    sectionRef, canvasRef, veilRef, spare, layout, onSave: () => void save(), onAnew: () => setSaved(null),
   });
+  const { boothRef, fileRef, state, taken, trouble, place, fit } = booth;
   React.useEffect(() => {
     fitRef.current = fit;
   }, [fit]);
-
-  // It only loads for people who come near.
-  React.useEffect(() => whenNear(sectionRef.current, () => setNear(true)), []);
 
   // A phone that is turned gets the other booth. The place on the page counts,
   // so that nothing is loaded anew when the card fills the window.
@@ -69,42 +61,17 @@ const PhotoBooth: React.FC = () => {
     return () => sizes.disconnect();
   }, []);
 
-  const free = [booth, cabin].every(({ phase }) => phase === "idle" || phase === "done");
-  const turn = (way: 1 | -1) => {
-    const running = runningRef.current;
-    if (!running) return;
-    running.sound.unlock();
-    if (!running.hall.turn(1 - running.hall.at, way)) return;
-    running.sound.play("roll");
-    setSaved(null);
-  };
-  /** Where a finger went down, to see whether it moves to the side. */
-  const swipeRef = React.useRef<{ x: number; y: number } | null>(null);
-
-  if (failed) return null;
-
-  const begin = () => (at ? runningRef.current?.cabin : runningRef.current?.booth)?.begin();
   const choose = (id: Choice["id"]) => {
-    const running = runningRef.current;
-    if (id === "retry" || id === "again") begin();
-    if (id === "stop") running?.booth.leave();
-    if (id === "change") running?.cabin?.change();
-    if (id === "stick") running?.cabin?.stick();
+    if (id === "retry" || id === "again") boothRef.current?.begin();
+    if (id === "stop") boothRef.current?.leave();
     if (id === "save") void save();
   };
-  const { phase, trouble } = at ? cabin : booth;
   const choices: Choice[] = [];
-  if (phase === "idle" && trouble) choices.push({ id: "retry", label: "Try again" });
-  if (!at && (phase === "asking" || phase === "posing")) choices.push({ id: "stop", label: "Stop", quiet: true });
-  if (phase === "done")
-    choices.push(
-      ...(at
-        ? [{ id: "change", label: "Change it", quiet: true }, { id: "stick", label: "Stick it up", quiet: true }] as const
-        : [{ id: "again", label: "Take four more", quiet: true }] as const),
-      { id: "save", label: at ? "Save it" : "Save the strip" }
-    );
-  const words = at ? cabinWords(cabin.phase, cabin.trouble, saved) : wordsFor(booth.phase, booth.taken, booth.trouble, saved);
-  const spoken = (at && spokenFor(cabin.phase, cabin.taken)) || (words.title && `${words.title}. ${words.text}`);
+  if (state === "idle" && trouble) choices.push({ id: "retry", label: "Try again" });
+  if (state === "asking" || state === "posing") choices.push({ id: "stop", label: "Stop", quiet: true });
+  if (state === "done") choices.push({ id: "again", label: "Take four more", quiet: true }, { id: "save", label: "Save the strip" });
+  const words = wordsFor(state, taken, trouble, saved);
+  const spoken = words.title && `${words.title}. ${words.text}`;
   const isKey = ({ key }: React.KeyboardEvent) => key === "Enter" || key === " ";
 
   return (
@@ -115,74 +82,41 @@ const PhotoBooth: React.FC = () => {
           open
           role={full ? undefined : "group"}
           aria-labelledby="photo-booth"
-          data-machine={at}
-          onPointerDown={(event) => {
-            swipeRef.current = event.pointerType === "mouse" ? null : { x: event.clientX, y: event.clientY };
-          }}
-          onPointerUp={(event) => {
-            const from = swipeRef.current;
-            swipeRef.current = null;
-            if (!from) return;
-            const [x, y] = [event.clientX - from.x, event.clientY - from.y];
-            if (Math.abs(x) > SWIPE && Math.abs(x) > 2 * Math.abs(y)) turn(x > 0 ? 1 : -1);
-          }}
         >
           <Spoken as="h2" id="photo-booth">Photo booth</Spoken>
+          <Arriving piece="booth" phase={booth.phase} files={booth.files} again={booth.again} />
           <canvas
             // A picture is made for one booth only.
-            key={layout}
+            key={`${layout}${booth.turn}`}
             ref={canvasRef}
             role="img"
-            aria-label={LABELS[at]}
+            aria-label={LABEL}
           />
           <Veil ref={veilRef} />
-          {!at && place && (
+          {place && (
             <Part style={{ left: place.x, top: place.y, width: place.width, height: place.height }}>
               <button
                 type="button"
-                aria-disabled={!free}
+                aria-disabled={state !== "idle" && state !== "done"}
                 onKeyDown={(event) => {
                   if (!isKey(event)) return;
                   event.preventDefault();
-                  if (!event.repeat) runningRef.current?.booth.press();
+                  if (!event.repeat) boothRef.current?.press();
                 }}
                 onKeyUp={(event) => {
                   if (!isKey(event)) return;
                   event.preventDefault();
-                  runningRef.current?.booth.release();
+                  boothRef.current?.release();
                 }}
-                onBlur={() => runningRef.current?.booth.release(false)}
+                onBlur={() => boothRef.current?.release(false)}
                 // Screen readers click without any key.
-                onClick={() => begin()}
+                onClick={() => boothRef.current?.begin()}
               >
                 Take four photos
               </button>
             </Part>
           )}
-          {at === 1 && touches.map(({ id, label, on, off, x, y, width, height }) => (
-            <Key
-              key={id}
-              type="button"
-              aria-pressed={on}
-              aria-disabled={off || undefined}
-              style={{ left: x, top: y, width, height }}
-              onPointerDown={() => !off && runningRef.current?.cabin?.hold(id)}
-              onPointerUp={() => runningRef.current?.cabin?.hold(null)}
-              onPointerLeave={() => runningRef.current?.cabin?.hold(null)}
-              onPointerCancel={() => runningRef.current?.cabin?.hold(null)}
-              onClick={() => runningRef.current?.cabin?.touch(id)}
-            >
-              {label}
-            </Key>
-          ))}
           <Tools>
-            {both && (
-              <button type="button" aria-label="Turn to the other booth" title="Turn to the other booth" aria-disabled={!free} onClick={() => turn(1)}>
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                  <path d="M10 2.8 15.6 6v7L10 16.2 4.4 13V6L10 2.8ZM4.4 6 10 9.2 15.6 6M10 9.2v7" />
-                </svg>
-              </button>
-            )}
             <button
               type="button" data-expand=""
               aria-label={full ? "Back to the page" : "Fill the screen"} title={full ? "Back to the page" : "Fill the screen"}
@@ -193,7 +127,7 @@ const PhotoBooth: React.FC = () => {
               </svg>
             </button>
           </Tools>
-          <Row phase={phase} trouble={trouble} words={words} choices={choices} onChoose={choose} />
+          <Row phase={state} words={words} choices={choices} onChoose={choose} />
           <Spoken role="status">{spoken}</Spoken>
         </Card>
       </Slot>

@@ -1,7 +1,7 @@
 import styled from "@emotion/styled";
 import { wallText } from "../shared/wallText";
 import { color, font, media, radius } from "../../theme/tokens";
-import { SMALL } from "./view";
+import { SMALL } from "./sizes";
 
 export const Room = styled.div`
   position: relative;

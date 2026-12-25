@@ -1,6 +1,7 @@
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { Row, rowFor, rowPose } from "./row";
+import { Row, rowPose } from "./row";
+import { rowFor } from "./rowSize";
 import { SLEEVE } from "./shelf";
 import { makeView } from "./view";
 

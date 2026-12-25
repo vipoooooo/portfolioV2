@@ -8,7 +8,7 @@ const row = (count: number, area = 0.01): Join[] =>
 const all = (count: number) => Array.from({ length: count }, (_, i) => i);
 const at = (x: number, y = 0, z = 0) => ({ x, y, z });
 const real: Blueprint = JSON.parse(
-  readFileSync("public/play/statue-pieces.json", "utf8")
+  readFileSync("src/assets/play/statue-pieces.json", "utf8")
 );
 const random = () => 0.5;
 

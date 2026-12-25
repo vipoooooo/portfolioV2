@@ -7,26 +7,14 @@ import {
   PlaneGeometry,
   RepeatWrapping,
   SRGBColorSpace,
-  TextureLoader,
   type Group,
   type Material,
   type Object3D,
   type Texture,
 } from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { openModel, openPicture } from "../shared/openFiles";
 import deck from "./deck.json";
 import { makeBrushed, makeDots, makeOak, makePowder } from "./looks";
-
-const FOLDER = "/play/record-";
-
-const loadShade = async (name: string) => {
-  const picture = await new TextureLoader().loadAsync(`${FOLDER}${name}.webp`);
-  picture.flipY = false;
-  // The second set of coordinates was laid out for this.
-  picture.channel = 1;
-  return picture;
-};
 
 export const PARTS = ["deck", "platter", "mat", "yoke", "arm", "start", "back", "next", "speed", "fader", "crate"] as const;
 export type Part = (typeof PARTS)[number];
@@ -45,10 +33,10 @@ export interface Files {
 const breathe = () => new Promise((done) => setTimeout(done));
 
 export const loadFiles = async (): Promise<Files> => {
-  const [{ scene }, deckShade, crateShade, deckFloor, crateFloor] = await Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${FOLDER}player.glb`),
-    loadShade("deck-shade"), loadShade("crate-shade"),
-    loadShade("deck-floor"), loadShade("crate-floor"),
+  const [scene, deckShade, crateShade, deckFloor, crateFloor] = await Promise.all([
+    openModel("record-player.glb"),
+    openPicture("record-deck-shade.webp", 1), openPicture("record-crate-shade.webp", 1),
+    openPicture("record-deck-floor.webp", 1), openPicture("record-crate-floor.webp", 1),
   ]);
   await breathe();
   const oak = makeOak();

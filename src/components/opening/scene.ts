@@ -12,7 +12,8 @@ import { HOST } from "../badge/work";
 import { Evening } from "../shared/evening";
 import { soundRuns } from "../shared/pageSound";
 import { makeRun } from "./run";
-import { between, edgesOf, SPILL, spotsIn, type Spots } from "./spots";
+import { SPILL } from "./spill";
+import { between, edgesOf, spotsIn, type Spots } from "./spots";
 
 /** The circle of light on the wall is wider here: there is a whole window. */
 const POOL = 8.6;

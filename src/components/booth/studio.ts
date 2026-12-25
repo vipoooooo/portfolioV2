@@ -16,7 +16,7 @@ import {
   type WebGLRenderer,
 } from "three";
 
-export type Panel = [size: [number, number], bright: number, tint: string, at: [number, number, number], soft?: boolean];
+type Panel = [size: [number, number], bright: number, tint: string, at: [number, number, number], soft?: boolean];
 
 /** What brushed steel sees: a large, even light behind whoever looks. */
 const HALL: Panel[] = [
@@ -84,7 +84,7 @@ const makeRoom = (panels: Panel[], walls: string, cloth: Texture) => {
 };
 
 /** Rooms that are only there to be seen in metal, as pictures all around. */
-export const makeRooms = (renderer: WebGLRenderer, rooms: [panels: Panel[], walls: string][]) => {
+const makeRooms = (renderer: WebGLRenderer, rooms: [panels: Panel[], walls: string][]) => {
   const maker = new PMREMGenerator(renderer);
   const cloth = makeCloth();
   const pictures = rooms.map(([panels, walls]) => {

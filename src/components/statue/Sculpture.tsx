@@ -1,5 +1,7 @@
 import React from "react";
-import { whenNear } from "../shared/whenNear";
+import Arriving from "../shared/Arriving";
+import { usePiece } from "../shared/usePiece";
+import { modelFor, PIECES } from "./downloads";
 import styled from "@emotion/styled";
 import { Link, useNavigate } from "react-router-dom";
 import { getProject } from "../../data/portfolio.data";
@@ -350,8 +352,6 @@ const Sculpture: React.FC = () => {
   const sectionRef = React.useRef<HTMLElement | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const sceneRef = React.useRef<ReturnType<typeof startScene> | null>(null);
-  const [ready, setReady] = React.useState(false);
-  const [failed, setFailed] = React.useState(false);
   const [tool, setTool] = React.useState<Tool>("hammer");
   const [{ parts, spilled }, setStatus] = React.useState<Status>({
     parts: 1,
@@ -383,24 +383,21 @@ const Sculpture: React.FC = () => {
     goRef.current = navigate;
   }, [navigate]);
 
-  React.useEffect(() => {
-    let gone = false;
-    const start = async () => {
-      // The 3D code, the physics and the models only load for people who come
-      // near this part of the page.
-      const [{ startScene }, { loadModel }] = await Promise.all([
-        import("./scene"),
-        import("./model"),
-      ]);
-      const model = await loadModel();
+  const [files] = React.useState(() => ["engine.wasm", modelFor(window.innerWidth), PIECES]);
+  const piece = usePiece({
+    ref: sectionRef,
+    files,
+    code: () => Promise.all([import("./scene"), import("./model")]),
+    start: async ([{ startScene }, { loadModel }], gone) => {
+      const model = await loadModel(files[1]);
       const canvas = canvasRef.current;
-      if (gone || !canvas) return;
-      soundRef.current = makeSound(readMuted());
-      sceneRef.current = startScene({
+      if (gone() || !canvas) return null;
+      const sound = makeSound(readMuted());
+      const scene = startScene({
         canvas,
         model,
         still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-        sound: soundRef.current,
+        sound,
         onStatus: setStatus,
         onTag: setTag,
         onAim: showAim,
@@ -409,25 +406,27 @@ const Sculpture: React.FC = () => {
           if (strength > SHAKE_FROM) shake(canvas, strength);
         },
       });
-      setReady(true);
-    };
-    const leave = whenNear(sectionRef.current, () => {
-      // Without WebGL or a connection the page simply goes on without it.
-      start().catch(() => !gone && setFailed(true));
-    });
-    return () => {
-      gone = true;
-      quietRef.current?.();
-      quietRef.current = null;
-      leave();
-      sceneRef.current?.stop();
-      sceneRef.current = null;
-      soundRef.current?.stop();
-      soundRef.current = null;
-    };
-  }, [showAim]);
-
-  if (failed) return null;
+      soundRef.current = sound;
+      sceneRef.current = scene;
+      return {
+        shown: scene.shown,
+        stop: () => {
+          quietRef.current?.();
+          quietRef.current = null;
+          scene.stop();
+          sound.stop();
+          sceneRef.current = soundRef.current = null;
+          // A new one begins whole, and with the hammer.
+          setStatus({ parts: 1, spilled: false });
+          setTag(null);
+          setTool("hammer");
+          setMoon(false);
+          setShaky(false);
+        },
+      };
+    },
+  });
+  const ready = piece.phase === "here";
 
   const choose = (next: Tool) => {
     setTool(next);
@@ -498,6 +497,7 @@ const Sculpture: React.FC = () => {
   return (
     <section ref={sectionRef} aria-labelledby="sculpture">
       <Card data-row="" data-card="">
+        <Arriving piece="statue" files={files} phase={piece.phase} again={piece.again} />
         <Wall>
           <h2 id="sculpture">Go on, hit me</h2>
           <p>
@@ -509,6 +509,7 @@ const Sculpture: React.FC = () => {
           </p>
         </Wall>
         <canvas
+          key={piece.turn}
           ref={canvasRef}
           data-tool={tool}
           role="button"

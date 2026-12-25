@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { restoreBrowser, stubBrowser } from "../../test/browser";
 import Clock from "./Clock";
@@ -60,10 +60,14 @@ describe("Clock", () => {
     expect(stop).toHaveBeenCalledOnce();
   });
 
-  it("disappears when it cannot be shown", async () => {
-    loadFiles.mockRejectedValue(new Error("offline"));
-    const { container } = render(<Clock />);
+  it("keeps its place when it does not come, and tries again", async () => {
+    loadFiles.mockRejectedValueOnce(new Error("offline"));
+    render(<Clock />);
     await arrive();
-    expect(container.childElementCount).toBe(0);
+    expect(startScene).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await arrive();
+    expect(startScene).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

@@ -10,9 +10,6 @@ const LARGER = 1.25;
 /** Free around the card in the hand. */
 const ROOM = 16;
 
-/** The light goes on below the first screen, behind the work, for this part of its height. */
-export const SPILL = 0.6;
-
 export interface Spots {
   /** Where it hangs. */
   hang: Spot;

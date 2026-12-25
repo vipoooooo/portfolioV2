@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { cut, REAL_RATE } from "./recording";
 
 it("cuts the recording into a snap and separate clicks", () => {
-  const bytes = readFileSync("public/play/stone-break.wav");
+  const bytes = readFileSync("src/assets/play/stone-break.wav");
   expect(bytes.readUInt32LE(24)).toBe(REAL_RATE);
   const { whole, snap, clicks } = cut(new Uint8Array(bytes).buffer);
   expect(whole.length / REAL_RATE).toBeCloseTo(0.426, 2);

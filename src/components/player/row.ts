@@ -1,4 +1,5 @@
 import { MathUtils, Quaternion, Vector3, type PerspectiveCamera } from "three";
+import { rowFor } from "./rowSize";
 import { SLEEVE, THICK, type Pose } from "./shelf";
 
 /** How long the sleeves take to line up, and to go home again, in seconds. */
@@ -18,16 +19,6 @@ export const PEEK = 0.62;
 const UP = new Vector3(0, 1, 0);
 const OUTWARDS = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
-
-/**
- * The row in a picture of this size, all in pixels: how large the cover in the
- * middle is, how far apart they stand, and how far down their middle is. The
- * page lays its own invisible row of buttons over it.
- */
-export const rowFor = (width: number, height: number) => {
-  const size = Math.round(Math.min(width * 0.64, height * 0.5));
-  return { size, step: size + (width < 520 ? 30 : 56), middle: Math.round(height * 0.42) };
-};
 
 /** Where a sleeve stands in the row, `offset` places from the middle. */
 export const rowPose = (camera: PerspectiveCamera, width: number, height: number, offset: number): Pose => {

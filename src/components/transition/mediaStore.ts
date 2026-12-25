@@ -1,4 +1,5 @@
 import type { ProjectId } from "../../data/portfolio.data";
+import { whenOpen } from "../opening/curtain";
 
 /**
  * Each project has one picture, shared by its tile and its page. React never
@@ -11,11 +12,12 @@ const createPhone = () => {
   const phone = document.createElement("div");
   const video = document.createElement("video");
   video.src = "/projects/smartnas/screenRecord.mp4";
-  video.poster = "/work/smart.jpg";
   video.muted = true;
   video.loop = true;
   video.playsInline = true;
   video.preload = "none";
+  // Until then the card of the opening has the connection for itself.
+  whenOpen(() => (video.poster = "/work/smart.jpg"));
   video.setAttribute("aria-label", "SmartNas app in use");
   phone.append(video);
   phone.dataset.media = "phone";
@@ -26,7 +28,7 @@ const createPicture = (src: string) => {
   const image = document.createElement("img");
   image.alt = "";
   image.decoding = "sync";
-  image.src = src;
+  whenOpen(() => (image.src = src));
   image.dataset.media = "picture";
   return image;
 };

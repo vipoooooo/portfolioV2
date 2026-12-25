@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, useLocation } from "react-router-dom";
@@ -185,12 +185,14 @@ describe("Sculpture", () => {
     localStorage.clear();
   });
 
-  it("is left out when it cannot load or be drawn", async () => {
-    loadModel.mockRejectedValue(new Error("offline"));
-    const { container } = render(<Sculpture />, { wrapper: MemoryRouter });
+  it("keeps its place when it does not come, and tries again", async () => {
+    loadModel.mockRejectedValueOnce(new Error("offline"));
+    render(<Sculpture />, { wrapper: MemoryRouter });
     await arrive();
-    expect(startScene).not.toHaveBeenCalled();
-    expect(container.innerHTML).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await arrive();
+    expect(startScene).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   it("does not start after the page has been left", async () => {

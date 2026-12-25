@@ -1,12 +1,13 @@
 import React from "react";
 import { wallText } from "../shared/wallText";
-import { whenNear } from "../shared/whenNear";
+import Arriving from "../shared/Arriving";
+import { usePiece } from "../shared/usePiece";
 import styled from "@emotion/styled";
 import { records } from "../../data/records.data";
 import { color, ease, font, media, radius } from "../../theme/tokens";
 import Browse from "./Browse";
 import type { Pointed } from "./scene";
-import { controls, hidePlayer, seePlayer, isAlive, showPlayer, useSession } from "./session";
+import { controls, endSession, hidePlayer, isAlive, loadPlayer, seePlayer, showPlayer, useSession } from "./session";
 
 const Card = styled.div`
   position: relative;
@@ -210,36 +211,38 @@ const Host = styled.div`
   display: contents;
 `;
 
+const FILES = ["record-player.glb", "record-deck-floor.webp", "record-deck-shade.webp", "record-crate-floor.webp", "record-crate-shade.webp"];
+
 /** A record player with a crate of favourite records. */
 const RecordPlayer: React.FC = () => {
   const sectionRef = React.useRef<HTMLElement | null>(null);
   const hostRef = React.useRef<HTMLDivElement | null>(null);
-  const [failed, setFailed] = React.useState(false);
   const { ready, status, pointed, volume } = useSession();
 
-  React.useLayoutEffect(() => {
-    let gone = false;
-    const show = () => {
-      // Without WebGL or a connection the page simply goes on without it.
-      if (hostRef.current) showPlayer(hostRef.current).catch(() => !gone && setFailed(true));
-    };
-    let leave = () => {};
-    const sight = new IntersectionObserver(([{ isIntersecting }]) =>
-      seePlayer(isIntersecting)
-    );
-    if (sectionRef.current) sight.observe(sectionRef.current);
-    // It may still be playing; otherwise it only loads for people who come near.
-    if (isAlive()) show();
-    else leave = whenNear(sectionRef.current, show);
-    return () => {
-      gone = true;
-      leave();
-      sight.disconnect();
-      hidePlayer();
-    };
-  }, []);
+  const piece = usePiece({
+    ref: sectionRef,
+    files: FILES,
+    code: loadPlayer,
+    // It may still be playing.
+    already: () => {
+      if (!isAlive() || !hostRef.current) return null;
+      void showPlayer(hostRef.current);
+      return { stop: hidePlayer, shown: Promise.resolve() };
+    },
+    start: async () => {
+      const shown = hostRef.current && (await showPlayer(hostRef.current));
+      return shown && { stop: hidePlayer, shown: shown.first };
+    },
+    onCrash: endSession,
+  });
 
-  if (failed) return null;
+  // When the page goes while it is still loading.
+  React.useLayoutEffect(() => hidePlayer, []);
+  React.useEffect(() => {
+    const sight = new IntersectionObserver(([{ isIntersecting }]) => seePlayer(isIntersecting));
+    if (sectionRef.current) sight.observe(sectionRef.current);
+    return () => sight.disconnect();
+  }, []);
 
   const info = status.record === null ? null : records[status.record];
   const tipFor = ({ thing }: Pointed) => {
@@ -266,6 +269,7 @@ const RecordPlayer: React.FC = () => {
   return (
     <section ref={sectionRef} id="on-repeat" aria-labelledby="records">
       <Card data-card="">
+        <Arriving piece="player" files={FILES} phase={piece.phase} again={piece.again} />
         <Wall>
           <h2 id="records">On repeat</h2>
           <p>
@@ -277,7 +281,7 @@ const RecordPlayer: React.FC = () => {
                 : info.artist}
           </p>
         </Wall>
-        <Host ref={hostRef} />
+        <Host ref={hostRef} data-host="" />
         {info?.link && (
           <Full
             href={info.link}

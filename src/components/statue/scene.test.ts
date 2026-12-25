@@ -35,7 +35,7 @@ vi.mock("three", async (original) => ({
   },
 }));
 
-const blueprint = JSON.parse(readFileSync("public/play/statue-pieces.json", "utf8"));
+const blueprint = JSON.parse(readFileSync("src/assets/play/statue-pieces.json", "utf8"));
 const mesh = () => {
   const shape = new BufferGeometry();
   for (const [name, size] of [["position", 3], ["normal", 3], ["_part", 4]] as const)

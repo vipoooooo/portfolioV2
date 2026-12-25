@@ -1,4 +1,9 @@
-import { Vector3 } from "three";
+/** Which way it is pushed, and how hard: 1 at the most. */
+export interface Push {
+  x: number;
+  y: number;
+  z: number;
+}
 
 /** Metres per second, per second: walking stays below this, a real shake does not. */
 const FROM = 13;
@@ -13,18 +18,19 @@ interface Motion {
 /** Tells a shake from walking about. Gives a sideways push from 0 to 1, or null. */
 export const makeShakeEar = (random = Math.random) => {
   let last = -Infinity;
-  return ({ acceleration }: Motion, now: number) => {
+  return ({ acceleration }: Motion, now: number): Push | null => {
     const x = acceleration?.x ?? 0;
     const y = acceleration?.y ?? 0;
     const z = acceleration?.z ?? 0;
     const force = Math.hypot(x, y, z);
     if (force < FROM || now - last < PAUSE) return null;
     last = now;
-    const push = new Vector3(x, 0, z * 0.4);
+    let [aside, away] = [x, z * 0.4];
     // Shaken straight up and down, it still has to fall to one side.
-    if (push.length() < 0.3 * force) push.set(random() < 0.5 ? -1 : 1, 0, 0);
+    if (Math.hypot(aside, away) < 0.3 * force) [aside, away] = [random() < 0.5 ? -1 : 1, 0];
     const hard = Math.min((force - FROM) / (HARDEST - FROM), 1);
-    return push.setLength(0.8 + 0.2 * hard);
+    const by = (0.8 + 0.2 * hard) / Math.hypot(aside, away);
+    return { x: aside * by, y: 0, z: away * by };
   };
 };
 
@@ -35,7 +41,7 @@ export const canShake = () =>
   window.matchMedia("(pointer: coarse)").matches;
 
 /** Listens for shakes. iPhones ask the visitor first. Returns null if refused. */
-export const listenForShakes = async (onShake: (push: Vector3) => void) => {
+export const listenForShakes = async (onShake: (push: Push) => void) => {
   const { requestPermission } = DeviceMotionEvent as unknown as Asking;
   if (requestPermission) {
     const answer = await requestPermission.call(DeviceMotionEvent).catch(() => "denied");

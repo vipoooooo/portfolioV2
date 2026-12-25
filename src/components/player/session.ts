@@ -1,5 +1,6 @@
 import React from "react";
 import { records } from "../../data/records.data";
+import { loadLetters } from "../shared/letters";
 import type { Pointed, startScene, Status } from "./scene";
 
 const VOLUME = 0.8;
@@ -80,36 +81,42 @@ export const endSession = () => {
 
 export const isAlive = () => scene !== null;
 
-/** Puts the player into the page, and makes it if there is none yet. */
-export const showPlayer = async (host: HTMLElement) => {
+export const loadPlayer = () => Promise.all([import("./scene"), import("./model"), import("./sound")]);
+
+/**
+ * Puts the player into the page, and makes it if there is none yet. `first`
+ * resolves with its first picture. Nothing comes back when the page has gone.
+ */
+export const showPlayer = async (host: HTMLElement): Promise<{ first: Promise<void> } | null> => {
   if (scene && canvas) {
     host.append(canvas);
     change({ shown: true, expanded: false });
-    return;
+    return { first: scene.shown };
   }
   const mine = ++turn;
-  const [{ startScene }, { loadFiles }, { makeSound }] = await Promise.all([
-    import("./scene"),
-    import("./model"),
-    import("./sound"),
-  ]);
-  const files = await loadFiles();
+  const [{ startScene }, { loadFiles }, { makeSound }] = await loadPlayer();
   // The lettering on the player is drawn with the site's own typefaces.
-  await document.fonts?.load('500 24px "Funnel Display"').catch(() => {});
-  if (mine !== turn) return;
+  const [files] = await Promise.all([loadFiles(), loadLetters('500 24px "Funnel Display"')]);
+  if (mine !== turn) return null;
   canvas = makeCanvas();
   host.append(canvas);
   const sound = makeSound((seconds) => scene?.hearAt(seconds), VOLUME);
   stopSound = sound.stop;
-  scene = startScene({
-    canvas, files, records, sound, spare,
-    still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    volume: VOLUME,
-    onStatus: (status) => change({ status }),
-    onPoint: (pointed) => change({ pointed }),
-    onVolume: (volume) => change({ volume }),
-  });
+  try {
+    scene = startScene({
+      canvas, files, records, sound, spare,
+      still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      volume: VOLUME,
+      onStatus: (status) => change({ status }),
+      onPoint: (pointed) => change({ pointed }),
+      onVolume: (volume) => change({ volume }),
+    });
+  } catch (error) {
+    endSession();
+    throw error;
+  }
   change({ ready: true, shown: true });
+  return { first: scene.shown };
 };
 
 /** The player scrolls in or out of view. While it plays, the bar takes over. */

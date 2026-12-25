@@ -7,6 +7,9 @@ export const UNIT = 100;
 /** Its thickness in the room: paper between two sheets of clear plastic. */
 export const THICK = 0.085;
 
+/** Below this width the words are above the card, and not beside it. */
+export const SMALL = 620;
+
 /** The hole that the strap goes through. */
 export const SLOT = { x: 221, y: 46, width: 124, height: 34 };
 export const STRAP = { width: 0.98, length: 1.72, thick: 0.028 };
