@@ -9,6 +9,7 @@ import {
   Vector2,
   Vector3,
   type MeshStandardMaterial,
+  type WebGLRenderer,
 } from "three";
 import { paint } from "../player/looks";
 import type { Sizes } from "./parts";
@@ -18,7 +19,11 @@ import { drawStrip, LEAN, makeStrip, STRIP, STRIP_PICTURE } from "./strip";
 const FOOT = -0.3;
 
 /** The strip in the tray. `material` is the paper that it is printed on. */
-export const makeTray = (material: MeshStandardMaterial, sizes: Sizes) => {
+export const makeTray = (
+  renderer: Pick<WebGLRenderer, "localClippingEnabled">,
+  material: MeshStandardMaterial,
+  sizes: Sizes
+) => {
   const { tray, mouth, deep } = sizes;
   // The strip, and the soft shade it leaves on the steel behind it.
   const sheet = document.createElement("canvas");
@@ -28,6 +33,8 @@ export const makeTray = (material: MeshStandardMaterial, sizes: Sizes) => {
   photos.anisotropy = 16;
   material.map = photos;
   // It comes through the top of the tray; what is higher is inside the wall.
+  // The renderer only cuts it when it is told to look for that.
+  renderer.localClippingEnabled = true;
   material.clippingPlanes = [new Plane(new Vector3(0, -1, 0), tray[1] + mouth[1] / 2)];
   material.clipShadows = true;
   const strip = new Mesh(makeStrip(FOOT, -deep + 0.1), material);
