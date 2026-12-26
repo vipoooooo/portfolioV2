@@ -16,17 +16,16 @@ const around = (boxes: number[][]): Box => [
 /** What stays in the picture while photos are taken, and when they arrive. */
 export const stopsFor = (layout: LayoutName): [camera: Box, tray: Box] => {
   const { window, flashes, plate, sign, tray } = SIZES[layout];
-  const [base, low, ...more] = PANELS[layout].boards.map(({ area }) => area);
-  const [under, end = under] = PANELS[layout].makers.map(({ x, y, size }) => [x, y, 13 * size, 1.4 * size]);
-  const camera = [window, ...flashes, plate, base, under];
+  const { boards: [{ area: base }, { area: low }], maker, glide } = PANELS[layout];
+  const name = [maker.x, maker.y, 13 * maker.size, 1.4 * maker.size];
+  const camera = [window, ...flashes, plate, base, name];
   // Large screens show everything at once, so the view never has to move.
   if (layout === "wide") {
-    const all = around([...camera, sign, tray, low]);
+    const all = around([...camera, ...(sign ? [sign] : []), tray, low]);
     return [all, all];
   }
-  const near = around([sign, tray, low, ...more, end]);
-  // The upper part of the sign may leave the picture, as if one stands close.
-  return [around(camera), [near[0], near[1], near[2], near[3] - 0.18]];
+  const [x, y, ...size] = base;
+  return [around(camera), around([[x, y + glide, ...size], tray, low])];
 };
 
 /** Looks at the red wall; see `aim`. */

@@ -19,7 +19,8 @@ export interface Sizes {
   lamps: number[][];
   /** Its middle, and its radius. */
   button: number[];
-  sign: number[];
+  /** The steel plate above the tray. Phones have none. */
+  sign: number[] | null;
   signFace: number;
   tray: number[];
   mouth: number[];

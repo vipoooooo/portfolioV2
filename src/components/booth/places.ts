@@ -22,19 +22,19 @@ interface Dial {
  * most of it is on the machine twice.
  */
 interface Panel {
-  /** Steel plates, with a screw at each end or in each corner. */
-  boards: { area: Area; screws: 0 | 2 | 4 }[];
+  /** Steel plates, with a screw at each end or in each corner. The first one is for the sign. */
+  boards: { area: Area; screws: 2 | 4 }[];
   /** The dark glass with letters that glow. */
   sign: Area;
-  /** The same above the tray, where phones do not see the other one. */
-  trayGlass: Area | null;
+  /** So far the sign, with its plate, moves along to the tray. Phones never see both places at once. */
+  glide: number;
   dials: Dial[];
   stop: { x: number; y: number; r: number };
   save: { area: Area; word: string; size: number };
   /** The tiny button that fills the screen, and lets go of it again. */
   keys: { x: number; y: number; r: number; words: [page: string, full: string]; size: number }[];
-  /** Who made it, painted on the wall below the machine. */
-  makers: { x: number; y: number; size: number }[];
+  /** Who made it, painted on the wall. `strong` is how well it can be seen, up to 1. */
+  maker: { x: number; y: number; size: number; strong: number };
   /** The big button once more, for four more photos. */
   again: { x: number; y: number; r: number; low: number } | null;
 }
@@ -52,33 +52,29 @@ export const PANELS: Record<LayoutName, Panel> = {
       { area: [WIDE.tray[0], -4.785, 2.75, 0.72], screws: 2 },
     ],
     sign: [-2.63, -4.785, 5.47, 0.42],
-    trayGlass: null,
+    glide: 0,
     dials: [{ x: 0.985, y: -3.065, r: 0.35, label: [0.985, -3.805, 1.1, 0.25], face: WIDE.face }],
     stop: { x: lampsOf("wide") - 0.3, y: -3.705, r: 0.115 },
     save: { area: [WIDE.tray[0], -4.785, 1.7, 0.4], word: "SAVE STRIP", size: 0.19 },
     keys: [{ x: 0.36, y: -4.785, r: 0.095, words: ["FULL SCREEN", "CLOSE"], size: 0.125 }],
-    makers: [{ x: WIDE.window[0], y: -5.43, size: 0.16 }],
+    maker: { x: WIDE.window[0], y: -5.43, size: 0.16, strong: 0.5 },
     again: null,
   },
   tall: {
     boards: [
       { area: [0, -5.5, 5.3, 0.8], screws: 2 },
       { area: [0, -16.82, 5.3, 1.5], screws: 4 },
-      { area: [-1.93, TALL.sign[1], 1.24, 0.62], screws: 0 },
     ],
     sign: [-0.565, -5.5, 3.41, 0.46],
-    trayGlass: [TALL.sign[0], TALL.sign[1], 1.62, 0.86],
+    glide: -2.975,
     dials: [
       { x: 1.68, y: -3.83, r: 0.33, label: [1.68, -4.52, 1.12, 0.25], face: TALL.face },
       { x: -1.72, y: -16.63, r: 0.33, label: [-1.72, -17.31, 1.12, 0.25], face: FACE },
     ],
     stop: { x: lampsOf("tall") - 0.3, y: -4.45, r: 0.115 },
     save: { area: [0, -16.84, 1.7, 0.72], word: "SAVE", size: 0.3 },
-    keys: [
-      { x: 1.42, y: -5.5, r: 0.105, words: ["FULL", "CLOSE"], size: 0.14 },
-      { x: -2.33, y: TALL.sign[1], r: 0.105, words: ["FULL", "CLOSE"], size: 0.14 },
-    ],
-    makers: [{ x: 0, y: -6.2, size: 0.19 }, { x: 0, y: -17.87, size: 0.19 }],
+    keys: [{ x: 1.42, y: -5.5, r: 0.105, words: ["FULL", "CLOSE"], size: 0.14 }],
+    maker: { x: 0, y: 5.13, size: 0.15, strong: 0.3 },
     again: { x: 1.72, y: -16.68, r: 0.3, low: -17.31 },
   },
 };
@@ -89,7 +85,7 @@ export const panelFor = (layout: LayoutName, alone: boolean): Panel => {
   if (!alone) return panel;
   const [x, y, wide, high] = panel.sign;
   const middle = panel.boards[0].area[0];
-  return { ...panel, keys: [], boards: panel.boards.slice(0, 2), sign: [middle, y, wide + 2 * (middle - x), high] };
+  return { ...panel, keys: [], sign: [middle, y, wide + 2 * (middle - x), high] };
 };
 
 /** Where a finger finds a part. Tiny parts are found from further away. */
@@ -101,7 +97,7 @@ export interface Spot {
 }
 
 export const spotsOf = (layout: LayoutName, alone = false): Spot[] => {
-  const { boards, dials, stop, save, keys, makers, again } = panelFor(layout, alone);
+  const { boards, dials, stop, save, keys, maker, again, glide } = panelFor(layout, alone);
   const [x, y, r] = SIZES[layout].button;
   /** On large screens everything is seen all the time. */
   const at = (i: number) => (layout === "wide" ? [0, 1] : [i]);
@@ -115,11 +111,13 @@ export const spotsOf = (layout: LayoutName, alone = false): Spot[] => {
     }),
     { name: "stop", area: [stop.x + 0.28, stop.y - 0.03, 1.15, 0.56], stops: at(0) },
     { name: "save", area: [save.area[0], save.area[1], save.area[2] + 0.2, save.area[3] + 0.3], stops: at(1) },
-    ...keys.map(({ x, y, words, size }, i): Spot => {
+    ...keys.flatMap(({ x, y, words, size }): Spot[] => {
       const wide = 0.3 + Math.max(...words.map((word) => word.length)) * size * 0.92;
-      return { name: "key", area: [x - 0.18 + wide / 2, y, wide, high], stops: at(i) };
+      const key = (down: number, stops: number[]): Spot => ({ name: "key", area: [x - 0.18 + wide / 2, y + down, wide, high], stops });
+      // It moves along with the sign.
+      return glide ? [key(0, [0]), key(glide, [1])] : [key(0, [0, 1])];
     }),
     // It leads to the portfolio, and there it is only a name.
-    ...(alone ? makers : []).map(({ x, y, size }, i): Spot => ({ name: "maker", area: [x, y - 0.02, size * 13, 0.54], stops: at(i) })),
+    ...(alone ? [{ name: "maker" as const, area: [maker.x, maker.y - 0.02, maker.size * 13, 0.54] as Area, stops: at(0) }] : []),
   ];
 };

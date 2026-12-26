@@ -24,8 +24,7 @@ export const makeLetters = (layout: LayoutName, sizes: Sizes) => {
     return mesh;
   };
   const words = [
-    // On phones there is glass instead, with letters that glow.
-    ...(layout === "tall" ? [] : [print(
+    ...(sign ? [print(
       stamp(sign.slice(2), 420, [
         ["PHOTOS", 0.2, 0, 0.42], ["DELIVERED HERE", 0.168, 0, 0.165], ["IN 4 SECONDS", 0.168, 0, -0.07],
       ], (pen, unit) => {
@@ -40,7 +39,7 @@ export const makeLetters = (layout: LayoutName, sizes: Sizes) => {
         pen.fill();
       }),
       sign, sizes.signFace
-    )]),
+    )] : []),
     print(
       stamp(plate.slice(2), layout === "wide" ? 260 : 340, [
         ...sizes.lamps.map(([x, y], i): [string, number, number, number] =>

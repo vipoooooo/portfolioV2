@@ -26,20 +26,24 @@ export interface Meaning {
 export const makePanel = (layout: LayoutName, materials: Materials, alone: boolean) => {
   const kit = makeKit(materials);
   const { put, keep } = kit;
-  const { boards, sign: glass, trayGlass, dials, stop, save, keys, makers, again } = panelFor(layout, alone);
-  const { face, signFace } = SIZES[layout];
-  const objects: Object3D[] = boards.flatMap(({ area, screws }) => kit.board(area, screws, FACE));
+  const { boards, sign: glass, dials, stop, save, keys, maker, again, glide } = panelFor(layout, alone);
+  const { face } = SIZES[layout];
+  const [under, ...others] = boards.map(({ area, screws }) => kit.board(area, screws, FACE));
+  const objects: Object3D[] = others.flat();
+  /** The sign and all that is on its plate: on phones it moves along to the tray. */
+  const slide = new Group();
   /** What moves when a part is pushed, and how far it can. */
   const movers: { name: PartName; thing: Object3D; from: number; deep: number }[] = [];
-  const moves = (name: PartName, thing: Object3D, deep = PUSH) => {
+  const moves = (name: PartName, thing: Object3D, deep = PUSH, on?: Group) => {
     movers.push({ name, thing, from: thing.position.z, deep });
-    objects.push(thing);
+    if (on) on.add(thing);
+    else objects.push(thing);
   };
 
-  const glasses = [makeSign(kit, glass, FACE)];
-  if (trayGlass) glasses.push(makeSign(kit, trayGlass, signFace, true));
+  const sign = makeSign(kit, glass, FACE);
+  slide.add(...under, ...sign.objects);
   const dial = makeDials(kit, dials);
-  objects.push(...glasses.flatMap(({ objects }) => objects), ...dial.objects);
+  objects.push(slide, ...dial.objects);
 
   // Stop: a small red lens, with a lamp in it for as long as it can be used.
   const red = keep(nearRoom(new MeshPhysicalMaterial({
@@ -77,13 +81,15 @@ export const makePanel = (layout: LayoutName, materials: Materials, alone: boole
   const signs: { thing: Object3D; when: (now: Meaning) => boolean }[] = [];
   for (const { x, y, r, words, size } of keys) {
     const pin = kit.knob(x, y, FACE, r, kit.steel);
-    objects.push(...pin.still);
-    moves("key", pin.top);
+    slide.add(...pin.still);
+    moves("key", pin.top, PUSH, slide);
     const word = (text: string) => kit.letters(text, size, x + r + 0.09, y, FACE, { left: true });
     const [page, back] = words.map(word);
     signs.push({ thing: page, when: ({ full }) => !full }, { thing: back, when: ({ full }) => full });
   }
-  objects.push(...signs.map(({ thing }) => thing), ...makers.map(({ x, y, size }) => kit.painted("Manufactured by Viphou", size, x, y)));
+  // `add` without anything would complain.
+  if (signs.length) slide.add(...signs.map(({ thing }) => thing));
+  objects.push(kit.painted("Manufactured by Viphou", maker.size, maker.x, maker.y, maker.strong));
 
   if (again) {
     const dome = kit.knob(again.x, again.y, FACE, again.r, materials.button);
@@ -98,11 +104,12 @@ export const makePanel = (layout: LayoutName, materials: Materials, alone: boole
 
   return {
     objects,
-    say: (text: string) => glasses.forEach(({ say }) => say(text)),
+    say: sign.say,
     mean,
     setFilm: dial.write,
-    /** `dark` is how dark the room is. */
-    set: ({ knob, pushed, stop, save }: Panel, dark: number) => {
+    /** `dark` is how dark the room is, `focus` as in `Show`. */
+    set: ({ knob, pushed, stop, save }: Panel, dark: number, focus: number) => {
+      slide.position.y = glide * focus;
       dial.set(knob, dark);
       for (const { name, thing, from, deep } of movers) thing.position.z = from - deep * (pushed[name] ?? 0);
       kit.boards.emissiveIntensity = 0.13 * dark;

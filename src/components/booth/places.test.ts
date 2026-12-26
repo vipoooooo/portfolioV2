@@ -50,7 +50,7 @@ it("lets everyone do everything at both stops of a phone", () => {
   expect(at(1, false)).toEqual(new Set(["button", "dial", "save", "key"]));
   // A page of its own has nothing to fill, but it leads to the portfolio.
   expect(at(0, true)).toEqual(new Set(["button", "dial", "stop", "maker"]));
-  expect(at(1, true)).toEqual(new Set(["button", "dial", "save", "maker"]));
+  expect(at(1, true)).toEqual(new Set(["button", "dial", "save"]));
 });
 
 it.each(["wide", "tall"] as const)("keeps the sign of the %s booth on its plate, next to the tiny button", (layout) => {
@@ -63,18 +63,46 @@ it.each(["wide", "tall"] as const)("keeps the sign of the %s booth on its plate,
   }
 });
 
-it("tells people on a phone what to do at both stops", () => {
-  const [x, y, wide, high] = PANELS.tall.trayGlass!;
-  const plate = SIZES.tall.sign;
-  // It lies on the steel above the tray, between the screws.
-  expect([x, y]).toEqual(plate.slice(0, 2));
-  expect(wide).toBeLessThan(plate[2] - 0.3);
-  expect(high).toBeLessThan(plate[3] - 0.2);
-  expect(PANELS.wide.trayGlass).toBeNull();
+describe.each([
+  [343, 610], [320, 568], [360, 800], [390, 664], [390, 844], [430, 932], [600, 1000],
+])("a phone of %i by %i", (width, height) => {
+  const { camera, look } = makeView("tall");
+  /** How far down the picture something is, from 0 to 1. */
+  const at = (stop: number, y: number) => {
+    look(width, height, { above: 26, below: 26, aside: 16 }, stop, [0, 0]);
+    return (1 - new Vector3(0, y, 0.15).project(camera).y) / 2;
+  };
+  const { boards: [[, sign, , high]], glide } = { ...PANELS.tall, boards: PANELS.tall.boards.map(({ area }) => area) };
+
+  it("has the sign that speaks at both stops", () => {
+    expect(at(0, sign - high / 2)).toBeLessThan(1);
+    expect(at(1, sign + glide + high / 2)).toBeGreaterThan(0);
+  });
+
+  it("only shows the camera or the tray, and never both", () => {
+    const { plate, tray } = SIZES.tall;
+    expect(at(0, tray[1] + tray[3] / 2)).toBeGreaterThan(1);
+    expect(at(1, plate[1] - plate[3] / 2)).toBeLessThan(0);
+  });
 });
 
-it("has the name of the maker right below the camera", () => {
-  for (const layout of ["wide", "tall"] as const) expect(PANELS[layout].makers[0].x).toBe(SIZES[layout].window[0]);
+it("lets the sign glide over nothing but wall", () => {
+  const { boards: [{ area: [, y, , high] }], glide } = PANELS.tall;
+  const { plate, tray } = SIZES.tall;
+  expect(y + high / 2).toBeLessThan(plate[1] - plate[3] / 2);
+  expect(y + glide - high / 2).toBeGreaterThan(tray[1] + tray[3] / 2);
+  expect(PANELS.wide.glide).toBe(0);
+});
+
+it("has the name of the maker right below the camera on large screens, and above it on phones", () => {
+  const { wide, tall } = PANELS;
+  expect(wide.maker.x).toBe(SIZES.wide.window[0]);
+  expect(wide.maker.y).toBeLessThan(wide.boards[0].area[1]);
+  const [x, y, , high] = SIZES.tall.flashes[0];
+  expect(tall.maker.x).toBe(x);
+  expect(tall.maker.y).toBeGreaterThan(y + high / 2);
+  // Quieter there.
+  expect(tall.maker.strong).toBeLessThan(wide.maker.strong);
 });
 
 it("has room for the new plates below the old ones", () => {

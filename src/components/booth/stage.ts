@@ -142,7 +142,7 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
     burst.intensity = (26 + 12 * dark) * show.flash;
 
     mirror.set(show);
-    panel.set({ ...show.panel, pushed: { ...show.panel.pushed, button: show.pressed } }, dark);
+    panel.set({ ...show.panel, pushed: { ...show.panel.pushed, button: show.pressed } }, dark, show.focus);
     tray.place(show.strip, show.tilt);
     const now = [x, y, wide, show.pressed, lamp > 0, show.panel.knob, ...Object.values(show.panel.pushed)].join();
     if (now !== shadows) renderer.shadowMap.needsUpdate = true;
