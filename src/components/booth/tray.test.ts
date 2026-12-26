@@ -1,4 +1,4 @@
-import { MeshStandardMaterial, Vector3 } from "three";
+import { MeshStandardMaterial, Raycaster, Vector3 } from "three";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { restoreBrowser, stubBrowser } from "../../test/browser";
 import { SIZES } from "./parts";
@@ -18,4 +18,22 @@ it.each(["wide", "tall"] as const)("hides the strip above the opening of the %s 
   const [cut] = paper.clippingPlanes ?? [];
   expect(cut.distanceToPoint(new Vector3(0, top + 0.01, 0))).toBeLessThan(0);
   expect(cut.distanceToPoint(new Vector3(0, top - 0.01, 0))).toBeGreaterThan(0);
+});
+
+it("never lets one strip cut through another, also while one is pulled up or falls", () => {
+  const sizes = SIZES.tall;
+  const { place, strips } = makeTray({ localClippingEnabled: false }, new MeshStandardMaterial(), sizes);
+  const paper = { drop: 1, x: 0, lean: 0, lift: 0, depth: 0 };
+  const rays = new Raycaster();
+  for (const moved of [{ lift: 0.55 }, { lift: 0.2 }, { drop: 0.8 }, { drop: 0.95 }])
+    for (const depth of [0, 1]) {
+      place([{ ...paper, ...moved, depth }, { ...paper, depth: 1 - depth }, { ...paper, drop: 0 }]);
+      strips.forEach((strip) => strip.updateMatrixWorld());
+      const [floor, top] = [sizes.tray[1] - 2, sizes.tray[1] + 2.4];
+      for (let y = floor; y < top; y += 0.1) {
+        rays.set(new Vector3(sizes.tray[0], y, 5), new Vector3(0, 0, -1));
+        const seen = rays.intersectObjects(strips.slice(0, 2), false);
+        if (seen.length === 2) expect(seen[0].object, `at ${y}`).toBe(strips[depth]);
+      }
+    }
 });

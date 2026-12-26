@@ -8,7 +8,8 @@ import { cubeOf, FILMS } from "./films";
 import { watchHands } from "./hands";
 import type { Files } from "./model";
 import type { Meaning } from "./panel";
-import { SHOTS, type LayoutName } from "./parts";
+import { SHOTS, SIZES, type LayoutName } from "./parts";
+import { Stack } from "./stack";
 import { FACE, spotsOf, type PartName } from "./places";
 import { Session, type News, type Phase } from "./session";
 import type { Sound } from "./sound";
@@ -24,8 +25,8 @@ export interface Place {
   width: number;
   height: number;
 }
-/** Where the parts are that can be used now. */
-export type Places = Partial<Record<PartName, Place>>;
+/** Where the parts are that can be used now; `strips` is the tray, when there are several. */
+export type Places = Partial<Record<PartName | "strips", Place>>;
 
 /** What the page tells the machine. */
 export interface Say extends Meaning {
@@ -50,10 +51,14 @@ interface Parts {
   onTrouble: (trouble: Trouble) => void;
   onPlaces: (places: Places) => void;
   onFilm: (film: number) => void;
-  /** The strip to take home, once it is made. */
-  onPrinted: (strip: Promise<HTMLCanvasElement>) => void;
-  /** Someone wants to keep the strip. */
-  onSave: () => void;
+  /** The strip on this paper to take home, once it is made. */
+  onPrinted: (slot: number, strip: Promise<HTMLCanvasElement>) => void;
+  /** What is in the tray, the one in front first, and where the eye goes; see `Moment` in `words`. */
+  onView: (strips: number, stop: 0 | 1 | null) => void;
+  /** Another strip came to the front. */
+  onPick: () => void;
+  /** Someone wants to keep these, from old to new. */
+  onSave: (slots: number[]) => void;
   /** Someone pressed the tiny button, or the name of the maker. */
   onKey: () => void;
   onMaker: () => void;
@@ -70,6 +75,14 @@ export interface Photo {
   paper: HTMLCanvasElement;
 }
 
+/** The four photos of one strip. */
+interface Roll {
+  photos: Photo[];
+  film: number;
+  /** So long ago it changed, or null when it is a file already. */
+  changed: number | null;
+}
+
 /** Longest step that is worked out at once, in seconds. */
 const STEP = 0.25;
 /** A tab may be out of sight for so long before the camera goes off, in milliseconds. */
@@ -80,11 +93,19 @@ const PATIENCE = 90;
 const SETTLED = 0.35;
 /** Between two films that are made ready ahead, in milliseconds. */
 const REST = 60;
+/** The big button does not stop what it has only just begun, in milliseconds. */
+const TWICE = 500;
+/** How far ahead a push of the finger counts, in seconds. */
+const THROW = 0.18;
+/** So much of the way is enough to go on to the other half. */
+const ENOUGH = 0.12;
+/** How far the view gives way beyond its ends. */
+const STIFF = 0.22;
 /** How white the picture turns when it flashes; softer for those who asked. */
 const VEIL = { quick: 0.6, still: 0.35 };
 
 export const startScene = ({
-  canvas, veil, files, layout, alone = false, still, sound, spare, onPhase, onTrouble, onPlaces, onFilm, onPrinted, onSave, onKey, onMaker, film,
+  canvas, veil, files, layout, alone = false, still, sound, spare, onPhase, onTrouble, onPlaces, onFilm, onPrinted, onView, onPick, onSave, onKey, onMaker, film,
 }: Parts) => {
   const session = new Session(still);
   const controls = new Controls(film, still);
@@ -92,6 +113,9 @@ export const startScene = ({
   const stage = makeStage(canvas, files, layout, alone);
   const listeners = new AbortController();
   const { signal } = listeners;
+  const stack = new Stack(still);
+  const rolls: Roll[] = [];
+  const tall = layout === "tall";
   let warm = false;
   let seen = false;
 
@@ -127,44 +151,138 @@ export const startScene = ({
     }, REST);
   };
 
-  // --- The strip, on the film that is in the machine now.
-  /** So long ago the strip changed, or null when it is a file already. */
-  let changed: number | null = null;
-  const drawStrip = () =>
-    stage.printStrip((pen, shot) => photos[shot] && pen.drawImage(photos[shot].paper, 0, 0, frames[shot].width, frames[shot].height));
-  const develop = (photo: Photo) => {
-    photo.film = controls.film;
-    photo.paper = printOn(FILMS[photo.film], photo.small, photo.light, photos.indexOf(photo) + 1);
+  // --- The strips. Each keeps its own film; the dial changes the one in front.
+  const front = () => (stack.front === null ? null : rolls[stack.front]);
+  const drawStrip = (slot: number) =>
+    stage.printStrip(slot, (pen, shot) => {
+      const photo = rolls[slot].photos[shot];
+      if (photo) pen.drawImage(photo.paper, 0, 0, frames[shot].width, frames[shot].height);
+    });
+  const develop = (photo: Photo, film: number, shot: number) => {
+    photo.film = film;
+    photo.paper = printOn(FILMS[film], photo.small, photo.light, shot + 1);
   };
-  const isPrinted = () => (session.phase === "printing" || session.phase === "done") && photos.length === SHOTS;
-  const stale = () => (isPrinted() ? photos.find(({ film }) => film !== controls.film) : undefined);
-  const handOver = () => {
-    if (changed === null || session.phase !== "done") return;
-    changed = null;
-    onPrinted(makeKeepsake(FILMS[controls.film], [...photos]));
+  /** The next photo that is not yet on the film of its strip. */
+  const stale = () => {
+    for (const slot of stack.order) {
+      const { photos, film } = rolls[slot];
+      const shot = photos.findIndex((photo) => photo.film !== film);
+      if (shot >= 0) return { slot, shot };
+    }
+    return null;
+  };
+  const developNext = ({ slot, shot }: { slot: number; shot: number }) => {
+    develop(rolls[slot].photos[shot], rolls[slot].film, shot);
+    rolls[slot].changed = 0;
+  };
+  /** Whether the strips can be taken: none of them is still being printed. */
+  const isOpen = () => stack.order.length > 0 && session.phase !== "printing";
+  const handOver = (slot: number) => {
+    const { photos, film, changed } = rolls[slot];
+    if (changed === null || !isOpen()) return;
+    rolls[slot].changed = null;
+    onPrinted(slot, makeKeepsake(FILMS[film], [...photos]));
   };
   /** One photo at a time, so that the dial keeps turning smoothly. */
   const redevelop = (seconds: number) => {
     const old = stale();
     if (old) {
-      develop(old);
-      drawStrip();
-      changed = 0;
-    } else if (changed !== null && (changed += seconds) >= SETTLED) handOver();
+      developNext(old);
+      drawStrip(old.slot);
+      return;
+    }
+    for (const slot of stack.order) {
+      const roll = rolls[slot];
+      if (roll.changed !== null && (roll.changed += seconds) >= SETTLED) handOver(slot);
+    }
   };
   /** Everything that is still to do, at once. */
-  const finishStrip = () => {
+  const finishStrips = () => {
+    const done = new Set<number>();
     for (let old = stale(); old; old = stale()) {
-      develop(old);
-      changed = 0;
+      developNext(old);
+      done.add(old.slot);
     }
-    drawStrip();
+    done.forEach(drawStrip);
   };
-  const save = () => {
-    if (session.phase !== "done") return;
-    if (stale()) finishStrip();
-    handOver();
-    onSave();
+  const save = (all = false) => {
+    if (!isOpen()) return;
+    finishStrips();
+    // From old to new, which is from the left to the right.
+    const slots = all ? stack.byAge : [stack.front!];
+    slots.forEach(handOver);
+    onSave(slots);
+  };
+  /** The four photos go on a paper of their own. */
+  const printRoll = () => {
+    const slot = stack.add();
+    rolls[slot] = { photos, film: controls.film, changed: 0 };
+    photos = [];
+    finishStrips();
+    drawStrip(slot);
+  };
+
+  // --- What the eye sees. On phones that is the camera or the tray, and each has a dial.
+  /** The film for the next photos, while the other dial shows that of a strip. */
+  let loaded = film;
+  const dialTo = (next: number) => {
+    if (next === controls.film) return;
+    controls.turnTo(next);
+    stage.setFilm(next);
+    onFilm(next);
+  };
+  const pick = (slot: number) => {
+    if (!isOpen()) return;
+    if (slot === stack.front) return save();
+    stack.pick(slot);
+    sound.play("slide");
+    dialTo(rolls[slot].film);
+    onPick();
+    tell([]);
+    wake();
+  };
+  let stop = 0;
+  /** The eye went to the other half of the machine. */
+  const arrive = () => {
+    if (!tall || stop === session.stop) return;
+    stop = session.stop;
+    if (stop === 1) {
+      // Nobody can see themselves from down there.
+      if (session.phase === "ready") leave();
+      loaded = controls.film;
+      const roll = front();
+      if (roll) dialTo(roll.film);
+    } else dialTo(loaded);
+  };
+  let full = false;
+  /** Whether there is another half to go to now. */
+  const canLook = () =>
+    tall && !["asking", "posing"].includes(session.phase) && !(session.phase === "printing" && photos.length) &&
+    (alone || full || stack.order.length > 0);
+  let began = 0;
+  const drag = {
+    // Where the page can scroll, it only stays for what is really there.
+    may: (down: number) => canLook() && (alone || full || down < 0 === (session.stop === 0)),
+    start: () => (began = session.focus),
+    move: (down: number) => {
+      const to = began - down / stage.travel();
+      const inside = Math.min(Math.max(to, 0), 1);
+      session.drag(inside + (to - inside) * STIFF);
+      wake();
+    },
+    end: (speed: number) => {
+      const push = -speed / stage.travel();
+      const far = session.focus + push * THROW - session.stop;
+      session.go(Math.abs(far) > ENOUGH && far < 0 === (session.stop === 1) ? 1 - session.stop : session.stop, push);
+      tell([]);
+      wake();
+    },
+  };
+  const lookAway = () => {
+    if (!canLook()) return;
+    session.go(1 - session.stop);
+    tell([]);
+    wake();
   };
 
   const sendAway = () => {
@@ -186,7 +304,14 @@ export const startScene = ({
     wake();
   };
 
+  let pressed = 0;
   const begin = async () => {
+    // The same button stops it, but not with the second half of a double tap.
+    if (session.phase === "asking" || session.phase === "posing") {
+      if (performance.now() - pressed > TWICE) leave();
+      return;
+    }
+    pressed = performance.now();
     // They have seen themselves, and picked a film.
     if (session.phase === "ready") {
       session.start();
@@ -199,7 +324,6 @@ export const startScene = ({
     const turn = ++turns;
     prepare();
     photos = [];
-    changed = null;
     session.ask();
     tell([]);
     wake();
@@ -238,11 +362,13 @@ export const startScene = ({
     const small = takePhoto(still, [width, height]);
     const photo: Photo = { raw, small, light: exposure.light, film: -1, paper: small };
     photos.push(photo);
-    develop(photo);
+    develop(photo, controls.film, photos.length - 1);
     // It stays on the glass for a moment, so that everyone sees what it became.
     stage.showLive(still);
     // Four are enough: from here on nobody is looking.
-    if (photos.length === SHOTS) sendAway();
+    if (photos.length < SHOTS) return;
+    sendAway();
+    stack.makeRoom();
   };
 
   let told = "";
@@ -256,29 +382,30 @@ export const startScene = ({
       }
       if (one === "thaw") stage.showLive(sitter);
       if (one === "print") {
-        finishStrip();
+        printRoll();
         sound.play("print");
       }
       if (one === "land") sound.play("land");
       if (one === "done") {
         stage.showLive(null);
-        changed = 0;
-        if (!stale()) handOver();
+        stack.land();
       }
     }
-    const now = `${session.phase} ${session.taken}`;
+    arrive();
+    const now = [session.phase, session.taken, session.stop, ...stack.order].join();
     if (now === told) return;
     told = now;
-    controls.light(session.phase);
+    controls.light(session.phase, isOpen() ? stack.order.length : 0);
     place();
+    onView(stack.order.length, tall ? (session.stop as 0 | 1) : null);
     onPhase(session.phase, session.taken);
   };
 
   const draw = () => {
     if (!warm) return;
     veil.style.opacity = String(session.flash * (still ? VEIL.still : VEIL.quick));
-    const { pressed, flash, focus, live, strip, tilt, lamps, count } = session;
-    stage.draw({ pressed, flash, focus, live: Math.max(live, trial.shown), strip, tilt, lamps, count, lean: hands.lean, panel: controls }, evening);
+    const { pressed, flash, focus, live, lamps, count } = session;
+    stage.draw({ pressed, flash, focus, live: Math.max(live, trial.shown), papers: stack.papers, lamps, count, lean: hands.lean, panel: controls }, evening);
   };
 
   let frame = 0;
@@ -286,7 +413,10 @@ export const startScene = ({
   const tick = (time: number) => {
     const seconds = Math.min(Math.max((time - last) / 1000, 0), STEP);
     last = time;
-    tell(session.step(seconds));
+    const news = session.step(seconds);
+    stack.follow(session.strip, session.tilt);
+    tell(news);
+    stack.step(seconds);
     evening.step(seconds);
     hands.follow(seconds);
     controls.step(seconds);
@@ -295,7 +425,8 @@ export const startScene = ({
     if (sitter) stage.setLight(exposure.follow(sitter, seconds, time));
     if (session.phase === "ready" && (waited += seconds) > PATIENCE) leave();
     if (seen) draw();
-    const resting = session.resting && evening.resting && hands.resting && controls.resting && trial.resting && changed === null && !stale();
+    const resting = session.resting && evening.resting && hands.resting && controls.resting && trial.resting && stack.resting &&
+      !stack.order.some((slot) => rolls[slot].changed !== null) && !stale();
     frame = resting ? 0 : requestAnimationFrame(tick);
   };
   const wake = () => {
@@ -306,11 +437,13 @@ export const startScene = ({
 
   /** Tells the page where everything is, seen from the stop that the eye goes to. */
   const place = () => {
-    const stop = isPrinted() ? 1 : 0;
-    stage.look(stop);
+    stage.look(session.stop);
     const places: Places = {};
-    for (const { name, area: [x, y, wide, high], stops } of spotsOf(layout, alone)) {
-      if (!stops.includes(stop) || places[name]) continue;
+    const { tray, mouth } = SIZES[layout];
+    const several = { name: "strips" as const, area: [tray[0], tray[1], ...mouth], stops: isOpen() && stack.order.length > 1 ? [0, 1] : [] };
+    for (const { name, area: [x, y, wide, high], stops } of [...spotsOf(layout, alone), several]) {
+      if (!stops.includes(session.stop)) continue;
+      if (name === "look" && !canLook()) continue;
       const from = stage.onPicture(new Vector3(x - wide / 2, y + high / 2, FACE));
       const to = stage.onPicture(new Vector3(x + wide / 2, y - high / 2, FACE));
       places[name] = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2, width: to.x - from.x, height: to.y - from.y };
@@ -329,9 +462,10 @@ export const startScene = ({
 
   // --- What hands do.
   const works = (part: PartName) => {
-    if (part === "stop") return isSitting();
-    if (part === "save") return session.phase === "done";
-    if (part === "button") return ["idle", "ready", "done"].includes(session.phase);
+    if (part === "save") return isOpen();
+    if (part === "all") return isOpen() && stack.order.length > 1;
+    if (part === "look") return canLook();
+    if (part === "button") return session.phase !== "printing";
     return true;
   };
   const release = (meant: boolean) => {
@@ -348,16 +482,20 @@ export const startScene = ({
     if (!by) return;
     controls.turn(by);
     stage.setFilm(controls.film);
+    const roll = front();
+    // The other dial is for the next photos, and leaves the strips alone.
+    if (roll && !isSitting() && (!tall || session.stop === 1)) roll.film = controls.film;
     sound.play("notch");
     onFilm(controls.film);
     waited = 0;
-    if (session.phase === "idle" || session.phase === "done") trial.start(photos.at(-1));
+    if (session.phase === "idle" || session.phase === "done") trial.start(front()?.photos.at(-1));
     wake();
   };
   const act = (part: PartName) => {
     if (!works(part)) return;
-    if (part === "stop") leave();
     if (part === "save") save();
+    if (part === "all") save(true);
+    if (part === "look") lookAway();
     if (part === "key") onKey();
     if (part === "maker") onMaker();
   };
@@ -368,7 +506,7 @@ export const startScene = ({
       prepare();
       if (part === "button") return press();
       // The dial turns, and the name is only paint.
-      if (part === "dial" || part === "maker") return;
+      if (part === "dial" || part === "maker" || part === "look") return;
       controls.held = part;
       sound.play("key");
       wake();
@@ -379,9 +517,15 @@ export const startScene = ({
       if (meant) act(part);
       wake();
     },
-    strip: () => (session.phase === "done" ? stage.strip : null),
-    onSave: save,
+    strips: () => (isOpen() ? stack.order.map((slot) => ({ slot, thing: stage.strips[slot] })) : []),
+    onStrip: pick,
+    drag,
   });
+
+  // Whoever has a wheel and a narrow window can use that, where no page scrolls.
+  canvas.addEventListener("wheel", ({ deltaY }) => {
+    if ((alone || full) && canLook() && deltaY > 0 === (session.stop === 0)) lookAway();
+  }, { signal, passive: true });
 
   // --- When nobody can be sitting there any more, the camera goes off.
   let hidden: ReturnType<typeof setTimeout> | undefined;
@@ -438,10 +582,13 @@ export const startScene = ({
       void begin();
     },
     leave,
-    save: () => {
+    save: (all = false) => {
       sound.unlock();
-      save();
+      save(all);
     },
+    /** The other half of the machine, and the strip at the very back. */
+    lookAway,
+    pickNext: () => stack.order.length > 1 && pick(stack.order.at(-1)!),
     /** Puts another film in. */
     setFilm: (next: number) => {
       sound.unlock();
@@ -451,6 +598,10 @@ export const startScene = ({
     /** What stands on the sign, and what the tiny button is for. */
     say: ({ text, ...now }: Say) => {
       stage.mean(now);
+      if (full !== now.full) {
+        full = now.full;
+        place();
+      }
       stage.say(text);
       draw();
     },

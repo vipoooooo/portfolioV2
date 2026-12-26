@@ -28,9 +28,10 @@ const arrive = () => {
   const { camera, look } = makeView("tall");
   look(WIDTH, HEIGHT, { above: 26, below: 26, aside: 16 }, 0, [0, 0]);
   const told = { press: vi.fn(), release: vi.fn(), turn: vi.fn() };
+  const drag = { may: vi.fn((down: number) => down < 0), start: vi.fn(), move: vi.fn(), end: vi.fn() };
   const hands = watchHands({
     canvas, camera, signal: listeners.current.signal, still: true, layout: "tall", alone: true,
-    unlock: () => {}, works: () => true, strip: () => null, onSave: () => {}, wake: () => {}, ...told,
+    unlock: () => {}, works: () => true, strips: () => [], onStrip: () => {}, wake: () => {}, ...told, drag,
   });
   /** A finger somewhere on the machine. */
   const finger = (kind: string, x: number, y: number, pointerId = 1) => {
@@ -38,7 +39,7 @@ const arrive = () => {
     const place = { clientX: ((at.x + 1) / 2) * WIDTH, clientY: ((1 - at.y) / 2) * HEIGHT };
     return Object.assign(new MouseEvent(kind, { bubbles: true, button: 0, ...place }), { pointerId, pointerType: "touch" }) as unknown as PointerEvent;
   };
-  return { ...told, canvas, grip, hands, finger };
+  return { ...told, drag, canvas, grip, hands, finger };
 };
 const { x, y } = PANELS.tall.dials[0];
 
@@ -82,4 +83,32 @@ it("does not let go when another finger is lifted", () => {
   grip.dispatchEvent(finger("pointerup", x, y, 2));
   expect(turn).not.toHaveBeenCalled();
   expect(release).not.toHaveBeenCalled();
+});
+
+const [bx, by] = SIZES.tall.button;
+it("drags the view, and does not press what the finger landed on", () => {
+  const { canvas, finger, drag, release } = arrive();
+  canvas.dispatchEvent(finger("pointerdown", bx, by));
+  // The finger goes up, which is further along the wall.
+  for (const up of [1, 2, 3]) canvas.dispatchEvent(finger("pointermove", bx, by + up));
+  expect(release).toHaveBeenCalledExactlyOnceWith("button", false);
+  expect(drag.start).toHaveBeenCalledOnce();
+  expect(drag.move.mock.lastCall![0]).toBeLessThan(-100);
+  canvas.dispatchEvent(finger("pointerup", bx, by + 3));
+  expect(drag.end).toHaveBeenCalledOnce();
+  expect(release).toHaveBeenCalledOnce();
+});
+
+it("lets the page scroll where there is nothing to see, and claims the finger where there is", () => {
+  const { canvas, finger } = arrive();
+  const move = (dy: number) => {
+    canvas.dispatchEvent(finger("pointerdown", 0, 0));
+    const start = finger("pointermove", 0, 0);
+    const touch = Object.assign(new Event("touchmove", { cancelable: true }), { touches: [{ clientX: start.clientX, clientY: start.clientY + dy }] });
+    canvas.dispatchEvent(touch);
+    canvas.dispatchEvent(finger("pointerup", 0, 0));
+    return touch.defaultPrevented;
+  };
+  expect(move(12)).toBe(false);
+  expect(move(-12)).toBe(true);
 });

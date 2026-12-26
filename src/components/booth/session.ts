@@ -20,6 +20,8 @@ const FEED = 1.1;
 const FALL = 0.36;
 const FED = 0.2;
 const GLIDE = 1.15;
+/** How firmly the view goes on after a finger let go of it. */
+const FIRM = 110;
 /** How much of its speed the paper keeps when it lands. */
 const HOP = 0.22;
 const PULL = (2 * (1 - FED)) / FALL ** 2;
@@ -48,11 +50,15 @@ export class Session {
 
   private readonly still: boolean;
   private clock = 0;
+  /** The clock one step ago, so that each moment comes once only. */
+  private before = 0;
   private news: News[] = [];
   private glide = { from: 0, to: 0, since: GLIDE };
+  /** So fast the view moves after a finger let go, or null when nobody pushed it. */
+  private push: number | null = null;
   private speed = 0;
   private swing = 0;
-  private paper: "none" | "feeding" | "falling" | "leaving" | "still" = "none";
+  private paper: "none" | "feeding" | "falling" | "still" = "none";
 
   constructor(still = false) {
     this.still = still;
@@ -68,8 +74,9 @@ export class Session {
     this.phase = "asking";
     this.taken = 0;
     this.look(0);
-    if (this.paper !== "none") this.paper = "leaving";
-    this.speed = 0;
+    // What was printed before stays in the tray, and is no longer this one.
+    this.paper = "none";
+    this.strip = this.tilt = this.speed = this.swing = 0;
   }
 
   /** The camera is on, and nothing is counted yet. */
@@ -82,17 +89,35 @@ export class Session {
     this.clock = this.taken = this.count = 0;
   }
 
+  /** The stop that the view is at, or goes to: the camera, 0, or the tray, 1. */
+  get stop() {
+    return this.glide.to;
+  }
+
+  /** A finger holds the view. */
+  drag(focus: number) {
+    this.push = null;
+    this.focus = focus;
+    this.glide = { from: focus, to: this.glide.to, since: GLIDE };
+  }
+
+  /** The view goes on to a stop by itself, as fast as it was pushed. */
+  go(to: number, speed = 0) {
+    this.glide = { from: this.focus, to, since: GLIDE };
+    this.push = this.still ? null : speed;
+    if (this.still) this.focus = to;
+  }
+
   /** Back to how it was before the press. What was printed stays. */
   cancel() {
     this.phase = "idle";
     this.clock = this.taken = this.count = this.flash = 0;
-    this.look(0);
   }
 
   get resting() {
     return (
       this.phase !== "ready" && this.phase !== "posing" && this.phase !== "printing" && !this.news.length && !this.flash &&
-      this.glide.since >= GLIDE && (this.paper === "none" || this.paper === "still") && this.live === 0 &&
+      this.glide.since >= GLIDE && this.push === null && (this.paper === "none" || this.paper === "still") && this.live === 0 &&
       this.pressed === (this.held ? 1 : 0) && this.lamps.every((lamp, i) => lamp === (i < this.taken ? 1 : 0))
     );
   }
@@ -106,6 +131,7 @@ export class Session {
 
   private look(to: number) {
     if (to === this.glide.to) return;
+    this.push = null;
     this.glide = { from: this.focus, to, since: this.still ? GLIDE : 0 };
     if (this.still) this.focus = to;
   }
@@ -115,6 +141,7 @@ export class Session {
       const next = to + (from - to) * Math.exp(-pace * s);
       return Math.abs(next - to) < NEAR ? to : next;
     };
+    this.before = this.clock;
     this.clock += s;
     if (this.phase === "posing") this.pose();
     if (this.phase === "printing") this.print();
@@ -123,6 +150,11 @@ export class Session {
       this.glide.since += s;
       const part = inOut(Math.min(this.glide.since / GLIDE, 1));
       this.focus = this.glide.from + (this.glide.to - this.glide.from) * part;
+    }
+    if (this.push !== null) {
+      this.push += (FIRM * (this.glide.to - this.focus) - 2 * Math.sqrt(FIRM) * this.push) * s;
+      this.focus += this.push * s;
+      if (Math.abs(this.glide.to - this.focus) < 0.0005 && Math.abs(this.push) < 0.005) [this.focus, this.push] = [this.glide.to, null];
     }
     this.pressed = toward(this.pressed, this.held ? 1 : 0, this.held ? 70 : 24);
     // Bright at once, and gone softly. Softer still for those who asked.
@@ -134,7 +166,7 @@ export class Session {
 
   private pose() {
     const since = this.clock - (this.taken ? POSE : LEAD);
-    if (this.taken && this.clock >= FREEZE && this.clock - FINE < FREEZE) this.news.push("thaw");
+    if (this.taken && this.clock >= FREEZE && this.before < FREEZE) this.news.push("thaw");
     if (since < 0) return;
     const count = COUNTS - Math.floor(since / BEAT);
     if (count === this.count) return;
@@ -151,7 +183,7 @@ export class Session {
   }
 
   private print() {
-    const passed = (at: number) => this.clock >= at && this.clock - FINE < at;
+    const passed = (at: number) => this.clock >= at && this.before < at;
     if (passed(START)) {
       this.news.push("print");
       this.look(1);
@@ -170,12 +202,6 @@ export class Session {
       // The printer works line by line, which can be seen.
       const fed = Math.min((this.clock - (START + PRINT - FALL - FEED)) / FEED, 1);
       this.strip = FED * (Math.floor(fed * 7) + Math.min((fed * 7 % 1) * 2.4, 1)) / 7;
-      return;
-    }
-    if (this.paper === "leaving") {
-      this.speed += 9 * s;
-      this.strip = this.still ? 0 : Math.max(this.strip - this.speed * s, 0);
-      if (this.strip === 0) this.paper = "none";
       return;
     }
     this.speed += PULL * s;

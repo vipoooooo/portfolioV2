@@ -15,11 +15,12 @@ interface Parts {
   onFilm: (film: number) => void;
   onKey: () => void;
   onMaker: () => void;
-  onPrinted: (strip: Promise<HTMLCanvasElement>) => void;
-  onSave: () => void;
+  onPrinted: (slot: number, strip: Promise<HTMLCanvasElement>) => void;
+  onView: (strips: number, stop: 0 | 1 | null) => void;
+  onSave: (slots: number[]) => void;
 }
 const { startScene, controls, stopSound, loadFiles, saveStrip, toFile } = vi.hoisted(() => {
-  const controls = { press: vi.fn(), release: vi.fn(), begin: vi.fn(), leave: vi.fn(), fit: vi.fn(), stop: vi.fn(), save: vi.fn(), setFilm: vi.fn(), say: vi.fn(), grab: vi.fn() };
+  const controls = { press: vi.fn(), release: vi.fn(), begin: vi.fn(), leave: vi.fn(), fit: vi.fn(), stop: vi.fn(), save: vi.fn(), setFilm: vi.fn(), lookAway: vi.fn(), pickNext: vi.fn(), say: vi.fn(), grab: vi.fn() };
   return {
     controls, stopSound: vi.fn(), loadFiles: vi.fn(), saveStrip: vi.fn(), toFile: vi.fn(),
     startScene: vi.fn((parts: Parts) => (void parts, controls)),
@@ -28,7 +29,7 @@ const { startScene, controls, stopSound, loadFiles, saveStrip, toFile } = vi.hoi
 vi.mock("./scene", () => ({ startScene }));
 vi.mock("./model", () => ({ loadFiles }));
 vi.mock("./sound", () => ({ makeSound: () => ({ stop: stopSound, unlock: vi.fn(), hush: vi.fn() }) }));
-vi.mock("./save", () => ({ saveStrip, toFile }));
+vi.mock("./save", () => ({ saveStrips: saveStrip, toFile, nameFor: (i: number, all: number) => (all > 1 ? `strip-${i + 1}.jpg` : "strip.jpg") }));
 
 let near: () => void;
 const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 30))));
@@ -39,11 +40,12 @@ const arrive = async (alone = false) => {
   render(<PhotoBooth alone={alone} />);
   act(() => near());
   await settle();
-  act(() => parts().onPlaces(Object.fromEntries(["button", "dial", "stop", "save", "key", "maker"].map((name) => [name, spot]))));
+  act(() => parts().onPlaces(Object.fromEntries(["button", "dial", "save", "all", "look", "strips", "key", "maker"].map((name) => [name, spot]))));
 };
 const finish = () => {
   act(() => parts().onPhase("done", 4));
-  act(() => parts().onPrinted(Promise.resolve(document.createElement("canvas"))));
+  act(() => parts().onView(1, 1));
+  act(() => parts().onPrinted(0, Promise.resolve(document.createElement("canvas"))));
 };
 
 const prepare = (reducedMotion = false) => {
@@ -122,11 +124,10 @@ describe("PhotoBooth", () => {
     expect(controls.begin).toHaveBeenCalledOnce();
   });
 
-  it("asks for a film while the glass is a mirror, and can be stopped there", async () => {
+  it("asks for a film while the glass is a mirror", async () => {
     await arrive();
     act(() => parts().onPhase("ready", 0));
     expect(screen.getByRole("status").textContent).toMatch(/camera is on.*dial/i);
-    expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Take them now" }));
     expect(controls.begin).toHaveBeenCalledOnce();
   });
@@ -136,7 +137,7 @@ describe("PhotoBooth", () => {
     act(() => parts().onPhase("posing", 1));
     expect(screen.getByRole("status").textContent).toMatch(/Photo 2 of 4/);
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
-    expect(controls.leave).toHaveBeenCalledOnce();
+    expect(controls.begin).toHaveBeenCalledOnce();
   });
 
   it.each([["refused", /said no/], ["none", /can’t find a camera/], ["busy", /camera is busy/]] as const)(
@@ -167,13 +168,28 @@ describe("PhotoBooth", () => {
     finish();
     fireEvent.click(screen.getByRole("button", { name: "Save the strip" }));
     expect(controls.save).toHaveBeenCalledOnce();
-    act(() => parts().onSave());
-    await waitFor(() => expect(saveStrip).toHaveBeenCalledWith(file));
+    act(() => parts().onSave([0]));
+    await waitFor(() => expect(saveStrip).toHaveBeenCalledOnce());
+    expect(saveStrip.mock.lastCall![0].map(({ name }: File) => name)).toEqual(["strip.jpg"]);
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/in your downloads/));
     fireEvent.click(screen.getByRole("button", { name: "Take four more" }));
     expect(controls.begin).toHaveBeenCalledOnce();
-    act(() => parts().onPhase("asking", 0));
-    expect(screen.queryByRole("button", { name: "Save the strip" })).toBeNull();
+  });
+
+  it("has a way to each strip and to each half of the machine without a finger", async () => {
+    await arrive();
+    finish();
+    expect(screen.queryByRole("button", { name: /Save all/ })).toBeNull();
+    act(() => parts().onView(2, 1));
+    act(() => parts().onPrinted(1, Promise.resolve(document.createElement("canvas"))));
+    fireEvent.click(screen.getByRole("button", { name: "Save all 2 strips" }));
+    expect(controls.save).toHaveBeenCalledWith(true);
+    act(() => parts().onSave([0, 1]));
+    await waitFor(() => expect(saveStrip.mock.lastCall![0]).toHaveLength(2));
+    fireEvent.click(screen.getByRole("button", { name: "Show another strip" }));
+    expect(controls.pickNext).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Back to the camera" }));
+    expect(controls.lookAway).toHaveBeenCalledOnce();
   });
 
   it("keeps quick taps on the dial to itself, so that Safari does not zoom instead", async () => {

@@ -39,8 +39,7 @@ SPEC = {
     "tall": dict(
         window=(0, 0.36, 5.3, 6.8), flashes=[(0, 4.41, 5.3, 0.86)],
         plate=(0, -4.03, 5.3, 1.54), lamps=0.36, sides=1.72,
-        # The sign that speaks glides down to the tray here, so there is no plate.
-        sign=None, tray=(0, -12.475, 2.75, 6.6),
+        sign=(0, -8.2, 2.1, 1.35), tray=(0, -12.475, 2.75, 6.6),
     ),
 }[LAYOUT]
 WINDOW, FLASHES, PLATE, SIGN, TRAY = (SPEC[name] for name in ("window", "flashes", "plate", "sign", "tray"))
@@ -128,9 +127,8 @@ def sheet(at, size, thick, mat, radius=0.05):
 # --- The tray where the photos arrive, and the sign above it.
 rim(TRAY[:2], TRAY[2:], BAND)
 recess(TRAY[:2], (TRAY[2] - 2 * BAND, TRAY[3] - 2 * BAND), DEEP, "tray", "tray", slope=SLOPE)
-if SIGN:
-    sheet(SIGN[:2], SIGN[2:], 0.035, "plate", 0.03)
-for sx in (-1, 1) if SIGN else ():
+sheet(SIGN[:2], SIGN[2:], 0.035, "plate", 0.03)
+for sx in (-1, 1):
     for sy in (-1, 1):
         screw(SIGN[0] + sx * (SIGN[2] / 2 - 0.13), SIGN[1] + sy * (SIGN[3] / 2 - 0.13), 0.035, 0.3 + sx * 0.5 + sy * 0.9, 0.042)
 
@@ -224,7 +222,7 @@ button = joined["button"].copy()
 bpy.context.collection.objects.link(button)
 button.location = (bx, by, P)
 stand_ins.append(button)
-boxes = [WINDOW, *FLASHES, PLATE, *([SIGN] if SIGN else []), TRAY]
+boxes = [WINDOW, *FLASHES, PLATE, SIGN, TRAY]
 left, right = min(b[0] - b[2] / 2 for b in boxes), max(b[0] + b[2] / 2 for b in boxes)
 low, high = min(b[1] - b[3] / 2 for b in boxes), max(b[1] + b[3] / 2 for b in boxes)
 WALL = [(left + right) / 2, (low + high) / 2, right - left + 1.6, high - low + 1.6]

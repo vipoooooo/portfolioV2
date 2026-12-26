@@ -2,8 +2,8 @@ import { PRINT } from "./session";
 
 const RATE = 24000;
 
-export type Noise = "press" | "key" | "notch" | "count" | "last" | "shoot" | "print" | "land";
-const LOUDNESS: Record<Noise, number> = { press: 0.3, key: 0.2, notch: 0.13, count: 0.09, last: 0.09, shoot: 0.34, print: 0.13, land: 0.3 };
+export type Noise = "press" | "key" | "notch" | "count" | "last" | "shoot" | "print" | "land" | "slide";
+const LOUDNESS: Record<Noise, number> = { press: 0.3, key: 0.2, notch: 0.13, count: 0.09, last: 0.09, shoot: 0.34, print: 0.13, land: 0.3, slide: 0.16 };
 
 const make = (long: number, at: (t: number, noise: number) => number) =>
   Float32Array.from({ length: Math.round(RATE * long) }, (_, i) => {
@@ -60,6 +60,14 @@ const RECIPES: Record<Noise, () => Float32Array> = {
       dull += (noise - dull) * 0.6;
       const hop = burst(t, 0.012) + 0.4 * burst(t - 0.16, 0.012);
       return dull * hop + ring(t, 640, 0.03) * 0.2 + ring(t, 1530, 0.05) * 0.1 + ring(t - 0.16, 640, 0.02) * 0.08;
+    });
+  },
+  // Paper that is pulled out from between paper.
+  slide: () => {
+    let dull = 0;
+    return make(0.34, (t, noise) => {
+      dull += (noise - dull) * 0.42;
+      return dull * (0.7 * Math.sin(Math.PI * Math.min(t / 0.2, 1)) + 1.1 * burst(t - 0.27, 0.012));
     });
   },
 };

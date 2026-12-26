@@ -4,9 +4,8 @@ import { SHOTS } from "./parts";
 /** The strip of photos: how wide and how long, in tens of centimetres. */
 export const STRIP = { width: 1, length: 5.3 };
 const STEPS = 24;
-/** It leans to the right, and its middle comes forward a little. */
-export const LEAN = -0.112;
-const BOW = 0.07;
+/** Its middle comes forward a little. */
+export const BOW = 0.07;
 
 /** So many times larger the picture is that people take home. */
 export const LARGE = 2;
@@ -21,19 +20,20 @@ export const frames = Array.from({ length: SHOTS }, (_, i) => {
   return { x: EDGE, y: GAP * 0.7 + i * (high + GAP), width: width - 2 * EDGE, height: high };
 });
 
-/** A strip that stands in the tray: its foot in front, its head at the back. */
-export const makeStrip = (foot: number, head: number) => {
+/** A strip that stands in the tray: its foot in front, its head at the back. It may be larger, in the same plane. */
+export const makeStrip = (foot: number, head: number, [wide, long] = [1, 1]) => {
   const shape = new BufferGeometry();
   const points = new BufferAttribute(new Float32Array((STEPS + 1) * 2 * 3), 3);
   const picture = new BufferAttribute(new Float32Array((STEPS + 1) * 2 * 2), 2);
   for (let i = 0; i <= STEPS; i++) {
     const t = i / STEPS;
+    const on = 0.5 + (t - 0.5) * long;
     for (const side of [0, 1]) {
       points.setXYZ(
         i * 2 + side,
-        (side - 0.5) * STRIP.width,
-        (t - 0.5) * STRIP.length,
-        foot + (head - foot) * t + BOW * Math.sin(t * Math.PI) + (side ? 0.012 : 0) * t
+        (side - 0.5) * STRIP.width * wide,
+        (on - 0.5) * STRIP.length,
+        foot + (head - foot) * on + BOW * Math.sin(on * Math.PI) + (side ? 0.012 : 0) * on
       );
       picture.setXY(i * 2 + side, side, t);
     }

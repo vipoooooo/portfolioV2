@@ -2,12 +2,17 @@ import type { Trouble } from "./camera";
 import { SHOTS } from "./parts";
 import type { Saved } from "./save";
 import type { Phase } from "./session";
+import { HOLDS } from "./stack";
 
 interface Moment {
   phase: Phase;
   taken: number;
   trouble: Trouble | null;
   saved: Saved | null;
+  /** How many strips are in the tray. */
+  strips: number;
+  /** On phones: what is seen, the camera, 0, or the tray, 1. Large screens show both. */
+  stop: 0 | 1 | null;
 }
 
 interface Words {
@@ -34,7 +39,7 @@ const TROUBLES: Record<Trouble, Words> = {
 };
 
 /** What the booth says, for every moment. */
-export const wordsFor = ({ phase, taken, trouble, saved }: Moment): Words => {
+export const wordsFor = ({ phase, taken, trouble, saved, strips, stop }: Moment): Words => {
   if (phase === "asking")
     return { sign: ["Allow the camera", "Only you see the photos"], spoken: "Allow the camera. Your photos stay on your device." };
   if (phase === "ready")
@@ -44,16 +49,25 @@ export const wordsFor = ({ phase, taken, trouble, saved }: Moment): Words => {
     };
   if (phase === "posing") {
     const photo = `Photo ${Math.min(taken + 1, SHOTS)} of ${SHOTS}.`;
-    return { sign: [`${photo} Smile!`], spoken: `${photo} Look into the glass.` };
+    return { sign: [`${photo} Smile!`, "Press again to stop"], spoken: `${photo} Look into the glass.` };
   }
   if (phase === "printing")
     return { sign: ["Printing your photos", "The camera is off"], spoken: "Printing. Four seconds. The camera is already off." };
-  if (phase === "done" && saved === "saved")
-    return { sign: ["It’s in your downloads", `Press for ${SHOTS} more`], spoken: `It’s in your downloads. Press the button for ${SHOTS} more.` };
-  if (phase === "done" && saved === "shared")
-    return { sign: [`Press for ${SHOTS} more`, "Try another film"], spoken: `Done. Press the button for ${SHOTS} more.` };
-  if (phase === "done")
-    return { sign: ["Save your strip", "Try another film", `Press for ${SHOTS} more`], spoken: "There you are. Save the strip, or turn the dial for another film." };
-  if (trouble) return TROUBLES[trouble];
-  return { sign: ["Press the big button", `Get ${SHOTS} photos`], spoken: "" };
+  if (trouble && stop !== 1) return TROUBLES[trouble];
+  if (!strips) {
+    // Someone went to see where the photos arrive.
+    if (stop === 1) return { sign: ["Your photos land here", "Drag down to start"], spoken: "Nothing here yet. The photos arrive in this tray." };
+    return { sign: ["Press the big button", `Get ${SHOTS} photos`], spoken: "" };
+  }
+  const many = strips > 1;
+  const more = stop === 1 ? `Drag down for ${SHOTS} more` : `Press for ${SHOTS} more`;
+  const full = strips === HOLDS ? ["The oldest strip goes"] : [];
+  if (stop === 0)
+    return { sign: [more, ...full, `Drag up for your strip${many ? "s" : ""}`], spoken: `Press the button for ${SHOTS} more.` };
+  if (saved === "saved")
+    return { sign: [many ? "Saved to downloads" : "It’s in your downloads", more], spoken: `It’s in your downloads. ${more}.` };
+  if (saved === "shared") return { sign: [more, "Try another film"], spoken: `Done. ${more}.` };
+  if (many)
+    return { sign: ["Tap a strip to pick it", "Save it, or save all", more], spoken: `There you are: ${strips} strips. Save the one in front, or all of them.` };
+  return { sign: ["Save your strip", "Try another film", more], spoken: "There you are. Save the strip, or turn the dial for another film." };
 };

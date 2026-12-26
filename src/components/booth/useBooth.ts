@@ -25,22 +25,24 @@ interface Parts {
   /** Nothing loads before its size is known. */
   layout: LayoutName | null;
   spare: (width: number) => Spare;
-  onSave: () => void;
+  onSave: (slots: number[]) => void;
   onKey: () => void;
   onMaker: () => void;
   /** It is a page of its own, so nobody else has to wait. */
   alone?: boolean;
-  /** Nothing is on paper any more. */
+  /** Something else is in front, or on its way, than what was saved. */
   onAnew: () => void;
 }
 
 /** Loads the booth, and follows what it does. */
 export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...calls }: Parts) => {
   const boothRef = React.useRef<BoothScene | null>(null);
-  /** The strip as a file, made ahead of the press on save. Only in memory. */
-  const fileRef = React.useRef<Promise<File> | null>(null);
+  /** The strips as files, made ahead of the press on save. Only in memory. */
+  const filesRef = React.useRef(new Map<number, Promise<File>>());
   const [moment, setMoment] = React.useState(FRESH);
   const [places, setPlaces] = React.useState<Places | null>(null);
+  /** How many strips there are, and what is seen; see `Moment` in `words`. */
+  const [view, setView] = React.useState<{ strips: number; stop: 0 | 1 | null }>({ strips: 0, stop: null });
   const [film, setFilm] = React.useState(FIRST);
   /** What the machine has to say now, also for one that comes later. */
   const sayRef = React.useRef<Say | null>(null);
@@ -73,21 +75,23 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
           filmRef.current = next;
           setFilm(next);
         },
-        onSave: () => callsRef.current.onSave(),
+        onSave: (slots) => callsRef.current.onSave(slots),
         onKey: () => callsRef.current.onKey(),
         onMaker: () => callsRef.current.onMaker(),
         onPhase: (phase, taken) => {
           setMoment((was) => ({ state: phase, taken, trouble: phase === "asking" ? null : was.trouble }));
           if (phase !== "asking") return;
-          fileRef.current = null;
           callsRef.current.onAnew();
         },
         onTrouble: (trouble) => setMoment((was) => ({ ...was, trouble })),
         onPlaces: setPlaces,
-        onPrinted: (strip) => {
-          fileRef.current = strip.then((sheet) => toFile(sheet));
+        onView: (strips, stop) => setView((was) => (was.strips === strips && was.stop === stop ? was : { strips, stop })),
+        onPick: () => callsRef.current.onAnew(),
+        onPrinted: (slot, strip) => {
+          const file = strip.then((sheet) => toFile(sheet));
+          filesRef.current.set(slot, file);
           // Whoever saves finds out; until then nobody has to know.
-          fileRef.current.catch(() => {});
+          file.catch(() => {});
         },
       });
       boothRef.current = booth;
@@ -95,11 +99,13 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
       return {
         shown: booth.shown,
         stop: () => {
-          boothRef.current = fileRef.current = null;
+          boothRef.current = null;
+          filesRef.current.clear();
           booth.stop();
           sound.hush();
           sound.stop();
           setMoment(FRESH);
+          setView({ strips: 0, stop: null });
           setPlaces(null);
         },
       };
@@ -112,5 +118,5 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
     sayRef.current = now;
     boothRef.current?.say(now);
   }, []);
-  return { ...piece, ...moment, film, files, boothRef, fileRef, places, fit, say };
+  return { ...piece, ...moment, ...view, film, files, boothRef, filesRef, places, fit, say };
 };

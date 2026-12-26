@@ -39,6 +39,16 @@ describe("Session", () => {
     expect(session.resting).toBe(true);
   });
 
+  it("prints once, however uneven the pictures come", () => {
+    for (let i = 0; i < 40; i++) {
+      const session = new Session();
+      session.start();
+      let prints = 0;
+      for (let at = 0; at < 22; at += 0.0171 + i * 0.00037) prints += session.step(0.0171 + i * 0.00037).filter((news) => news === "print").length;
+      expect(prints).toBe(1);
+    }
+  });
+
   it("never flashes more than once in a second", () => {
     const session = new Session();
     session.start();
@@ -70,15 +80,32 @@ describe("Session", () => {
     expect(session).toMatchObject({ phase: "idle", taken: 0, live: 0, focus: 0, strip: 0, resting: true });
   });
 
-  it("clears the tray before it starts again", () => {
+  it("prints again, and leaves what is in the tray alone", () => {
     const session = new Session();
     session.start();
     run(session, 25);
     session.ask();
     run(session, 2);
-    expect(session).toMatchObject({ phase: "asking", strip: 0, focus: 0, resting: true });
+    expect(session).toMatchObject({ phase: "asking", focus: 0, resting: true });
     session.start();
     run(session, 25);
-    expect(session).toMatchObject({ phase: "done", strip: 1 });
+    expect(session).toMatchObject({ phase: "done", strip: 1, focus: 1 });
+  });
+
+  it("follows a finger from the camera to the tray, and goes on by itself", () => {
+    const session = new Session();
+    session.drag(0.3);
+    session.step(1 / 60);
+    expect(session.focus).toBe(0.3);
+    session.go(1, 2);
+    expect(session.stop).toBe(1);
+    let most = 0;
+    for (let i = 0; i < 120; i++) {
+      session.step(1 / 60);
+      most = Math.max(most, session.focus);
+    }
+    expect(session).toMatchObject({ focus: 1, resting: true });
+    // It stops there, and does not swing past it.
+    expect(most).toBeLessThan(1.02);
   });
 });
