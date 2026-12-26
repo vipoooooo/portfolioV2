@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { develop, levelsOf, PLAIN } from "./develop";
+import { develop, levelsFor, levelsOf, PLAIN, SOFT, type Levels } from "./develop";
 import { FILMS } from "./films";
 
 const counts = (from: number, to: number) => Array.from({ length: 64 }, (_, i) => (i >= from * 63 && i <= to * 63 ? 10 : 0));
@@ -19,6 +19,15 @@ describe("developing", () => {
       expect(dark).toBeGreaterThanOrEqual(0);
     }
     expect(levelsOf(new Array(64).fill(0))).toEqual([0, 1]);
+  });
+
+  it("is gentle in colour, so that a face does not burn out", () => {
+    const face = counts(0.3, 0.8);
+    const seen = (levels: Levels) => (0.75 - levels[0]) / (levels[1] - levels[0]);
+    const [mono, plain] = FILMS;
+    const light = { hard: levelsOf(face), soft: levelsOf(face, SOFT) };
+    expect(seen(levelsFor(mono, light))).toBeGreaterThan(seen(levelsFor(plain, light)) + 0.05);
+    expect(light.soft[1] - light.soft[0]).toBeGreaterThanOrEqual(0.63);
   });
 
   const [mono, plain] = FILMS;

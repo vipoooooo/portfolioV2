@@ -7,6 +7,8 @@ export interface Film {
   text: string;
   /** How rough the paper looks. */
   grain: number;
+  /** It has one ink, so it takes the full contrast of a real booth. */
+  hard?: boolean;
   /** What becomes of a colour. All from 0 to 1. */
   from: (light: Rgb) => Rgb;
 }
@@ -114,7 +116,7 @@ const toned = (inks: Rgb[]) => (light: Rgb): Rgb => {
 /** They go around the dial like the hours, with the first one at the top. */
 export const FILMS: Film[] = [
   {
-    id: "mono", name: "Mono", text: "How it all began", grain: 15,
+    id: "mono", name: "Mono", text: "How it all began", grain: 15, hard: true,
     from: (light) => {
       const grey = greyOf(light);
       return [grey, grey, grey];
@@ -177,7 +179,10 @@ export const FILMS: Film[] = [
       low: [0.035, -0.012], high: [0.014, 0.034],
     }),
   },
-  { id: "sepia", name: "Sepia", text: "Like your grandparents", grain: 14, from: toned([[36, 23, 15], [156, 118, 86], [252, 240, 220]]) },
+  {
+    id: "sepia", name: "Sepia", text: "Like your grandparents", grain: 14, hard: true,
+    from: toned([[36, 23, 15], [156, 118, 86], [252, 240, 220]]),
+  },
 ];
 /** The one that is in the machine when someone comes. */
 export const FIRST = FILMS.findIndex(({ id }) => id === "soft");

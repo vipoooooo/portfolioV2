@@ -1,6 +1,7 @@
 import { SHOTS } from "./parts";
 
-export type Phase = "idle" | "asking" | "posing" | "printing" | "done";
+/** `ready`: the glass is a mirror, until someone presses once more. */
+export type Phase = "idle" | "asking" | "ready" | "posing" | "printing" | "done";
 /** What can be heard, or must be done, after a step. */
 export type News = "press" | "count" | "shoot" | "thaw" | "print" | "land" | "done";
 
@@ -71,6 +72,11 @@ export class Session {
     this.speed = 0;
   }
 
+  /** The camera is on, and nothing is counted yet. */
+  sit() {
+    this.phase = "ready";
+  }
+
   start() {
     this.phase = "posing";
     this.clock = this.taken = this.count = 0;
@@ -85,7 +91,7 @@ export class Session {
 
   get resting() {
     return (
-      this.phase !== "posing" && this.phase !== "printing" && !this.news.length && !this.flash &&
+      this.phase !== "ready" && this.phase !== "posing" && this.phase !== "printing" && !this.news.length && !this.flash &&
       this.glide.since >= GLIDE && (this.paper === "none" || this.paper === "still") && this.live === 0 &&
       this.pressed === (this.held ? 1 : 0) && this.lamps.every((lamp, i) => lamp === (i < this.taken ? 1 : 0))
     );
@@ -121,7 +127,7 @@ export class Session {
     this.pressed = toward(this.pressed, this.held ? 1 : 0, this.held ? 70 : 24);
     // Bright at once, and gone softly. Softer still for those who asked.
     this.flash = toward(this.flash, 0, this.still ? 4 : 9);
-    const seen = this.phase === "posing" || (this.phase === "printing" && this.clock < START);
+    const seen = this.phase === "ready" || this.phase === "posing" || (this.phase === "printing" && this.clock < START);
     this.live = toward(this.live, seen ? 1 : 0, 7);
     this.lamps = this.lamps.map((lamp, i) => toward(lamp, i < this.taken ? 1 : 0, 14));
   }

@@ -1,6 +1,6 @@
-import { CanvasTexture, VideoTexture, type Texture } from "three";
+import { CanvasTexture, LinearMipmapLinearFilter, VideoTexture, type Texture } from "three";
 import { cover, type Picture } from "./camera";
-import type { Levels } from "./develop";
+import { EVEN, levelsFor } from "./develop";
 import { cubeOf, FILMS, FIRST } from "./films";
 import { makeMark } from "./mark";
 import type { makeModel } from "./model";
@@ -19,6 +19,9 @@ export const makeMirror = (behind: Behind, opening: number[]) => {
     let picture = pictures.get(source);
     if (!picture) {
       picture = source instanceof HTMLVideoElement ? new VideoTexture(source) : new CanvasTexture(source);
+      // A sharp camera has more dots than the glass on a phone, and they would flicker.
+      picture.generateMipmaps = true;
+      picture.minFilter = LinearMipmapLinearFilter;
       pictures.set(source, picture);
     }
     return picture;
@@ -32,11 +35,19 @@ export const makeMirror = (behind: Behind, opening: number[]) => {
 
   /** So rough the grain is on the glass, next to that on the paper. */
   const GRAIN = 1 / 200;
-  const setFilm = (film: number) => {
+  let light = EVEN;
+  let film = FILMS[FIRST];
+  const setLevels = () => {
+    const [dark, bright] = levelsFor(film, light);
+    behind.levels.value.set(dark, bright, 0, 0);
+  };
+  const setFilm = (next: number) => {
+    film = FILMS[next];
     const cube = behind.film.value;
-    cube.image.data = cubeOf(FILMS[film]);
+    cube.image.data = cubeOf(film);
     cube.needsUpdate = true;
-    behind.grain.value = FILMS[film].grain * GRAIN;
+    behind.grain.value = film.grain * GRAIN;
+    setLevels();
   };
   setFilm(FIRST);
 
@@ -51,8 +62,9 @@ export const makeMirror = (behind: Behind, opening: number[]) => {
       if (!sitter) forget();
     },
     /** How dark and how bright the light on the sitter is. */
-    setLevels: ([dark, bright]: Levels) => {
-      behind.levels.value.set(dark, bright, 0, 0);
+    setLight: (next: typeof light) => {
+      light = next;
+      setLevels();
     },
     set: ({ live, count }: { live: number; count: number }) => {
       behind.shown.value = behind.live.value ? live : 0;

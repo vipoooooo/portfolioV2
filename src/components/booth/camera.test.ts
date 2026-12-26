@@ -25,6 +25,8 @@ describe("openCamera", () => {
     const lost = vi.fn();
     const sitter = await openCamera(lost);
     expect(ask).toHaveBeenCalledWith(expect.objectContaining({ audio: false }));
+    // An upright part of anything smaller looks bad on the glass.
+    expect(ask.mock.lastCall).toMatchObject([{ video: { width: { ideal: 1920 }, height: { ideal: 1440 } } }]);
     sitter.close();
     for (const track of tracks) expect(track.stop).toHaveBeenCalledOnce();
     tracks[0].dispatchEvent(new Event("ended"));
@@ -64,7 +66,7 @@ it("cuts the middle out of a picture, wide or high", () => {
 });
 
 describe("saveStrip", () => {
-  const file = new File(["x"], NAME, { type: "image/png" });
+  const file = new File(["x"], NAME, { type: "image/jpeg" });
   const onPhone = (phone: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: phone }));
   const share = vi.fn();
   let clicked: ReturnType<typeof vi.spyOn>;

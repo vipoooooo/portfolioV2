@@ -47,6 +47,11 @@ export const wordsFor = ({ phase, taken, trouble, saved, copied, film, link }: M
   if (copied === "no") return { sign: [link], spoken: `The link could not be copied. It is ${link}` };
   if (phase === "asking")
     return { sign: ["Say yes to the camera", "Only you see the photos"], spoken: "Say yes to the camera. Your photos stay on your device." };
+  if (phase === "ready")
+    return {
+      sign: ["Turn the dial", "Then press the button"],
+      spoken: `The camera is on. Turn the dial for a film, then press the button for ${SHOTS} photos.`,
+    };
   if (phase === "posing")
     return { sign: ["Look into the glass"], spoken: `Photo ${Math.min(taken + 1, SHOTS)} of ${SHOTS}. Look into the glass.` };
   if (phase === "printing")
@@ -56,5 +61,5 @@ export const wordsFor = ({ phase, taken, trouble, saved, copied, film, link }: M
   if (phase === "done")
     return { sign: [FILMS[film].text, "Try another film"], spoken: "There you are. Save the strip, or turn the dial for another film." };
   if (trouble) return TROUBLES[trouble];
-  return { sign: [FILMS[film].text], spoken: "" };
+  return { sign: [FILMS[film].text, "Press to see yourself"], spoken: "" };
 };

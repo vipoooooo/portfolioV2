@@ -127,7 +127,7 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
           {over("button", (
             <button
               type="button"
-              aria-disabled={state !== "idle" && state !== "done"}
+              aria-disabled={!["idle", "ready", "done"].includes(state)}
               onKeyDown={(event) => {
                 if (!isKey(event)) return;
                 event.preventDefault();
@@ -142,7 +142,7 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
               // Screen readers click without any key.
               onClick={() => boothRef.current?.begin()}
             >
-              {state === "done" ? "Take four more" : "Take four photos"}
+              {state === "done" ? "Take four more" : state === "ready" ? "Take them now" : "Take four photos"}
             </button>
           ), true)}
           {over("dial", (
@@ -159,7 +159,7 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
               <Grip onPointerDown={({ nativeEvent }) => boothRef.current?.grab(nativeEvent)} />
             </>
           ))}
-          {(state === "asking" || state === "posing") &&
+          {["asking", "ready", "posing"].includes(state) &&
             over("stop", <button type="button" onClick={() => boothRef.current?.leave()}>Stop</button>)}
           {state === "done" &&
             over("save", <button type="button" onClick={() => boothRef.current?.save()}>Save the strip</button>)}

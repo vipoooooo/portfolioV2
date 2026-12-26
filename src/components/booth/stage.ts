@@ -188,7 +188,7 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
     say: panel.say,
     mean: panel.mean,
     showLive: mirror.show,
-    setLevels: mirror.setLevels,
+    setLight: mirror.setLight,
     printStrip: tray.print,
     sheet: tray.sheet,
     draw: (show: Show, light: Light = DAY) => {

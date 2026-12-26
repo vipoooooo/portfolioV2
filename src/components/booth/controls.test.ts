@@ -19,12 +19,12 @@ it("turns on and on, and always knows its film", () => {
 
 it("only lights what can be used", () => {
   const controls = new Controls(0);
-  const seen = (["idle", "asking", "posing", "printing", "done"] as const).map((phase) => {
+  const seen = (["idle", "asking", "ready", "posing", "printing", "done"] as const).map((phase) => {
     controls.light(phase);
     rest(controls);
     return [controls.stop, controls.save];
   });
-  expect(seen).toEqual([[0, 0], [1, 0], [1, 0], [0, 0], [0, 1]]);
+  expect(seen).toEqual([[0, 0], [1, 0], [1, 0], [1, 0], [0, 0], [0, 1]]);
 });
 
 it("sinks in under a finger, and comes back", () => {

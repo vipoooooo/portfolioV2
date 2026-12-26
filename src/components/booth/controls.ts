@@ -53,7 +53,7 @@ export class Controls implements Panel {
 
   /** What can be used now glows. */
   light(phase: Phase) {
-    this.lit = { stop: phase === "asking" || phase === "posing" ? 1 : 0, save: phase === "done" ? 1 : 0 };
+    this.lit = { stop: ["asking", "ready", "posing"].includes(phase) ? 1 : 0, save: phase === "done" ? 1 : 0 };
   }
 
   get resting() {

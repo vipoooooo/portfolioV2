@@ -85,7 +85,9 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, first, ...cal
         onTrouble: (trouble) => setMoment((was) => ({ ...was, trouble })),
         onPlaces: setPlaces,
         onPrinted: (strip) => {
-          fileRef.current = toFile(strip);
+          fileRef.current = strip.then((sheet) => toFile(sheet));
+          // Whoever saves finds out; until then nobody has to know.
+          fileRef.current.catch(() => {});
         },
       });
       boothRef.current = booth;

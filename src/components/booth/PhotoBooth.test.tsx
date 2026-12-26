@@ -15,7 +15,7 @@ interface Parts {
   onFilm: (film: number) => void;
   onKey: () => void;
   onBadge: () => void;
-  onPrinted: (strip: HTMLCanvasElement) => void;
+  onPrinted: (strip: Promise<HTMLCanvasElement>) => void;
   onSave: () => void;
 }
 const { startScene, controls, stopSound, loadFiles, saveStrip, toFile } = vi.hoisted(() => {
@@ -43,7 +43,7 @@ const arrive = async (alone = false) => {
 };
 const finish = () => {
   act(() => parts().onPhase("done", 4));
-  act(() => parts().onPrinted(document.createElement("canvas")));
+  act(() => parts().onPrinted(Promise.resolve(document.createElement("canvas"))));
 };
 
 const prepare = (reducedMotion = false) => {
@@ -56,7 +56,7 @@ const prepare = (reducedMotion = false) => {
     disconnect() {}
   });
 };
-const file = new File(["x"], "photo-strip.png");
+const file = new File(["x"], "photo-strip.jpg");
 beforeEach(() => {
   prepare();
   HTMLImageElement.prototype.decode = async () => {};
@@ -119,6 +119,15 @@ describe("PhotoBooth", () => {
     fireEvent.keyUp(button, { key: "Enter" });
     expect(controls.release).toHaveBeenCalledOnce();
     fireEvent.click(button);
+    expect(controls.begin).toHaveBeenCalledOnce();
+  });
+
+  it("asks for a film while the glass is a mirror, and can be stopped there", async () => {
+    await arrive();
+    act(() => parts().onPhase("ready", 0));
+    expect(screen.getByRole("status").textContent).toMatch(/camera is on.*dial/i);
+    expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Take them now" }));
     expect(controls.begin).toHaveBeenCalledOnce();
   });
 

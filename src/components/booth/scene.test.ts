@@ -8,7 +8,7 @@ import type { Sound } from "./sound";
 
 const stage = vi.hoisted(() => ({
   fit: vi.fn(), warm: vi.fn(async (_: boolean, show: () => void) => show()), draw: vi.fn(), look: vi.fn(), dispose: vi.fn(), showLive: vi.fn(),
-  setLevels: vi.fn(), printStrip: vi.fn(), setFilm: vi.fn(), say: vi.fn(), mean: vi.fn(), onPicture: () => ({ x: 1, y: 1 }),
+  setLight: vi.fn(), printStrip: vi.fn(), setFilm: vi.fn(), say: vi.fn(), mean: vi.fn(), onPicture: () => ({ x: 1, y: 1 }),
 }));
 vi.mock("./stage", () => ({
   makeStage: () => ({ ...stage, camera: new PerspectiveCamera(), strip: new Object3D(), sheet: document.createElement("canvas") }),
@@ -34,6 +34,13 @@ const start = (still = false) => {
     spare: () => ({ above: 0, below: 0, aside: 0 }), ...told,
   });
   return { scene, sound, ...told };
+};
+/** Presses for the camera, and once more for the photos. */
+const pose = async (scene: ReturnType<typeof startScene>) => {
+  scene.begin();
+  await flush();
+  scene.begin();
+  await flush();
 };
 const hide = (hidden: boolean) => {
   Object.defineProperty(document, "hidden", { configurable: true, value: hidden });
@@ -87,8 +94,7 @@ describe("the camera", () => {
   it("goes off with the fourth photo, before anything is printed", async () => {
     const { scene, sound, onPhase, onPrinted } = start();
     look(true);
-    scene.begin();
-    await flush();
+    await pose(scene);
     let tenths = 0;
     while (!onPhase.mock.calls.some(([phase]) => phase === "printing") && tenths++ < 300) {
       expect(off()).toBe(false);
@@ -116,6 +122,35 @@ describe("the camera", () => {
     leave(scene);
     expect(off()).toBe(true);
     expect(stage.showLive).toHaveBeenLastCalledWith(null);
+    scene.stop();
+  });
+
+  it("is a mirror first, and takes photos only after a second press", async () => {
+    const { scene, sound, onPhase } = start();
+    look(true);
+    scene.begin();
+    await pass(12);
+    expect(onPhase).toHaveBeenLastCalledWith("ready", 0);
+    expect(sound.play).not.toHaveBeenCalledWith("shoot");
+    expect(off()).toBe(false);
+    scene.begin();
+    await pass(5);
+    expect(onPhase).toHaveBeenCalledWith("posing", 1);
+    expect(ask).toHaveBeenCalledOnce();
+    scene.stop();
+  });
+
+  it("goes off when nobody does anything in front of the mirror", async () => {
+    const { scene, onPhase } = start();
+    look(true);
+    scene.begin();
+    await pass(80);
+    scene.setFilm(4);
+    await pass(80);
+    expect(off()).toBe(false);
+    await pass(15);
+    expect(off()).toBe(true);
+    expect(onPhase).toHaveBeenLastCalledWith("idle", 0);
     scene.stop();
   });
 
@@ -162,7 +197,7 @@ describe("the camera", () => {
     expect(onTrouble).toHaveBeenCalledWith("refused");
     expect(onPrinted).not.toHaveBeenCalled();
     answer = async () => ({ getTracks: () => tracks });
-    scene.begin();
+    await pose(scene);
     await pass(25);
     expect(ask).toHaveBeenCalledTimes(2);
     expect(onPrinted).toHaveBeenCalledOnce();
@@ -173,7 +208,7 @@ describe("the camera", () => {
 describe("the film", () => {
   const finish = async (scene: ReturnType<typeof startScene>) => {
     look(true);
-    scene.begin();
+    await pose(scene);
     await pass(25);
   };
 
@@ -217,6 +252,31 @@ describe("the film", () => {
     scene.save();
     expect(onPrinted).toHaveBeenCalledTimes(2);
     expect(onPrinted.mock.invocationCallOrder[1]).toBeLessThan(onSave.mock.invocationCallOrder[0]);
+    scene.stop();
+  });
+
+  it("is shown on the last photo for a moment, and then the glass is dark again", async () => {
+    const { scene } = start();
+    await finish(scene);
+    stage.showLive.mockClear();
+    scene.setFilm(4);
+    await pass(1);
+    expect(stage.showLive).toHaveBeenLastCalledWith(expect.objectContaining({ raw: true, mirrored: false }));
+    expect(stage.draw.mock.lastCall![0].live).toBeGreaterThan(0.9);
+    await pass(8);
+    expect(stage.showLive).toHaveBeenLastCalledWith(null);
+    stage.draw.mockClear();
+    await pass(5);
+    expect(stage.draw).not.toHaveBeenCalled();
+    scene.stop();
+  });
+
+  it("takes four more at once, because everyone knows by then", async () => {
+    const { scene, onPhase } = start();
+    await finish(scene);
+    scene.begin();
+    await flush();
+    expect(onPhase).toHaveBeenLastCalledWith("posing", 0);
     scene.stop();
   });
 

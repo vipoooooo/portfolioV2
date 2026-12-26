@@ -18,7 +18,7 @@ import { openModel, openPicture } from "../shared/openFiles";
 import { cubeOf, FILMS, FIRST, SIDE } from "./films";
 import { makeGrain, makeSmudge, makeSteel, makeTube } from "./looks";
 import { SHOTS, type LayoutName, type Sizes } from "./parts";
-import { inTray, nearRoom, onGlass } from "./shaders";
+import { BEHIND_GLASS, inTray, nearRoom, onGlass } from "./shaders";
 
 export interface Files {
   scene: Group;
@@ -106,7 +106,7 @@ const makeMaterials = ({ shade, steel, smudge }: Files, { hall, night }: Rooms, 
     }),
     glass: nearRoom(new MeshPhysicalMaterial({
       color: "#030304", roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04,
-    }), 0.05, onGlass(pane, opening), behind),
+    }), 0.05, onGlass(pane, opening), behind, BEHIND_GLASS),
     photo: new MeshPhysicalMaterial({ color: new Color(1.62, 1.6, 1.56), roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.25, side: DoubleSide }),
   };
   return { made, day, behind };

@@ -1,10 +1,14 @@
 /** Why there is no picture: no camera at all, not allowed, or in use elsewhere. */
 export type Trouble = "none" | "refused" | "busy";
 
-/** Asking for a landscape picture suits both laptops and phones held upright. */
+/**
+ * As sharp as cameras on laptops and phones usually get. Only an upright part
+ * of it is used, so of a smaller picture hardly anything would be left. Asking
+ * for a landscape one also suits phones held upright.
+ */
 const WISH: MediaStreamConstraints = {
   audio: false,
-  video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
+  video: { facingMode: "user", width: { ideal: 1920 }, height: { ideal: 1440 } },
 };
 
 const REASONS: Record<string, Trouble> = {

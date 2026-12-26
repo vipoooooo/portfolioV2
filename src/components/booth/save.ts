@@ -1,14 +1,18 @@
 import { nameOf } from "./camera";
 
-export const NAME = "photo-strip.png";
+export const NAME = "photo-strip.jpg";
 export type Saved = "saved" | "shared" | "cancelled";
 
-/** The strip as a file. It is made ahead, because sharing cannot wait for it. */
+/** Photos are many times lighter this way, and look the same. */
+const kindOf = (name: string) => (name.endsWith(".jpg") ? "image/jpeg" : "image/png");
+
+/** A picture as a file. It is made ahead, because sharing cannot wait for it. */
 export const toFile = (strip: HTMLCanvasElement, name = NAME) =>
   new Promise<File>((done, fail) =>
     strip.toBlob(
-      (picture) => (picture ? done(new File([picture], name, { type: "image/png" })) : fail(new Error("No picture"))),
-      "image/png"
+      (picture) => (picture ? done(new File([picture], name, { type: kindOf(name) })) : fail(new Error("No picture"))),
+      kindOf(name),
+      0.94
     )
   );
 

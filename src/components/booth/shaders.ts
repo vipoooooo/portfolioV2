@@ -15,7 +15,7 @@ const kindOf = (value: Uniforms[string]["value"]) => {
  * one even tone. Here the room is near: every point sees it from its own
  * place, and light runs along the edges.
  */
-export const nearRoom = <T extends MeshStandardMaterial>(material: T, close = 0.085, light = "", uniforms: Uniforms = {}) => {
+export const nearRoom = <T extends MeshStandardMaterial>(material: T, close = 0.085, light = "", uniforms: Uniforms = {}, last = "") => {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     const names = Object.entries(uniforms).map(([name, { value }]) => `uniform ${kindOf(value)} ${name};`);
@@ -25,6 +25,7 @@ export const nearRoom = <T extends MeshStandardMaterial>(material: T, close = 0.
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\nvarying vec3 vPlace;\n${names.join("\n")}`)
       .replace("#include <opaque_fragment>", `${light}\n#include <opaque_fragment>`)
+      .replace("#include <tonemapping_fragment>", `#include <tonemapping_fragment>\n${last}`)
       .replace(
         "#include <envmap_physical_pars_fragment>",
         // The built-in part, with one step added after the direction is known.
@@ -77,6 +78,7 @@ export const onGlass = ([x, y]: number[], [wide, high]: number[]) => `
   outgoingLight = mix(outgoingLight, vec3(0.0), shown * 0.9);
   outgoingLight += vec3(0.05, 0.048, 0.047) * pane * fall * quiet;
   outgoingLight += vec3(0.05, 0.026, 0.014) * smoothstep(0.55, 1.0, edge) * quiet;
+  vec3 sitter = vec3(0.0);
   if (shown > 0.0) {
     vec2 from = part.xy + vec2(mix(spot.x, 1.0 - spot.x, mirrored), spot.y) * part.zw;
     vec3 tone = texture2D(live, from).rgb;
@@ -84,11 +86,17 @@ export const onGlass = ([x, y]: number[], [wide, high]: number[]) => `
       tone = clamp((tone - levels.x) / (levels.y - levels.x), 0.0, 1.0);
       // From the middle of its first dot to the middle of its last one.
       tone = texture(film, (tone * ${SIDE - 1}.0 + 0.5) / ${SIDE}.0).rgb;
-      vec2 dots = floor(spot * vec2(420.0, 560.0)) + moment;
+      vec2 dots = floor(spot * vec2(840.0, 1120.0)) + moment;
       tone += (fract(sin(dot(dots, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * grain;
     }
     vec4 over = texture2D(mark, spot);
     vec3 seen = mix(tone, over.rgb, over.a * marked);
     seen = pow(max(seen, 0.0), vec3(2.2)) * vec3(1.0, 0.985, 0.955);
-    outgoingLight += seen * (1.0 - 0.45 * smoothstep(0.8, 1.05, edge)) * 0.92 * shown;
+    sitter = seen * (1.0 - 0.45 * smoothstep(0.8, 1.05, edge)) * 0.96 * shown;
   }`;
+
+/**
+ * The sitter comes on top once the light of the room is worked out. Going
+ * through that too would change the colours, and the paper would not match.
+ */
+export const BEHIND_GLASS = "gl_FragColor.rgb += sitter;";
