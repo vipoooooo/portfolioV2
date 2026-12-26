@@ -74,6 +74,7 @@ test("plays the opening only for a visit that starts at the top of the home page
   const plays = (path: string) => {
     delete root.dataset.opening;
     delete root.dataset.light;
+    sessionStorage.removeItem("opened");
     open(path);
     // Without the opening it is dark at once.
     expect(root.dataset.light).toBe(root.dataset.opening === "" ? undefined : "off");
@@ -91,6 +92,23 @@ test("plays the opening only for a visit that starts at the top of the home page
   visit("navigate");
   still = true;
   expect(plays("/")).toBe(false);
+});
+
+test("plays the opening once in every tab, and is dark at once after that", () => {
+  const load = () => {
+    delete root.dataset.opening;
+    delete root.dataset.light;
+    open("/");
+    return [root.dataset.opening, root.dataset.light];
+  };
+  expect(load()).toEqual(["", undefined]);
+  visit("reload");
+  expect(load()).toEqual([undefined, "off"]);
+  visit("navigate");
+  expect(load()).toEqual([undefined, "off"]);
+  // A new tab begins with nothing kept.
+  sessionStorage.clear();
+  expect(load()).toEqual(["", undefined]);
 });
 
 test("uses the same dark page everywhere", () => {

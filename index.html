@@ -27,6 +27,8 @@
             Number(sessionStorage.getItem("home-scroll")) > 120
           )
             opening = false;
+          // Once in every tab: whoever loads the page again has seen it.
+          if (sessionStorage.getItem("opened")) opening = false;
         } catch {
           // Without storage it is dark, too.
         }
@@ -35,6 +37,11 @@
         // The opening starts with the light on, and turns it off itself.
         if (opening) {
           document.documentElement.dataset.opening = "";
+          try {
+            sessionStorage.setItem("opened", "yes");
+          } catch {
+            // Without storage it is played every time.
+          }
           // The switch is the first thing to be seen.
           document.head.insertAdjacentHTML(
             "beforeend",
