@@ -306,7 +306,9 @@ export const getProject = (id?: string) =>
 /** For people in a hurry, between the work and Play. */
 export const hello = {
   // Hard spaces, so a phone breaks the line between the parts and not inside one.
-  title: "Viphou is a UXUI\u00a0Designer based\u00a0in\u00a0Cambodia",
+  title: "Viphou is a UXUI\u00a0Designer based\u00a0in\u00a0",
+  /** Over this word the mouse turns into the flag. */
+  place: { name: "Cambodia", flag: "/site/flag-kh.svg" },
   more: "who also builds things",
 };
 

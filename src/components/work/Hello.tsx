@@ -3,6 +3,7 @@ import styled from "@emotion/styled";
 import { Link } from "react-router-dom";
 import { contact, hello } from "../../data/portfolio.data";
 import { late, media } from "../../theme/tokens";
+import FlagWord from "../flag/FlagWord";
 import { stop } from "../site/paged";
 import { PageTitle, PillLink, PillRow } from "../site/ui";
 
@@ -38,6 +39,7 @@ const Hello: React.FC = () => (
   <Words data-intro="">
     <PageTitle>
       {hello.title}
+      <FlagWord flag={hello.place.flag}>{hello.place.name}</FlagWord>
       <br />
       <span>{hello.more}</span>
     </PageTitle>
