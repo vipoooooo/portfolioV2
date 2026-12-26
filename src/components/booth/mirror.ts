@@ -1,6 +1,7 @@
 import { CanvasTexture, VideoTexture, type Texture } from "three";
 import { cover, type Picture } from "./camera";
 import type { Levels } from "./develop";
+import { cubeOf, FILMS, FIRST } from "./films";
 import { makeMark } from "./mark";
 import type { makeModel } from "./model";
 
@@ -29,7 +30,18 @@ export const makeMirror = (behind: Behind, opening: number[]) => {
   const mark = makeMark();
   behind.mark.value = mark.picture;
 
+  /** So rough the grain is on the glass, next to that on the paper. */
+  const GRAIN = 1 / 200;
+  const setFilm = (film: number) => {
+    const cube = behind.film.value;
+    cube.image.data = cubeOf(FILMS[film]);
+    cube.needsUpdate = true;
+    behind.grain.value = FILMS[film].grain * GRAIN;
+  };
+  setFilm(FIRST);
+
   return {
+    setFilm,
     /** Null when nobody is there. */
     show: (sitter: Picture | null) => {
       seen = sitter;

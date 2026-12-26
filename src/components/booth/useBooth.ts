@@ -2,10 +2,11 @@ import React from "react";
 import { loadLetters } from "../shared/letters";
 import { usePiece } from "../shared/usePiece";
 import type { Trouble } from "./camera";
+import { FIRST } from "./films";
 import type { Spare } from "./gaze";
 import type { LayoutName } from "./parts";
 import { toFile } from "./save";
-import type { BoothScene, Place } from "./scene";
+import type { BoothScene, Places, Say } from "./scene";
 import type { Phase } from "./session";
 
 interface Moment {
@@ -25,26 +26,35 @@ interface Parts {
   layout: LayoutName | null;
   spare: (width: number) => Spare;
   onSave: () => void;
+  onKey: () => void;
+  onBadge: () => void;
+  /** Nobody else on the page has to wait. */
+  first?: boolean;
   /** Nothing is on paper any more. */
   onAnew: () => void;
 }
 
 /** Loads the booth, and follows what it does. */
-export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, spare, onSave, onAnew }: Parts) => {
+export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, first, ...calls }: Parts) => {
   const boothRef = React.useRef<BoothScene | null>(null);
   /** The strip as a file, made ahead of the press on save. Only in memory. */
   const fileRef = React.useRef<Promise<File> | null>(null);
   const [moment, setMoment] = React.useState(FRESH);
-  const [place, setPlace] = React.useState<Place | null>(null);
-  const callsRef = React.useRef({ spare, onSave, onAnew });
+  const [places, setPlaces] = React.useState<Places | null>(null);
+  const [film, setFilm] = React.useState(FIRST);
+  /** What the machine has to say now, also for one that comes later. */
+  const sayRef = React.useRef<Say | null>(null);
+  const filmRef = React.useRef(FIRST);
+  const callsRef = React.useRef(calls);
   React.useEffect(() => {
-    callsRef.current = { spare, onSave, onAnew };
+    callsRef.current = calls;
   });
 
   const files = React.useMemo(() => layout && filesFor(layout), [layout]);
   const piece = usePiece({
     ref: sectionRef,
     files,
+    first,
     code: () => Promise.all([import("./scene"), import("./model"), import("./sound")]),
     start: async ([{ startScene }, { loadFiles }, { makeSound }], gone) => {
       const model = await loadFiles(layout!);
@@ -57,7 +67,15 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, spare, onSave
         canvas, veil, files: model, layout: layout!, sound,
         still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
         spare: (width) => callsRef.current.spare(width),
+        // A phone that is turned gets another machine, with the same film in it.
+        film: filmRef.current,
+        onFilm: (next) => {
+          filmRef.current = next;
+          setFilm(next);
+        },
         onSave: () => callsRef.current.onSave(),
+        onKey: () => callsRef.current.onKey(),
+        onBadge: () => callsRef.current.onBadge(),
         onPhase: (phase, taken) => {
           setMoment((was) => ({ state: phase, taken, trouble: phase === "asking" ? null : was.trouble }));
           if (phase !== "asking") return;
@@ -65,12 +83,13 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, spare, onSave
           callsRef.current.onAnew();
         },
         onTrouble: (trouble) => setMoment((was) => ({ ...was, trouble })),
-        onPlace: setPlace,
+        onPlaces: setPlaces,
         onPrinted: (strip) => {
           fileRef.current = toFile(strip);
         },
       });
       boothRef.current = booth;
+      if (sayRef.current) booth.say(sayRef.current);
       return {
         shown: booth.shown,
         stop: () => {
@@ -79,7 +98,7 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, spare, onSave
           sound.hush();
           sound.stop();
           setMoment(FRESH);
-          setPlace(null);
+          setPlaces(null);
         },
       };
     },
@@ -87,5 +106,9 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, spare, onSave
 
   /** The picture has another size, or there is more room around the machine. */
   const fit = React.useCallback(() => boothRef.current?.fit(), []);
-  return { ...piece, ...moment, files, boothRef, fileRef, place, fit };
+  const say = React.useCallback((now: Say) => {
+    sayRef.current = now;
+    boothRef.current?.say(now);
+  }, []);
+  return { ...piece, ...moment, film, files, boothRef, fileRef, places, fit, say };
 };

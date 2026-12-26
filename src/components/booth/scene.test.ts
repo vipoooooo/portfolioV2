@@ -1,13 +1,14 @@
 import { PerspectiveCamera, Object3D } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { restoreBrowser, stubBrowser } from "../../test/browser";
+import { FILMS } from "./films";
 import type { Files } from "./model";
 import { AWAY, startScene } from "./scene";
 import type { Sound } from "./sound";
 
 const stage = vi.hoisted(() => ({
   fit: vi.fn(), warm: vi.fn(async (_: boolean, show: () => void) => show()), draw: vi.fn(), look: vi.fn(), dispose: vi.fn(), showLive: vi.fn(),
-  setLevels: vi.fn(), printStrip: vi.fn(), onPicture: () => ({ x: 1, y: 1 }),
+  setLevels: vi.fn(), printStrip: vi.fn(), setFilm: vi.fn(), say: vi.fn(), mean: vi.fn(), onPicture: () => ({ x: 1, y: 1 }),
 }));
 vi.mock("./stage", () => ({
   makeStage: () => ({ ...stage, camera: new PerspectiveCamera(), strip: new Object3D(), sheet: document.createElement("canvas") }),
@@ -26,10 +27,10 @@ const off = () => tracks.every((track) => track.stop.mock.calls.length > 0);
 const start = (still = false) => {
   const canvas = document.createElement("canvas");
   Object.defineProperties(canvas, { clientWidth: { value: 970 }, clientHeight: { value: 585 } });
-  const told = { onPhase: vi.fn(), onTrouble: vi.fn(), onPlace: vi.fn(), onPrinted: vi.fn(), onSave: vi.fn() };
+  const told = { onPhase: vi.fn(), onTrouble: vi.fn(), onPlaces: vi.fn(), onFilm: vi.fn(), onPrinted: vi.fn(), onSave: vi.fn(), onKey: vi.fn(), onBadge: vi.fn() };
   const sound = { unlock: vi.fn(), play: vi.fn(), hush: vi.fn(), stop: vi.fn() } satisfies Sound;
   const scene = startScene({
-    canvas, veil: document.createElement("div"), files: {} as Files, layout: "wide", still, sound,
+    canvas, veil: document.createElement("div"), files: {} as Files, layout: "wide", still, sound, film: 2,
     spare: () => ({ above: 0, below: 0, aside: 0 }), ...told,
   });
   return { scene, sound, ...told };
@@ -165,6 +166,66 @@ describe("the camera", () => {
     await pass(25);
     expect(ask).toHaveBeenCalledTimes(2);
     expect(onPrinted).toHaveBeenCalledOnce();
+    scene.stop();
+  });
+});
+
+describe("the film", () => {
+  const finish = async (scene: ReturnType<typeof startScene>) => {
+    look(true);
+    scene.begin();
+    await pass(25);
+  };
+
+  it("goes around in both directions, and the knob takes the short way", async () => {
+    const { scene, onFilm, sound } = start(true);
+    look(true);
+    scene.setFilm(FILMS.length - 1);
+    expect(onFilm).toHaveBeenLastCalledWith(FILMS.length - 1);
+    expect(stage.setFilm).toHaveBeenLastCalledWith(FILMS.length - 1);
+    await flush();
+    // Three notches back, and not seven ahead.
+    expect(stage.draw.mock.lastCall![0].panel.knob).toBeCloseTo((-2 * Math.PI * -1) / FILMS.length);
+    scene.setFilm(0);
+    expect(onFilm).toHaveBeenLastCalledWith(0);
+    expect(sound.play).toHaveBeenCalledWith("notch");
+    onFilm.mockClear();
+    scene.setFilm(0);
+    expect(onFilm).not.toHaveBeenCalled();
+    scene.stop();
+  });
+
+  it("can be changed once the strip is there, and makes one new file when the dial rests", async () => {
+    const { scene, onPrinted } = start();
+    await finish(scene);
+    expect(onPrinted).toHaveBeenCalledOnce();
+    stage.printStrip.mockClear();
+    for (const film of [3, 4, 5]) scene.setFilm(film);
+    await flush();
+    expect(onPrinted).toHaveBeenCalledOnce();
+    await pass(2);
+    expect(stage.printStrip).toHaveBeenCalled();
+    expect(onPrinted).toHaveBeenCalledTimes(2);
+    expect(ask).toHaveBeenCalledOnce();
+    scene.stop();
+  });
+
+  it("is the new one on what is saved, also right after a turn", async () => {
+    const { scene, onPrinted, onSave } = start();
+    await finish(scene);
+    scene.setFilm(7);
+    scene.save();
+    expect(onPrinted).toHaveBeenCalledTimes(2);
+    expect(onPrinted.mock.invocationCallOrder[1]).toBeLessThan(onSave.mock.invocationCallOrder[0]);
+    scene.stop();
+  });
+
+  it("saves nothing before there is a strip", async () => {
+    const { scene, onSave } = start();
+    look(true);
+    scene.save();
+    await pass(1);
+    expect(onSave).not.toHaveBeenCalled();
     scene.stop();
   });
 });

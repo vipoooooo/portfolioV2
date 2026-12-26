@@ -2,8 +2,8 @@ import { PRINT } from "./session";
 
 const RATE = 24000;
 
-export type Noise = "press" | "count" | "last" | "shoot" | "print" | "land";
-const LOUDNESS: Record<Noise, number> = { press: 0.3, count: 0.09, last: 0.09, shoot: 0.34, print: 0.13, land: 0.3 };
+export type Noise = "press" | "key" | "notch" | "count" | "last" | "shoot" | "print" | "land";
+const LOUDNESS: Record<Noise, number> = { press: 0.3, key: 0.2, notch: 0.13, count: 0.09, last: 0.09, shoot: 0.34, print: 0.13, land: 0.3 };
 
 const make = (long: number, at: (t: number, noise: number) => number) =>
   Float32Array.from({ length: Math.round(RATE * long) }, (_, i) => {
@@ -21,6 +21,16 @@ const RECIPES: Record<Noise, () => Float32Array> = {
       return ring(t, 118, 0.03) * 0.8 + ring(t, 1240, 0.012) * 0.16 + dull * burst(t, 0.012);
     });
   },
+  // A small button, lighter than the big one.
+  key: () => {
+    let dull = 0;
+    return make(0.09, (t, noise) => {
+      dull += (noise - dull) * 0.45;
+      return ring(t, 310, 0.014) * 0.6 + ring(t, 2150, 0.007) * 0.2 + dull * burst(t, 0.007);
+    });
+  },
+  // A steel ball that falls into the next notch of the dial.
+  notch: () => make(0.05, (t, noise) => ring(t, 1650, 0.005) * 0.6 + ring(t, 3900, 0.003) * 0.35 + noise * burst(t, 0.0025) * 0.8),
   count: () => make(0.16, (t) => ring(t, 880, 0.045) + ring(t, 1760, 0.02) * 0.2),
   last: () => make(0.22, (t) => ring(t, 1175, 0.06) + ring(t, 2350, 0.025) * 0.2),
   // A mirror that swings up, the shutter, and the lamps that charge again.

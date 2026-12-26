@@ -1,15 +1,6 @@
 import { makeChance } from "../player/looks";
 import { cover, type Picture } from "./camera";
-
-/**
- * Black and white with deep blacks and bright faces, as from a real booth.
- * The glass does the same in a shader (see `onGlass`), so that what someone
- * sees is what gets printed. Both from 0 to 1.
- */
-export const toneOf = (light: number) => {
-  const soft = light * light * (3 - 2 * light);
-  return 0.03 + 0.95 * Math.min(light + (soft - light) * 0.75, 1) ** 0.92;
-};
+import { cubeOf, SIDE, type Film } from "./films";
 
 /** The darkest and the brightest that count, from 0 to 1. */
 export type Levels = [dark: number, bright: number];
@@ -79,10 +70,8 @@ export const makeExposure = () => {
   };
 };
 
-const GRAIN = 15;
-
 /** Takes the picture that is seen now, as large as a frame of the strip. */
-export const takePhoto = (sitter: Picture, [width, height]: number[], shot: number, [dark, bright] = PLAIN) => {
+export const takePhoto = (sitter: Picture, [width, height]: number[]) => {
   const photo = document.createElement("canvas");
   [photo.width, photo.height] = [Math.round(width), Math.round(height)];
   const pen = photo.getContext("2d", { willReadFrequently: true });
@@ -93,20 +82,55 @@ export const takePhoto = (sitter: Picture, [width, height]: number[], shot: numb
     pen.scale(-1, 1);
   }
   pen.drawImage(sitter.source, part.x, part.y, part.width, part.height, 0, 0, photo.width, photo.height);
+  return photo;
+};
 
-  const picture = pen.getImageData(0, 0, photo.width, photo.height);
-  const { data } = picture;
+/**
+ * Changes the colours of a picture into those of a film, with its grain. This
+ * goes over every dot while the dial turns, so nothing is made anew inside.
+ */
+export const develop = (picture: ImageData, film: Film, [dark, bright]: Levels, shot: number) => {
+  const { data, width, height } = picture;
+  const cube = cubeOf(film);
   const chance = makeChance(900 + shot);
+  /** For every light a dot can have: its step in the cube, and how far it is to the next one. */
+  const steps = new Uint8Array(256);
+  const parts = new Float32Array(256);
+  for (let light = 0; light < 256; light++) {
+    const at = Math.min(Math.max((light / 255 - dark) / (bright - dark), 0), 1) * (SIDE - 1);
+    steps[light] = Math.min(Math.floor(at), SIDE - 2);
+    parts[light] = at - steps[light];
+  }
+  // One step on in red, in green and in blue.
+  const [R, G, B] = [4, 4 * SIDE, 4 * SIDE * SIDE];
   // Grain is a little larger than a dot, so every speck reaches the next one.
   let speck = 0;
-  for (let i = 0; i < data.length; i += 4) {
-    speck = speck * 0.45 + (chance() + chance() - 1) * 0.8;
-    const [x, y] = [((i / 4) % photo.width) / photo.width - 0.5, Math.floor(i / 4 / photo.width) / photo.height - 0.5];
-    const grey = (data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11) / 255;
-    const light = Math.min(Math.max((grey - dark) / (bright - dark), 0), 1);
-    const corner = 1 - 0.5 * Math.max(x * x + y * y - 0.12, 0);
-    data[i] = data[i + 1] = data[i + 2] = (sitter.raw ? toneOf(light) : light) * corner * 255 + speck * GRAIN;
+  for (let i = 0, y = 0; y < height; y++) {
+    const v = y / height - 0.5;
+    for (let x = 0; x < width; x++, i += 4) {
+      speck = speck * 0.45 + (chance() + chance() - 1) * 0.8;
+      const u = x / width - 0.5;
+      const corner = 1 - 0.5 * Math.max(u * u + v * v - 0.12, 0);
+      const r = parts[data[i]];
+      const g = parts[data[i + 1]];
+      const b = parts[data[i + 2]];
+      const from = steps[data[i]] * R + steps[data[i + 1]] * G + steps[data[i + 2]] * B;
+      for (let k = 0; k < 3; k++) {
+        const at = from + k;
+        const near = (cube[at] * (1 - r) + cube[at + R] * r) * (1 - g) + (cube[at + G] * (1 - r) + cube[at + G + R] * r) * g;
+        const far = (cube[at + B] * (1 - r) + cube[at + B + R] * r) * (1 - g) + (cube[at + B + G] * (1 - r) + cube[at + B + G + R] * r) * g;
+        data[i + k] = (near * (1 - b) + far * b) * corner + speck * film.grain;
+      }
+    }
   }
-  pen.putImageData(picture, 0, 0);
+  return picture;
+};
+
+/** A photo on the paper of a film. `raw` stays as it is, for another film. */
+export const printOn = (film: Film, raw: HTMLCanvasElement, levels: Levels, shot: number) => {
+  const photo = document.createElement("canvas");
+  [photo.width, photo.height] = [raw.width, raw.height];
+  const from = raw.getContext("2d", { willReadFrequently: true });
+  if (from) photo.getContext("2d")?.putImageData(develop(from.getImageData(0, 0, raw.width, raw.height), film, levels, shot), 0, 0);
   return photo;
 };
