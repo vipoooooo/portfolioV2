@@ -17,6 +17,7 @@ import { makeStage } from "./stage";
 import { frames, LARGE } from "./strip";
 import { Trial } from "./trial";
 import type { Spare } from "./gaze";
+import type { Room } from "./useFull";
 
 /** Where a part is in the picture, in pixels: its middle and its size. */
 export interface Place {
@@ -52,7 +53,8 @@ interface Parts {
   /** Without motion, things are simply where they end up. */
   still: boolean;
   sound: Sound;
-  spare: (width: number) => Spare;
+  /** The room around the machine, and how the picture lies in the canvas. */
+  room: () => Room & { spare: Spare };
   /** The film that is in it. */
   film: number;
   onPhase: (phase: Phase, taken: number) => void;
@@ -112,7 +114,7 @@ const STIFF = 0.22;
 const VEIL = { quick: 0.6, still: 0.35 };
 
 export const startScene = ({
-  canvas, veil, files, layout, alone = false, still, sound, spare, onPhase, onTrouble, onPlaces, onFilm, onPrinted, onView, onLineup, onSave, onMaker, film,
+  canvas, veil, files, layout, alone = false, still, sound, room, onPhase, onTrouble, onPlaces, onFilm, onPrinted, onView, onLineup, onSave, onMaker, film,
 }: Parts) => {
   const session = new Session(still);
   const controls = new Controls(film, still);
@@ -449,7 +451,7 @@ export const startScene = ({
     if (trial.step(seconds) && !isSitting()) stage.showLive(null);
     if (sitter) stage.setLight(exposure.follow(sitter, seconds, time));
     if (session.phase === "ready" && (waited += seconds) > PATIENCE) leave();
-    if (seen) draw();
+    if (seen && !moving) draw();
     const resting = session.resting && evening.resting && hands.resting && controls.resting && trial.resting && stack.resting && lineup.resting &&
       !stack.order.some((slot) => rolls[slot].changed !== null) && !stale();
     frame = resting ? 0 : requestAnimationFrame(tick);
@@ -476,11 +478,16 @@ export const startScene = ({
     onPlaces(places);
   };
 
+  /** The card grows, and `fit` draws every frame of that. */
+  let moving = false;
   const fit = () => {
     const { clientWidth: width, clientHeight: height } = canvas;
     if (!width || !height) return;
-    stage.fit(width, height, spare(width));
-    place();
+    const { spare, sides, moving: now } = room();
+    moving = now;
+    stage.fit(width, height, spare, sides);
+    // On the way nobody can hit anything, and telling the page costs time.
+    if (!moving) place();
     draw();
     wake();
   };
@@ -627,7 +634,7 @@ export const startScene = ({
     say: ({ text, full: now }: Say) => {
       if (full !== now) {
         full = now;
-        place();
+        if (!moving) place();
       }
       stage.say(text);
       draw();

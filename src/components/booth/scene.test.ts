@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Object3D } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AT_HOME } from "./useFull";
 import { restoreBrowser, stubBrowser } from "../../test/browser";
 import { FILMS } from "./films";
 import type { Files } from "./model";
@@ -32,7 +33,7 @@ const start = (still = false, layout: "wide" | "tall" = "wide") => {
   const sound = { unlock: vi.fn(), play: vi.fn(), hush: vi.fn(), stop: vi.fn() } satisfies Sound;
   const scene = startScene({
     canvas, veil: document.createElement("div"), files: {} as Files, layout, still, sound, film: 2,
-    spare: () => ({ above: 0, below: 0, aside: 0 }), ...told,
+    room: () => ({ ...AT_HOME, spare: { above: 0, below: 0, aside: 0 } }), ...told,
   });
   return { canvas, scene, sound, ...told };
 };

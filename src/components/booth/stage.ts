@@ -24,7 +24,7 @@ import { Stack, type Paper } from "./stack";
 import { SHOTS, SIZES, type LayoutName } from "./parts";
 import { makeStudio } from "./studio";
 import { makeTray } from "./tray";
-import type { Spare } from "./gaze";
+import { NONE, type Spare } from "./gaze";
 import { makeView } from "./view";
 
 /** How the booth looks at one moment. Parts go from 0 to 1. */
@@ -120,13 +120,16 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
 
   panel.setFilm(FIRST);
   const view = makeView(layout);
+  /** Of the picture, and of the canvas, which is larger while the card grows. */
   let size = [1, 1];
+  let whole = size;
+  let sides = NONE;
   let fitted = "";
   let spare: Spare = { above: 16, below: 16, aside: 16 };
 
   /** Puts everything in its place, and the light on it. */
   const set = (show: Show, { dark, lamp }: Light) => {
-    const frame = view.look(size[0], size[1], spare, show.focus, show.lean);
+    const frame = view.look(size[0], size[1], spare, show.focus, show.lean, sides);
     const { x, y, wide, high } = frame;
     model.seen.set(x, y, wide, high);
     const day = 1 - dark;
@@ -170,12 +173,14 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
     /** What can be touched, for finding it under a finger. */
     button: button as Object3D,
     strips: tray.strips as Object3D[],
-    fit: (width: number, height: number, room: Spare) => {
+    fit: (width: number, height: number, room: Spare, outside = NONE) => {
       spare = room;
+      sides = outside;
+      whole = [width, height];
+      size = [Math.max(width - sides.left - sides.right, 1), Math.max(height - sides.above - sides.below, 1)];
       const now = [width, height, window.devicePixelRatio].join();
       if (now === fitted) return;
       fitted = now;
-      size = [width, height];
       veil.material.uniforms.aspect.value = width / height;
       veil.material.uniforms.middle.value = 1 - (2 * lineupFor(width, height, 1).middle) / height;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -190,14 +195,14 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
       }),
     /** Points the eye somewhere without drawing, for `onPicture`. */
     look: (focus: number) => {
-      view.look(size[0], size[1], spare, focus, [0, 0]);
+      view.look(size[0], size[1], spare, focus, [0, 0], sides);
     },
     /** So many pixels it is from the camera to the tray. */
     travel: () => view.travel(size[0], size[1], spare),
     /** Where a point is in the picture, in pixels. */
     onPicture: (point: Vector3) => {
       const at = point.clone().project(view.camera);
-      return { x: ((at.x + 1) / 2) * size[0], y: ((1 - at.y) / 2) * size[1] };
+      return { x: ((at.x + 1) / 2) * whole[0], y: ((1 - at.y) / 2) * whole[1] };
     },
     /** Loads another film: for the glass, and for the label below the dial. */
     setFilm: (film: number) => {

@@ -13,8 +13,8 @@ import { useTurns } from "./useTurns";
 import { wordsFor } from "./words";
 
 /** Room around the machine, in pixels. On phones the arrow in the corner fits above it. */
-const roomFor = (width: number, alone: boolean): Spare =>
-  layoutFor(width) === "tall" ? { above: alone ? 26 : 40, below: 26, aside: 16 } : { above: 40, below: 40, aside: 40 };
+const spareFor = (layout: LayoutName | null, alone: boolean): Spare =>
+  layout === "tall" ? { above: alone ? 26 : 40, below: 26, aside: 16 } : { above: 40, below: 40, aside: 40 };
 
 const LABEL =
   "A red wall with a photo booth in it: a dark glass between two flash lamps, a big steel button, a dial for the film, and a tray where the photos arrive";
@@ -48,18 +48,15 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
 
   // The card can grow only once there is something in it, so `fit` comes later.
   const fitRef = React.useRef(() => {});
-  const { full, enter, leave, extraRef } = useFull({ slotRef, cardRef, onRoom: React.useCallback(() => fitRef.current(), []) });
-  const spare = (width: number) => {
-    const [room, extra] = [roomFor(width, alone), extraRef.current];
-    return { above: room.above + extra.above, below: room.below + extra.below, aside: room.aside + extra.aside };
-  };
+  const { full, enter, leave, roomRef } = useFull({ slotRef, cardRef, onRoom: React.useCallback(() => fitRef.current(), []) });
+  const room = () => ({ ...roomRef.current, spare: spareFor(layout, alone) });
   const save = async (slots: number[]) => {
     const made = await Promise.all(slots.map((slot) => filesRef.current.get(slot)?.catch(() => null)));
     const files = made.flatMap((file) => file ?? []).map((file, i, { length }) => new File([file], nameFor(i, length), { type: file.type }));
     if (files.length) setSaved(await saveStrips(files));
   };
   const booth = useBooth({
-    sectionRef, canvasRef, veilRef, spare, layout, alone,
+    sectionRef, canvasRef, veilRef, room, layout, alone,
     onSave: (slots) => void save(slots), onAnew: () => setSaved(null),
     onMaker: () => exitRef.current?.click(),
   });
@@ -172,7 +169,7 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
           {/* The way out, for when there is no machine. */}
           {alone && ["asked", "lost", "never"].includes(phase) && <Tools><a href="/">See my portfolio</a></Tools>}
           {!alone && !held && (
-            <Tools>
+            <Tools data-tools="">
               <button type="button" data-expand="" aria-label={act} title={act} onClick={full ? leave : enter}>
                 <svg viewBox="0 0 20 20" aria-hidden="true">
                   <path d={full ? "M5 5l10 10M15 5 5 15" : "M11.5 4H16v4.5M16 4l-5 5M8.5 16H4v-4.5M4 16l5-5"} />

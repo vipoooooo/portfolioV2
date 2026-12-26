@@ -8,6 +8,7 @@ import type { LayoutName } from "./parts";
 import { toFile } from "./save";
 import type { BoothScene, Held, Places, Say } from "./scene";
 import type { Phase } from "./session";
+import type { Room } from "./useFull";
 
 interface Moment {
   state: Phase;
@@ -24,7 +25,7 @@ interface Parts {
   veilRef: React.RefObject<HTMLDivElement | null>;
   /** Nothing loads before its size is known. */
   layout: LayoutName | null;
-  spare: (width: number) => Spare;
+  room: () => Room & { spare: Spare };
   onSave: (slots: number[]) => void;
   onMaker: () => void;
   /** It is a page of its own, so nobody else has to wait. */
@@ -69,7 +70,7 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
       const booth = startScene({
         canvas, veil, files: model, layout: layout!, alone, sound,
         still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-        spare: (width) => callsRef.current.spare(width),
+        room: () => callsRef.current.room(),
         // A phone that is turned gets another machine, with the same film in it.
         film: filmRef.current,
         onFilm: (next) => {

@@ -1,10 +1,15 @@
 import React from "react";
-import type { Spare } from "./gaze";
+import { NONE, type Sides } from "./gaze";
+import { step, type Motion } from "./grow";
 
-/** So long the card takes to fill the window, in seconds. */
-const LONG = 0.5;
-const inOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
-const NONE: Spare = { above: 0, below: 0, aside: 0 };
+/** How the picture lies in the canvas now. */
+export interface Room {
+  /** What lies outside the card while it grows, on each side, in pixels. */
+  sides: Sides;
+  /** It grows or shrinks, so the picture changes with every frame. */
+  moving: boolean;
+}
+export const AT_HOME: Room = { sides: NONE, moving: false };
 
 interface Parts {
   /** Keeps the place of the card on the page while it is away. */
@@ -15,77 +20,87 @@ interface Parts {
 }
 
 /**
- * Lets the card fill the whole window, also on phones. At first the machine
- * stays exactly where it was, and only then the window around it opens.
+ * Lets the card fill the whole window, also on phones. The canvas is as large as
+ * the window all the way, and only the part inside the growing card is seen. The
+ * machine is drawn for that part, so it begins and ends just where it is on the
+ * page. It can be turned around half-way.
  */
 export const useFull = ({ slotRef, cardRef, onRoom }: Parts) => {
   const [full, setFull] = React.useState(false);
-  /** More room around the machine than usual, while the card grows. */
-  const extraRef = React.useRef<Spare>(NONE);
+  const roomRef = React.useRef(AT_HOME);
+  /** From the place on the page, 0, to the whole window, 1. */
+  const motionRef = React.useRef<Motion>({ at: 0, speed: 0 });
   const frameRef = React.useRef(0);
-  const roomRef = React.useRef(onRoom);
+  const callRef = React.useRef(onRoom);
   React.useEffect(() => {
-    roomRef.current = onRoom;
+    callRef.current = onRoom;
   });
 
-  /** `open` runs from the place on the page, 0, to the whole window, 1. */
-  const show = React.useCallback((open: number) => {
+  const show = React.useCallback((moving: boolean) => {
     const [slot, card] = [slotRef.current, cardRef.current];
     if (!slot || !card) return;
     const { top, left, bottom, right } = slot.getBoundingClientRect();
-    const [width, height, rest] = [card.clientWidth, card.clientHeight, 1 - open];
-    const sides = [top, width - right, height - bottom, left].map((side) => side * rest);
-    extraRef.current = { above: sides[0], below: sides[2], aside: (sides[1] + sides[3]) / 2 };
+    const rest = moving ? 1 - motionRef.current.at : 0;
+    const sides = {
+      above: top * rest, right: (card.clientWidth - right) * rest, below: (card.clientHeight - bottom) * rest, left: left * rest,
+    };
+    roomRef.current = { sides, moving };
     const radius = parseFloat(getComputedStyle(slot).borderTopLeftRadius) || 0;
-    card.style.clipPath = open < 1 ? `inset(${sides.map((side) => `${side}px`).join(" ")} round ${radius * rest}px)` : "";
-    roomRef.current();
+    const edges = [sides.above, sides.right, sides.below, sides.left].map((side) => `${side}px`).join(" ");
+    card.style.clipPath = moving ? `inset(${edges} round ${radius * rest}px)` : "";
+    // The arrow stays in the corner of what is seen.
+    const tools = card.querySelector<HTMLElement>("[data-tools]");
+    if (tools) tools.style.transform = moving ? `translate(${-sides.right}px, ${sides.above}px)` : "";
+    callRef.current();
   }, [slotRef, cardRef]);
 
   const move = React.useCallback((to: 0 | 1, done: () => void) => {
     cancelAnimationFrame(frameRef.current);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      show(to);
+      motionRef.current = { at: to, speed: 0 };
       done();
       return;
     }
-    let began = 0;
+    let last = 0;
     const tick = (time: number) => {
-      began ||= time;
-      const part = Math.min((time - began) / 1000 / LONG, 1);
-      show(to ? inOut(part) : 1 - inOut(part));
-      if (part < 1) frameRef.current = requestAnimationFrame(tick);
-      else done();
+      motionRef.current = step(motionRef.current, to, last ? (time - last) / 1000 : 0);
+      last = time;
+      if (motionRef.current.at === to) return done();
+      show(true);
+      frameRef.current = requestAnimationFrame(tick);
     };
-    show(1 - to);
+    show(true);
     frameRef.current = requestAnimationFrame(tick);
   }, [show]);
 
   const enter = React.useCallback(() => {
     const [slot, card] = [slotRef.current, cardRef.current];
-    if (!slot || !card || card.dataset.full !== undefined) return;
-    card.dataset.full = "";
-    document.documentElement.style.overflow = "hidden";
-    // A dialog has to be closed before it can lie above everything else.
-    card.close();
-    card.showModal();
+    if (!slot || !card) return;
+    // It may still be on its way back.
+    if (card.dataset.full === undefined) {
+      card.dataset.full = "";
+      document.documentElement.style.overflow = "hidden";
+      // A dialog has to be closed before it can lie above everything else.
+      card.close();
+      card.showModal();
+    }
     setFull(true);
-    move(1, () => {});
-  }, [slotRef, cardRef, move]);
+    move(1, () => show(false));
+  }, [slotRef, cardRef, move, show]);
 
   const leave = React.useCallback(() => {
     const [slot, card] = [slotRef.current, cardRef.current];
     if (!slot || !card || card.dataset.full === undefined) return;
+    setFull(false);
     move(0, () => {
       card.close();
       card.setAttribute("open", "");
       delete card.dataset.full;
-      card.style.clipPath = document.documentElement.style.overflow = "";
-      extraRef.current = NONE;
-      setFull(false);
-      roomRef.current();
+      document.documentElement.style.overflow = "";
+      show(false);
       card.querySelector<HTMLElement>("[data-expand]")?.focus({ preventScroll: true });
     });
-  }, [slotRef, cardRef, move]);
+  }, [slotRef, cardRef, move, show]);
 
   React.useEffect(() => {
     const card = cardRef.current;
@@ -111,5 +126,5 @@ export const useFull = ({ slotRef, cardRef, onRoom }: Parts) => {
     };
   }, [cardRef, leave]);
 
-  return { full, enter, leave, extraRef };
+  return { full, enter, leave, roomRef };
 };
