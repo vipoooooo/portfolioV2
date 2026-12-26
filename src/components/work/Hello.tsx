@@ -12,7 +12,8 @@ const Words = styled.div`
   ${stop(80)}
 
   > h1 {
-    /* Each line stays whole beside an open panel, too. */
+    /* One sentence that fills each line before it begins the next. */
+    text-wrap: wrap;
     font-size: clamp(34px, 5.2cqw, 44px);
     line-height: 1.09;
     ${late(0.2)}
@@ -39,8 +40,7 @@ const Hello: React.FC = () => (
   <Words data-intro="">
     <PageTitle>
       {hello.title}
-      <FlagWord flag={hello.place.flag}>{hello.place.name}</FlagWord>
-      <br />
+      <FlagWord flag={hello.place.flag}>{hello.place.name}</FlagWord>{" "}
       <span>{hello.more}</span>
     </PageTitle>
     <PillRow>
