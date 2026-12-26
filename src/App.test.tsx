@@ -1,8 +1,9 @@
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import App from "./App";
 
 vi.mock("./components/site/NewSite", () => ({ default: () => <p>new site</p> }));
+vi.mock("./components/booth/PhotoBooth", () => ({ default: () => <p>photo booth</p> }));
 vi.mock("./legacy/LegacyApp", () => ({ default: () => <p>old site</p> }));
 
 const counter = () =>
@@ -33,4 +34,12 @@ test("does not count visits while developing", () => {
   render(<App />);
 
   expect(counter()).toBeNull();
+});
+
+test.each([["/booth", "photo booth"], ["/booth/", "photo booth"], ["/boothy", "new site"], ["/", "new site"]])("shows at %s only the %s", (path, text) => {
+  window.history.replaceState(null, "", path);
+  const { container } = render(<App />);
+
+  expect(screen.getByText(text)).toBeTruthy();
+  expect(container.textContent).toBe(text);
 });

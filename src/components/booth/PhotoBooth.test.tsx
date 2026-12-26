@@ -3,18 +3,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { restoreBrowser, stubBrowser } from "../../test/browser";
 import type { Trouble } from "./camera";
 import PhotoBooth from "./PhotoBooth";
+import { FILMS, FIRST } from "./films";
 import type { Phase } from "./session";
 
 interface Parts {
   still: boolean;
   onPhase: (phase: Phase, taken: number) => void;
   onTrouble: (trouble: Trouble) => void;
-  onPlace: (place: { x: number; y: number; width: number; height: number }) => void;
-  onPrinted: (strip: HTMLCanvasElement) => void;
+  film: number;
+  onPlaces: (places: Record<string, { x: number; y: number; width: number; height: number }>) => void;
+  onFilm: (film: number) => void;
+  onKey: () => void;
+  onMaker: () => void;
+  onPrinted: (strip: Promise<HTMLCanvasElement>) => void;
   onSave: () => void;
 }
 const { startScene, controls, stopSound, loadFiles, saveStrip, toFile } = vi.hoisted(() => {
-  const controls = { press: vi.fn(), release: vi.fn(), begin: vi.fn(), leave: vi.fn(), fit: vi.fn(), stop: vi.fn() };
+  const controls = { press: vi.fn(), release: vi.fn(), begin: vi.fn(), leave: vi.fn(), fit: vi.fn(), stop: vi.fn(), save: vi.fn(), setFilm: vi.fn(), say: vi.fn(), grab: vi.fn() };
   return {
     controls, stopSound: vi.fn(), loadFiles: vi.fn(), saveStrip: vi.fn(), toFile: vi.fn(),
     startScene: vi.fn((parts: Parts) => (void parts, controls)),
@@ -28,15 +33,17 @@ vi.mock("./save", () => ({ saveStrip, toFile }));
 let near: () => void;
 const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 30))));
 const parts = () => startScene.mock.lastCall![0];
-const arrive = async () => {
-  render(<PhotoBooth />);
+const spot = { x: 50, y: 50, width: 60, height: 60 };
+const said = () => controls.say.mock.lastCall![0];
+const arrive = async (alone = false) => {
+  render(<PhotoBooth alone={alone} />);
   act(() => near());
   await settle();
-  act(() => parts().onPlace({ x: 50, y: 50, width: 60, height: 60 }));
+  act(() => parts().onPlaces(Object.fromEntries(["button", "dial", "stop", "save", "key", "maker"].map((name) => [name, spot]))));
 };
 const finish = () => {
   act(() => parts().onPhase("done", 4));
-  act(() => parts().onPrinted(document.createElement("canvas")));
+  act(() => parts().onPrinted(Promise.resolve(document.createElement("canvas"))));
 };
 
 const prepare = (reducedMotion = false) => {
@@ -49,7 +56,7 @@ const prepare = (reducedMotion = false) => {
     disconnect() {}
   });
 };
-const file = new File(["x"], "photo-strip.png");
+const file = new File(["x"], "photo-strip.jpg");
 beforeEach(() => {
   prepare();
   HTMLImageElement.prototype.decode = async () => {};
@@ -115,6 +122,15 @@ describe("PhotoBooth", () => {
     expect(controls.begin).toHaveBeenCalledOnce();
   });
 
+  it("asks for a film while the glass is a mirror, and can be stopped there", async () => {
+    await arrive();
+    act(() => parts().onPhase("ready", 0));
+    expect(screen.getByRole("status").textContent).toMatch(/camera is on.*dial/i);
+    expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Take them now" }));
+    expect(controls.begin).toHaveBeenCalledOnce();
+  });
+
   it("says which photo is next, and can be stopped", async () => {
     await arrive();
     act(() => parts().onPhase("posing", 1));
@@ -124,31 +140,84 @@ describe("PhotoBooth", () => {
   });
 
   it.each([["refused", /said no/], ["none", /can’t find a camera/], ["busy", /camera is busy/]] as const)(
-    "only offers to try again when the camera is %s",
+    "says what helps when the camera is %s, and the big button tries again",
     async (trouble, words) => {
       await arrive();
       act(() => parts().onTrouble(trouble));
       expect(screen.getByRole("status").textContent).toMatch(words);
-      expect(screen.queryByRole("button", { name: /drawn|sit in/i })).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      expect(said().text).toMatch(words);
+      fireEvent.click(screen.getByRole("button", { name: "Take four photos" }));
       expect(controls.begin).toHaveBeenCalledOnce();
       act(() => parts().onPhase("asking", 0));
-      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+      expect(screen.getByRole("status").textContent).toMatch(/stay on your device/);
     }
   );
 
-  it("saves the strip from the button and from the strip itself, and starts again", async () => {
+  it("only has Stop and Save while they do something", async () => {
+    await arrive();
+    expect(screen.queryByRole("button", { name: /Stop|Save/ })).toBeNull();
+    act(() => parts().onPhase("posing", 0));
+    expect(screen.queryByRole("button", { name: /Save/ })).toBeNull();
+    finish();
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  });
+
+  it("saves the strip, and starts again", async () => {
     await arrive();
     finish();
     fireEvent.click(screen.getByRole("button", { name: "Save the strip" }));
+    expect(controls.save).toHaveBeenCalledOnce();
+    act(() => parts().onSave());
     await waitFor(() => expect(saveStrip).toHaveBeenCalledWith(file));
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/in your downloads/));
-    act(() => parts().onSave());
-    await waitFor(() => expect(saveStrip).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByRole("button", { name: "Take four more" }));
     expect(controls.begin).toHaveBeenCalledOnce();
     act(() => parts().onPhase("asking", 0));
     expect(screen.queryByRole("button", { name: "Save the strip" })).toBeNull();
+  });
+
+  it("has a dial for the film that says its name", async () => {
+    await arrive();
+    const dial = screen.getByRole("slider", { name: "Film" });
+    expect(parts().film).toBe(FIRST);
+    expect(dial.getAttribute("aria-valuetext")).toContain(FILMS[FIRST].name);
+    fireEvent.change(dial, { target: { value: "0" } });
+    expect(controls.setFilm).toHaveBeenCalledWith(0);
+    act(() => parts().onFilm(0));
+    expect(dial.getAttribute("aria-valuetext")).toContain("Mono");
+    expect(said().text).toBe(FILMS[0].text);
+  });
+
+  it("fills the screen with the tiny button, and lets go of it with the same one", async () => {
+    prepare(true);
+    await arrive();
+    expect(said().full).toBe(false);
+    act(() => parts().onKey());
+    expect(said().full).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /^Close/ }));
+    expect(said().full).toBe(false);
+    // On Play the name is only a name.
+    expect(screen.queryByRole("link", { name: /Viphou/ })).toBeNull();
+  });
+
+  it("leads to the portfolio from a page of its own, and has nothing to fill there", async () => {
+    await arrive(true);
+    expect(screen.getByRole("heading", { level: 1, name: "Photo booth" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Fill the screen" })).toBeNull();
+    const way = screen.getByRole("link", { name: "Manufactured by Viphou. See my portfolio" });
+    expect(way.getAttribute("href")).toBe("/");
+    const went = vi.fn((event: Event) => event.preventDefault());
+    way.addEventListener("click", went);
+    act(() => parts().onMaker());
+    expect(went).toHaveBeenCalledOnce();
+  });
+
+  it("still has a way to the portfolio when the machine does not come", async () => {
+    loadFiles.mockRejectedValue(new Error("offline"));
+    render(<PhotoBooth alone />);
+    act(() => near());
+    await settle();
+    expect(screen.getByRole("link", { name: "See my portfolio" })).toBeTruthy();
   });
 
   it("fills the screen, and goes back with Escape", async () => {

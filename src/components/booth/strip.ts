@@ -8,6 +8,8 @@ const STEPS = 24;
 export const LEAN = -0.112;
 const BOW = 0.07;
 
+/** So many times larger the picture is that people take home. */
+export const LARGE = 2;
 /** Dots of its picture. The frames are as wide as the strip, three by four. */
 export const STRIP_PICTURE = [600, Math.round((600 * STRIP.length) / STRIP.width)];
 /** Black paper between the frames, and the thin edge beside them. */

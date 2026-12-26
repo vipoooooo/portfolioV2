@@ -132,37 +132,30 @@ export const makeTube = () =>
 
 type Line = [text: string, size: number, x: number, y: number, align?: CanvasTextAlign];
 
-/**
- * Letters in the steel. Printed ones are black. Engraved ones stay steel: their
- * upper edge is in the shade and their lower edge catches the light.
- */
+/** Black letters, printed on the steel. */
 export const stamp = (
   [wide, high]: number[],
   sharp: number,
   lines: Line[],
-  engraved: Line[] = [],
   more?: (pen: CanvasRenderingContext2D, unit: number) => void
 ) =>
   paint(wide * sharp, high * sharp, (pen) => {
-    const write = (ink: string, dx: number, dy: number, these = lines) => {
+    const write = (ink: string, dy: number) => {
       pen.save();
-      pen.translate((wide * sharp) / 2 + dx, (high * sharp) / 2 + dy);
+      pen.translate((wide * sharp) / 2, (high * sharp) / 2 + dy);
       pen.fillStyle = pen.strokeStyle = ink;
       pen.textBaseline = "middle";
-      for (const [text, size, x, y, align = "center"] of these) {
+      for (const [text, size, x, y, align = "center"] of lines) {
         pen.textAlign = align;
         pen.font = `400 ${size * sharp}px "Funnel Display", Inter, sans-serif`;
         pen.letterSpacing = `${size * 0.07 * sharp}px`;
         pen.fillText(text, x * sharp + (align === "center" ? size * 0.035 * sharp : 0), -y * sharp);
       }
-      if (these === lines) more?.(pen, sharp);
+      more?.(pen, sharp);
       pen.restore();
     };
     const step = Math.max(sharp * 0.0045, 1);
-    write("rgba(255,253,250,.4)", 0, step);
-    write("rgba(0,0,0,.35)", 0, -step * 0.7);
-    write("#131110", 0, 0);
-    write("rgba(255,253,250,.75)", 0, step * 1.6, engraved);
-    write("rgba(20,14,8,.85)", 0, -step * 1.1, engraved);
-    write("#6d6459", 0, 0, engraved);
+    write("rgba(255,253,250,.4)", step);
+    write("rgba(0,0,0,.35)", -step * 0.7);
+    write("#131110", 0);
   });

@@ -12,8 +12,11 @@ import {
 import { throwShadows } from "../shared/shadows";
 import { warmUp } from "../shared/warmUp";
 import { makeLetters } from "./letters";
+import type { Panel } from "./controls";
+import { FIRST } from "./films";
 import { makeMirror } from "./mirror";
 import { makeModel, type Files } from "./model";
+import { makePanel } from "./panel";
 import { SHOTS, SIZES, type LayoutName } from "./parts";
 import { makeStudio } from "./studio";
 import { makeTray } from "./tray";
@@ -39,10 +42,13 @@ export interface Show {
   tilt: number;
   /** The number that is counted, or 0. */
   count: number;
+  /** The dial, and the buttons beside the big one. */
+  panel: Panel;
 }
 
 export const AT_REST: Show = {
   focus: 0, lean: [0, 0], pressed: 0, flash: 0, lamps: Array(SHOTS).fill(0), live: 0, strip: 0, tilt: 0, count: 0,
+  panel: { knob: 0, pushed: {}, stop: 0, save: 0 },
 };
 
 /** The light in the room; see `Evening`. */
@@ -52,12 +58,12 @@ export interface Light {
 }
 const DAY: Light = { dark: 0, lamp: 0 };
 /** All that can be seen at some time, to get it ready before. */
-const EVERYTHING: Show = { ...AT_REST, lamps: Array(SHOTS).fill(1), strip: 1, tilt: 1, count: 3 };
+const EVERYTHING: Show = { ...AT_REST, lamps: Array(SHOTS).fill(1), strip: 1, tilt: 1, count: 3, panel: { ...AT_REST.panel, stop: 1, save: 1 } };
 
 const TRAVEL = 0.075;
 
 /** Everything that is seen. It keeps no state of its own but the picture. */
-export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: LayoutName) => {
+export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: LayoutName, alone = false) => {
   const sizes = SIZES[layout];
   const { window: pane, opening } = sizes;
   let shadows = "";
@@ -85,6 +91,7 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
   const lamps = sizes.lamps.map(([x, y], i) => hold(model.lamps[i], x, y, sizes.face));
 
   const letters = makeLetters(layout, sizes);
+  const panel = makePanel(layout, materials, alone);
   const glass = new Mesh(new PlaneGeometry(opening[0], opening[1]), materials.glass);
   glass.position.set(pane[0], pane[1], sizes.glass);
 
@@ -97,11 +104,12 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
   burst.position.set(pane[0], pane[1] + pane[3] * 0.75, 3.6);
   const { key } = studio;
   scene.add(
-    model.mesh, model.booth, model.flash, button, ...lamps, ...letters.objects, glass, ...tray.objects, burst, ...studio.lights
+    model.mesh, model.booth, model.flash, button, ...lamps, ...letters.objects, ...panel.objects, glass, ...tray.objects, burst, ...studio.lights
   );
   key.shadow.camera.near = 6;
   key.shadow.camera.far = 40;
 
+  panel.setFilm(FIRST);
   const view = makeView(layout);
   let size = [1, 1];
   let fitted = "";
@@ -134,8 +142,9 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
     burst.intensity = (26 + 12 * dark) * show.flash;
 
     mirror.set(show);
+    panel.set({ ...show.panel, pushed: { ...show.panel.pushed, button: show.pressed } }, dark);
     tray.place(show.strip, show.tilt);
-    const now = [x, y, wide, show.pressed, lamp > 0].join();
+    const now = [x, y, wide, show.pressed, lamp > 0, show.panel.knob, ...Object.values(show.panel.pushed)].join();
     if (now !== shadows) renderer.shadowMap.needsUpdate = true;
     shadows = now;
   };
@@ -170,8 +179,16 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
       const at = point.clone().project(view.camera);
       return { x: ((at.x + 1) / 2) * size[0], y: ((1 - at.y) / 2) * size[1] };
     },
+    /** Loads another film: for the glass, and for the label below the dial. */
+    setFilm: (film: number) => {
+      mirror.setFilm(film);
+      panel.setFilm(film);
+    },
+    /** What the sign says. */
+    say: panel.say,
+    mean: panel.mean,
     showLive: mirror.show,
-    setLevels: mirror.setLevels,
+    setLight: mirror.setLight,
     printStrip: tray.print,
     sheet: tray.sheet,
     draw: (show: Show, light: Light = DAY) => {
@@ -180,7 +197,7 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
     },
     dispose: () => {
       gone = true;
-      for (const thing of [model, mirror, letters, tray, glass.geometry, model.mesh.geometry, model.mesh.material, studio, renderer])
+      for (const thing of [model, mirror, letters, panel, tray, glass.geometry, model.mesh.geometry, model.mesh.material, studio, renderer])
         thing.dispose();
     },
   };

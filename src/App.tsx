@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from "react";
 import { BrowserRouter, useLocation } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
 import NewSite from "./components/site/NewSite";
+import BoothPage from "./pages/BoothPage";
 
 const LegacyApp = lazy(() => import("./legacy/LegacyApp"));
 
@@ -15,6 +16,8 @@ const Site: React.FC = () => {
       </Suspense>
     );
   }
+  // The photo booth has a link of its own, with nothing of the portfolio around it.
+  if (/^\/booth\/?$/.test(pathname)) return <BoothPage />;
   return <NewSite />;
 };
 

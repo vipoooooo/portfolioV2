@@ -1,6 +1,8 @@
 import {
   Color,
+  Data3DTexture,
   DoubleSide,
+  LinearFilter,
   Mesh,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
@@ -13,9 +15,10 @@ import {
   type Texture,
 } from "three";
 import { openModel, openPicture } from "../shared/openFiles";
+import { cubeOf, FILMS, FIRST, SIDE } from "./films";
 import { makeGrain, makeSmudge, makeSteel, makeTube } from "./looks";
 import { SHOTS, type LayoutName, type Sizes } from "./parts";
-import { inTray, nearRoom, onGlass } from "./shaders";
+import { BEHIND_GLASS, inTray, nearRoom, onGlass } from "./shaders";
 
 export interface Files {
   scene: Group;
@@ -46,6 +49,14 @@ export const loadFiles = async (layout: LayoutName): Promise<Files> => {
 /** What the metal sees around it, by day and in the dark; see `makeStudio`. */
 export type Rooms = Record<"hall" | "night", Texture>;
 
+/** The colours of the film, for the graphics card; see `cubeOf`. */
+const makeCube = () => {
+  const cube = new Data3DTexture(cubeOf(FILMS[FIRST]), SIDE, SIDE, SIDE);
+  cube.minFilter = cube.magFilter = LinearFilter;
+  cube.needsUpdate = true;
+  return cube;
+};
+
 /** What everything is made of, by the names the model uses. */
 const makeMaterials = ({ shade, steel, smudge }: Files, { hall, night }: Rooms, { tray, window: pane, opening }: Sizes) => {
   const ao = { aoMap: shade, aoMapIntensity: 1 };
@@ -67,6 +78,8 @@ const makeMaterials = ({ shade, steel, smudge }: Files, { hall, night }: Rooms, 
     mirrored: { value: 0 },
     /** 1 when it still has to be developed. */
     raw: { value: 0 },
+    film: { value: makeCube() },
+    grain: { value: 0 },
     /** The darkest and the brightest that count; see `levelsOf`. */
     levels: { value: new Vector4(0, 1, 0, 0) },
     shown: { value: 0 },
@@ -93,7 +106,7 @@ const makeMaterials = ({ shade, steel, smudge }: Files, { hall, night }: Rooms, 
     }),
     glass: nearRoom(new MeshPhysicalMaterial({
       color: "#030304", roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04,
-    }), 0.05, onGlass(pane, opening), behind),
+    }), 0.05, onGlass(pane, opening), behind, BEHIND_GLASS),
     photo: new MeshPhysicalMaterial({ color: new Color(1.62, 1.6, 1.56), roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.25, side: DoubleSide }),
   };
   return { made, day, behind };
@@ -179,6 +192,7 @@ export const makeModel = (files: Files, rooms: Rooms, sizes: Sizes) => {
       const { steel, smudge } = files;
       for (const texture of [files.shade, files.wall, files.grain, ...Object.values(steel), ...Object.values(smudge)]) texture.dispose();
       materials.frost.emissiveMap?.dispose();
+      behind.film.value.dispose();
       for (const material of [...Object.values(materials), ...lamps]) material.dispose();
       for (const thing of [booth, flash, button, lamp])
         thing.traverse((mesh) => mesh instanceof Mesh && mesh.geometry.dispose());

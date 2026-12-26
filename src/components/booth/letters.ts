@@ -27,7 +27,7 @@ export const makeLetters = (layout: LayoutName, sizes: Sizes) => {
     print(
       stamp(sign.slice(2), 420, [
         ["PHOTOS", 0.2, 0, 0.42], ["DELIVERED HERE", 0.168, 0, 0.165], ["IN 4 SECONDS", 0.168, 0, -0.07],
-      ], [], (pen, unit) => {
+      ], (pen, unit) => {
         // An arrow, down to the tray.
         const y = 0.23 * unit;
         pen.beginPath();
@@ -44,11 +44,8 @@ export const makeLetters = (layout: LayoutName, sizes: Sizes) => {
       stamp(plate.slice(2), layout === "wide" ? 260 : 340, [
         ...sizes.lamps.map(([x, y], i): [string, number, number, number] =>
           [String(i + 1), 0.15, x - plate[0], y - plate[1] + 0.3]),
-        ["PRESS FOR", 0.16, 2 * plate[0] - (sizes.lamps[1][0] + sizes.lamps[2][0]) / 2 - plate[0], 0.12],
-        ["4 PHOTOS", 0.16, 2 * plate[0] - (sizes.lamps[1][0] + sizes.lamps[2][0]) / 2 - plate[0], -0.12],
-      ], [
-        // Whose machine it is, engraved below the four lamps.
-        ["VIPHOU", 0.22, (sizes.lamps[1][0] + sizes.lamps[2][0]) / 2 - plate[0], sizes.lamps[0][1] - plate[1] - 0.4],
+        // On phones the dial is there.
+        ...(layout === "tall" ? [] : [["PRESS FOR", 0.16, 1.42, 0.12], ["4 PHOTOS", 0.16, 1.42, -0.12]] as [string, number, number, number][]),
       ]),
       plate, sizes.face
     ),

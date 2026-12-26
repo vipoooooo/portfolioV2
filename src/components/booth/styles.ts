@@ -9,6 +9,12 @@ export const Slot = styled.div`
   ${media.narrow} {
     height: clamp(560px, 74vh, 700px);
   }
+
+  /* On a page of its own, the machine is the page. */
+  &[data-alone] {
+    height: 100dvh;
+    border-radius: 0;
+  }
 `;
 
 /** The whole card is the machine, by day and at night, so its words stay light. */
@@ -24,7 +30,7 @@ export const Card = styled.dialog`
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: ${radius.tile}px;
+  border-radius: inherit;
   background: #7a0603;
   color: #fff3e6;
 
@@ -54,8 +60,12 @@ export const Card = styled.dialog`
     -webkit-tap-highlight-color: transparent;
   }
 
-  canvas:is([data-over="button"], [data-over="strip"]) {
+  canvas:not([data-over=""], :not([data-over])) {
     cursor: pointer;
+  }
+
+  canvas[data-over="dial"] {
+    cursor: grab;
   }
 `;
 
@@ -68,104 +78,11 @@ export const Veil = styled.div`
   pointer-events: none;
 `;
 
-export const Row = styled.div`
-  position: absolute;
-  inset: auto clamp(20px, 3.4cqw, 40px) calc(18px + env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 44px;
-  font-size: 15px;
-  line-height: 22px;
-  pointer-events: none;
-
-  p {
-    color: #f3cbbb;
-  }
-
-  b {
-    display: block;
-    font-weight: 600;
-    color: #fff3e6;
-  }
-
-  > div {
-    display: flex;
-    flex: none;
-    gap: 8px;
-  }
-
-  button {
-    height: 44px;
-    padding: 0 18px;
-    border-radius: 22px;
-    font: 600 15px/1 ${font.text};
-    white-space: nowrap;
-    background: #fff3e6;
-    color: #3a0b06;
-    cursor: pointer;
-    pointer-events: auto;
-    transition: background-color 0.2s ease;
-  }
-
-  button[data-quiet] {
-    background: rgb(40 4 2 / 0.55);
-    color: #fff3e6;
-    /* At night the wall is as dark as the button. */
-    box-shadow: inset 0 0 0 1px rgb(255 243 230 / 0.16);
-  }
-
-  ${media.hover} {
-    button:hover {
-      background: #ffffff;
-    }
-
-    button[data-quiet]:hover {
-      background: rgb(40 4 2 / 0.8);
-    }
-  }
-
-  button:focus-visible {
-    outline: 2px solid #fff3e6;
-    outline-offset: 3px;
-  }
-
-  @container (max-width: 619px) {
-    font-size: 14px;
-    line-height: 19px;
-
-    span {
-      text-wrap: balance;
-    }
-
-    /* Two buttons need the whole row; what it says is still read aloud. */
-    &[data-phase="done"] > p {
-      display: none;
-    }
-
-    &[data-phase="done"] > div,
-    &[data-phase="done"] button {
-      flex: 1;
-    }
-
-    &[data-phase="done"] button {
-      padding: 0 8px;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    button {
-      transition: none;
-    }
-  }
-`;
-
-/** The same button for the keyboard and for screen readers, over the real one. */
+/** The same part for the keyboard and for screen readers, over the real one. */
 export const Part = styled.span`
   position: absolute;
   translate: -50% -50%;
-  border-radius: 50%;
+  border-radius: 10px;
   pointer-events: none;
 
   &:has(:focus-visible) {
@@ -174,58 +91,70 @@ export const Part = styled.span`
     box-shadow: 0 0 0 5px ${color.focus};
   }
 
-  > button {
+  &[data-round] {
+    border-radius: 50%;
+  }
+
+  > * {
+    display: block;
+    margin: 0;
     width: 100%;
     height: 100%;
     opacity: 0;
   }
 `;
 
-/** Lets it fill the window. */
+/**
+ * Lies over the dial for fingers: here the page stays where it is, so that the
+ * dial can be turned. Asking for that once the finger is down can be too late.
+ */
+export const Grip = styled.span`
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+
+  @media (pointer: coarse) {
+    pointer-events: auto;
+  }
+`;
+
+/** The way out, for when there is no machine. */
 export const Tools = styled.div`
   position: absolute;
   top: calc(16px + env(safe-area-inset-top));
   right: 16px;
   z-index: 1;
-  display: flex;
-  gap: 8px;
 
-  button {
-    display: grid;
-    place-items: center;
-    width: 44px;
+  > * {
+    display: flex;
+    align-items: center;
     height: 44px;
-    border-radius: 50%;
+    padding: 0 18px;
+    border-radius: 22px;
+    font: 600 15px/1 ${font.text};
+    text-decoration: none;
     background: rgb(24 12 6 / 0.62);
     color: #fff3e6;
     box-shadow: inset 0 0 0 1px rgb(255 243 230 / 0.16);
-    cursor: pointer;
-    transition: background-color 0.2s ease, opacity 0.2s ease;
-  }
+    transition: background-color 0.2s ease;
 
-  svg {
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
+    ${media.hover} {
+      &:hover {
+        background: rgb(24 12 6 / 0.85);
+      }
+    }
 
-  ${media.hover} {
-    button:hover {
-      background: rgb(24 12 6 / 0.85);
+    &:focus-visible {
+      outline: 2px solid #fff3e6;
+      outline-offset: 3px;
     }
   }
 
-  button:focus-visible {
-    outline: 2px solid #fff3e6;
-    outline-offset: 3px;
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    button {
+    > * {
       transition: none;
     }
   }

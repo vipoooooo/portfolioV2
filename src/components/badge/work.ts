@@ -93,7 +93,7 @@ export const makeWork = ({ viphou, still, tell }: Parts) => {
 
   const shoot = () => {
     if (!sitter) return;
-    const photo = takePhoto(sitter, exposure.levels);
+    const photo = takePhoto(sitter, exposure.light.hard);
     // One is enough: from here on nobody is looking.
     sendAway();
     tell("shoot");
