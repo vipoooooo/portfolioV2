@@ -62,6 +62,8 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
     ref: sectionRef,
     files,
     first: alone,
+    // Their photos are only in memory.
+    busy: () => view.strips > 0 || moment.state !== "idle",
     code: () => Promise.all([import("./scene"), import("./model"), import("./sound")]),
     start: async ([{ startScene }, { loadFiles }, { makeSound }], gone) => {
       const model = await loadFiles(layout!);

@@ -35,6 +35,8 @@ const Badge: React.FC = () => {
     ref: sectionRef,
     files: FILES,
     first: true,
+    // A card of their own is only in memory.
+    busy: () => !state.host || state.phase !== "hang",
     code: () => Promise.all([import("./scene"), import("./files"), import("./sound")]),
     start: async ([{ startScene }, { loadFiles }, { makeSound }], gone) => {
       const files = await loadFiles();

@@ -12,6 +12,7 @@ import {
   WebGLRenderer,
   type PerspectiveCamera,
 } from "three";
+import { letGo } from "../shared/memory";
 import type { RecordInfo } from "../../data/records.data";
 import { NARROW } from "../../theme/tokens";
 import { warmUp } from "../shared/warmUp";
@@ -253,7 +254,7 @@ export const makeStage = (
       studio.dispose();
       darkRoom.dispose();
       lamps?.dispose();
-      renderer.dispose();
+      letGo(renderer);
     },
   };
 };

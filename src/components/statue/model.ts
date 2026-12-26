@@ -1,5 +1,6 @@
-import RAPIER from "@dimforge/rapier3d-compat";
+import type RAPIER from "@dimforge/rapier3d-compat";
 import { ObjectSpaceNormalMap, type Mesh, type MeshStandardMaterial } from "three";
+import { startEngine } from "../shared/engine";
 import { bring } from "../shared/files";
 import { openModel } from "../shared/openFiles";
 import type { Blueprint } from "./cracks";
@@ -16,10 +17,10 @@ export interface Model {
 
 /** The statue, the hammer, how the statue breaks, and the physics engine. */
 export const loadModel = async (name: string): Promise<Model> => {
-  const [scene, blueprint] = await Promise.all([
+  const [scene, blueprint, engine] = await Promise.all([
     openModel(name),
     bring(PIECES).then((bytes) => JSON.parse(new TextDecoder().decode(bytes)) as Blueprint),
-    RAPIER.init(),
+    startEngine(),
   ]);
   const statue = scene.getObjectByName("statue") as ModelMesh;
   const hammer = scene.getObjectByName("hammer") as ModelMesh;
@@ -28,5 +29,5 @@ export const loadModel = async (name: string): Promise<Model> => {
   // Keeps the face crisp where it turns away from the viewer.
   for (const picture of [statue.material.map, statue.material.normalMap])
     if (picture) picture.anisotropy = 8;
-  return { statue, hammer, blueprint, engine: RAPIER };
+  return { statue, hammer, blueprint, engine };
 };

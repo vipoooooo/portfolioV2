@@ -234,6 +234,7 @@ const RecordPlayer: React.FC = () => {
       return shown && { stop: hidePlayer, shown: shown.first };
     },
     onCrash: endSession,
+    busy: () => status.on || status.browsing !== null,
   });
 
   // When the page goes while it is still loading.

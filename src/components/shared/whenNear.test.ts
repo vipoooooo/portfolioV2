@@ -5,6 +5,7 @@ let near: (isIntersecting: boolean) => void;
 const scroll = () => window.dispatchEvent(new Event("scroll"));
 
 beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
   vi.useFakeTimers();
   vi.stubGlobal("IntersectionObserver", class {
     constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {

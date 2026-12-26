@@ -10,6 +10,7 @@ import {
   Group,
   WebGLRenderer,
 } from "three";
+import { letGo } from "../shared/memory";
 import { makeSpotlight } from "../shared/spotlight";
 import { warmUp } from "../shared/warmUp";
 import { throwShadows } from "../shared/shadows";
@@ -166,7 +167,7 @@ export const makeStage = (canvas: HTMLCanvasElement, { radius = 6.6 } = {}) => {
       wall.geometry.dispose();
       wall.material.dispose();
       studio.dispose();
-      renderer.dispose();
+      letGo(renderer);
     },
   };
 };

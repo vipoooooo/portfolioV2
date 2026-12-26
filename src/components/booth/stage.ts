@@ -11,6 +11,7 @@ import {
   WebGLRenderer,
   type Object3D,
 } from "three";
+import { letGo } from "../shared/memory";
 import { throwShadows } from "../shared/shadows";
 import { warmUp } from "../shared/warmUp";
 import { makeVeil } from "../player/veil";
@@ -255,8 +256,9 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
     dispose: () => {
       gone = true;
       bin?.dispose();
-      for (const thing of [model, mirror, letters, panel, tray, veil.geometry, veil.material, glass.geometry, model.mesh.geometry, model.mesh.material, studio, renderer])
+      for (const thing of [model, mirror, letters, panel, tray, veil.geometry, veil.material, glass.geometry, model.mesh.geometry, model.mesh.material, studio])
         thing.dispose();
+      letGo(renderer);
     },
   };
 };

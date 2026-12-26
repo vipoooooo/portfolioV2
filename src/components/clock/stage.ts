@@ -10,6 +10,7 @@ import {
   WebGLRenderer,
   type PerspectiveCamera,
 } from "three";
+import { letGo } from "../shared/memory";
 import { makeStudio } from "../player/studio";
 import { makeSpotlight } from "../shared/spotlight";
 import { warmUp } from "../shared/warmUp";
@@ -102,7 +103,7 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files) => {
       ground.geometry.dispose();
       ground.material.dispose();
       studio.dispose();
-      renderer.dispose();
+      letGo(renderer);
     },
   };
 };

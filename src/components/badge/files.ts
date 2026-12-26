@@ -1,6 +1,6 @@
-import RAPIER from "@dimforge/rapier3d-compat";
 import narrowMore from "@fontsource/archivo-narrow/files/archivo-narrow-latin-ext-500-normal.woff2?url";
 import narrow from "@fontsource/archivo-narrow/files/archivo-narrow-latin-500-normal.woff2?url";
+import { startEngine } from "../shared/engine";
 import { bring } from "../shared/files";
 import { loadLetters } from "../shared/letters";
 
@@ -23,7 +23,7 @@ export const loadFiles = async () => {
   const address = URL.createObjectURL(new Blob([await bring("viphou.webp")], { type: "image/webp" }));
   viphou.src = address;
   // Without its letters the card is still a card, but not without its photo.
-  await Promise.all([viphou.decode(), RAPIER.init(), loadNarrow().catch(() => {})]);
+  const [engine] = await Promise.all([startEngine(), viphou.decode(), loadNarrow().catch(() => {})]);
   URL.revokeObjectURL(address);
-  return { engine: RAPIER, viphou };
+  return { engine, viphou };
 };

@@ -14,6 +14,7 @@ import type { ProjectId } from "../../data/portfolio.data";
 import { isNight, onNight } from "../../theme/night";
 import { Evening } from "../shared/evening";
 import { lightMain } from "../shared/mainPiece";
+import { letGo } from "../shared/memory";
 import { warmUp } from "../shared/warmUp";
 import type { Push } from "./shaking";
 import { throwShadows } from "../shared/shadows";
@@ -672,7 +673,7 @@ export const startScene = ({
           map?.dispose();
         material.dispose();
       }
-      renderer.dispose();
+      letGo(renderer);
     },
   };
 };

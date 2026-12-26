@@ -1,5 +1,6 @@
 import React from "react";
 import { bring, bringLater, loadCode, OutdatedPage, release, savesData } from "./files";
+import { farFrom, reach, runShort } from "./reach";
 import { afterOthers, whenNear } from "./whenNear";
 
 /**
@@ -31,12 +32,26 @@ interface Parts<Code> {
   first?: boolean;
   /** The phone needed the memory for something else, and took the picture away. */
   onCrash?: () => void;
+  /** Someone is in the middle of something, so it must not be put away. */
+  busy?: () => boolean;
 }
 
 /** So far away the files begin to come. The piece itself is set up much later. */
 const SOON = "1800px 0px";
-/** After so many crashes it stays away until someone asks for it. */
-const CRASHES = 3;
+/**
+ * A phone that ran out of memory needs a moment, so it waits this long before
+ * each new try, in milliseconds. After the last one it stays away until someone
+ * asks for it.
+ */
+export const PAUSES = [700, 2000, 5000];
+/** When it was fine for so long, the next trouble is a new one. */
+const FINE = 20_000;
+/** It is only put away once the scrolling has rested for so long. */
+const REST = 300;
+/** Some browsers do not know 3D at all, and trying again is no use. */
+const knows3D = () => "WebGL2RenderingContext" in window;
+/** What it says when the graphics card has no room: nothing comes, or something that is empty. */
+const isGraphics = (error: unknown) => error instanceof TypeError || /webgl/i.test(String(error));
 
 const whenVisible = () =>
   document.hidden
@@ -51,16 +66,17 @@ const whenVisible = () =>
     : Promise.resolve();
 
 /** Brings a heavy piece of the page when someone comes near, and looks after it. */
-export const usePiece = <Code>({ ref, files, code, start, already, first = false, onCrash }: Parts<Code>) => {
+export const usePiece = <Code>({ ref, files, code, start, already, first = false, onCrash, busy }: Parts<Code>) => {
   const [phase, setPhase] = React.useState<Phase>("away");
   /** Goes up with every new start. The canvas has to be a new one then. */
   const [turn, setTurn] = React.useState(0);
-  const callsRef = React.useRef({ code, start, already, onCrash });
-  const crashesRef = React.useRef(0);
+  const callsRef = React.useRef({ code, start, already, onCrash, busy });
+  const triesRef = React.useRef(0);
+  const sinceRef = React.useRef(Infinity);
   const wantedRef = React.useRef(false);
   const outdatedRef = React.useRef(false);
   React.useLayoutEffect(() => {
-    callsRef.current = { code, start, already, onCrash };
+    callsRef.current = { code, start, already, onCrash, busy };
   });
 
   const list = files?.join();
@@ -71,6 +87,42 @@ export const usePiece = <Code>({ ref, files, code, start, already, first = false
     const names = list.split(",");
     let gone = false;
     let running: Running | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let leave = () => {};
+
+    /** Clears it away. Whatever is still on its way is stopped when it comes. */
+    const clear = () => {
+      gone = true;
+      clearTimeout(timer);
+      leave();
+      soon.disconnect();
+      window.removeEventListener("scroll", tidy);
+      section.removeEventListener("webglcontextlost", crash, true);
+      running?.stop();
+      running = null;
+    };
+    const anew = () => setTurn((now) => now + 1);
+    /** The graphics card gave up. It mostly only needs a moment, and less to do. */
+    const trip = (now: Phase) => {
+      clear();
+      runShort();
+      if (performance.now() - sinceRef.current > FINE) triesRef.current = 0;
+      sinceRef.current = Infinity;
+      const pause = PAUSES[triesRef.current++];
+      if (pause === undefined) return setPhase("lost");
+      setPhase(now);
+      timer = setTimeout(anew, pause);
+    };
+    /** Far away it only takes up memory that the others need. */
+    const tidy = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!running || farFrom(section) <= reach().far || callsRef.current.busy?.()) return;
+        clear();
+        setPhase("away");
+        anew();
+      }, REST);
+    };
 
     const go = async () => {
       if (savesData() && !wantedRef.current) return setPhase("asked");
@@ -79,12 +131,21 @@ export const usePiece = <Code>({ ref, files, code, start, already, first = false
         const [module] = await Promise.all([loadCode(() => callsRef.current.code()), ...names.map(bring)]);
         await whenVisible();
         if (gone) return;
-        const made = await callsRef.current.start(module, () => gone);
+        const made = await callsRef.current.start(module, () => gone).catch((error) => {
+          if (gone) return null;
+          if (!isGraphics(error) || !knows3D()) throw error;
+          trip("coming");
+          return null;
+        });
         release(names.filter((name) => name !== "engine.wasm"));
         if (gone) return made?.stop();
         running = made;
         await made?.shown;
-        if (!gone && made) setPhase("here");
+        if (gone || !made) return;
+        sinceRef.current = performance.now();
+        setPhase("here");
+        // They may have scrolled on while it was coming.
+        tidy();
       } catch (error) {
         if (gone) return;
         outdatedRef.current = error instanceof OutdatedPage;
@@ -97,7 +158,6 @@ export const usePiece = <Code>({ ref, files, code, start, already, first = false
       if (!savesData()) void afterOthers().then(() => !gone && bringLater(names));
     }, { rootMargin: SOON });
     running = callsRef.current.already?.() ?? null;
-    let leave = () => {};
     if (running) setPhase("here");
     else {
       soon.observe(section);
@@ -107,26 +167,18 @@ export const usePiece = <Code>({ ref, files, code, start, already, first = false
     // It does not bubble, so it is caught on its way down.
     const crash = () => {
       callsRef.current.onCrash?.();
-      crashesRef.current += 1;
-      if (crashesRef.current >= CRASHES) return setPhase("lost");
-      setPhase("away");
-      setTurn((now) => now + 1);
+      trip("away");
     };
     section.addEventListener("webglcontextlost", crash, true);
-    return () => {
-      gone = true;
-      leave();
-      soon.disconnect();
-      section.removeEventListener("webglcontextlost", crash, true);
-      running?.stop();
-    };
+    window.addEventListener("scroll", tidy, { passive: true });
+    return clear;
   }, [ref, list, turn, first]);
 
   /** Someone wants it now, or once more. */
   const again = React.useCallback(() => {
     if (outdatedRef.current) return window.location.reload();
     wantedRef.current = true;
-    crashesRef.current = 0;
+    triesRef.current = 0;
     setPhase("coming");
     setTurn((now) => now + 1);
   }, []);

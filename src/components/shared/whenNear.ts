@@ -1,3 +1,5 @@
+import { reach } from "./reach";
+
 /** The scrolling has ended when nothing moved for so many milliseconds. */
 const REST = 160;
 
@@ -53,7 +55,7 @@ export const whenNear = (element: Element | null, start: () => void, first = fal
       near = isIntersecting;
       look();
     },
-    { rootMargin: "700px 0px" }
+    { rootMargin: `${reach().near}px 0px` }
   );
   window.addEventListener("scroll", move, { passive: true });
   if (element) observer.observe(element);

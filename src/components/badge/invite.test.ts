@@ -3,6 +3,7 @@ import { whenNear } from "../shared/whenNear";
 import { COMES, invite, onInvite, takeInvite } from "./invite";
 
 beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
   vi.useFakeTimers();
   vi.stubGlobal("IntersectionObserver", class {
     observe: () => void;

@@ -2,6 +2,7 @@ import {
   Mesh, Texture,
   type Camera, type Material, type Object3D, type Scene, type WebGLRenderer,
 } from "three";
+import { sparePhone } from "./memory";
 
 /** Between one light and the next, in milliseconds. */
 const PAUSE = 250;
@@ -66,6 +67,7 @@ const contents = (scene: Scene) => {
  * Everything goes in small steps: a phone cannot scroll while one is going on.
  */
 export const warmUp = async ({ renderer, scene, camera, night, light, show, gone, after }: Warm) => {
+  sparePhone(scene);
   const compile = (now: number, thing: Object3D) => {
     // The scene may have drawn in the meantime, in its own light.
     light(now, now);
