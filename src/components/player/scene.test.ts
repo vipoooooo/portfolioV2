@@ -123,7 +123,7 @@ beforeEach(() => {
   Object.defineProperties(canvas, {
     clientWidth: { value: SIZE.width }, clientHeight: { value: SIZE.height },
     setPointerCapture: { value: () => {} },
-    getBoundingClientRect: { value: () => ({ left: 0, top: 0, ...SIZE }) },
+    getBoundingClientRect: { value: () => ({ left: 0, top: 0, right: SIZE.width, bottom: SIZE.height, ...SIZE }) },
   });
   sound = makeSound();
   [onStatus, onPoint, onVolume].forEach((heard) => heard.mockClear());

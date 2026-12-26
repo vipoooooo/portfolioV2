@@ -1,4 +1,4 @@
-import { Vector3 } from "three";
+import { Mesh, PlaneGeometry, Vector3 } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { restoreBrowser, stubBrowser } from "../../test/browser";
 import { watchHands } from "./hands";
@@ -31,7 +31,7 @@ const arrive = () => {
   const drag = { may: vi.fn((down: number) => down < 0), start: vi.fn(), move: vi.fn(), end: vi.fn() };
   const hands = watchHands({
     canvas, camera, signal: listeners.current.signal, still: true, layout: "tall", alone: true,
-    unlock: () => {}, works: () => true, strips: () => [], onStrip: () => {}, wake: () => {}, ...told, drag,
+    unlock: () => {}, works: () => true, strips: () => [], onStrip: () => {}, onOver: () => {}, wake: () => {}, ...told, drag,
   });
   /** A finger somewhere on the machine. */
   const finger = (kind: string, x: number, y: number, pointerId = 1) => {
@@ -41,7 +41,43 @@ const arrive = () => {
   };
   return { ...told, drag, canvas, grip, hands, finger };
 };
-const { x, y } = PANELS.tall.dials[0];
+const { x, y } = PANELS.tall.dial;
+
+it("takes a strip out of the tray with a mouse, and a click alone does not", () => {
+  const canvas = document.createElement("canvas");
+  document.body.append(canvas);
+  canvas.setPointerCapture = vi.fn();
+  canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 970, height: 585 }) as DOMRect;
+  const { camera, look } = makeView("wide");
+  look(970, 585, { above: 40, below: 40, aside: 40 }, 0, [0, 0]);
+  const [tx, ty] = SIZES.wide.tray;
+  const thing = new Mesh(new PlaneGeometry(1, 5));
+  thing.position.set(tx, ty, 0);
+  thing.updateMatrixWorld();
+  const take = { start: vi.fn(), move: vi.fn(), end: vi.fn() };
+  const [onOver, none] = [vi.fn(), vi.fn()];
+  watchHands({
+    canvas, camera, signal: listeners.current.signal, still: true, layout: "wide", alone: false, unlock: none, press: none, release: none, turn: none,
+    works: () => true, strips: () => [{ slot: 2, thing }], onStrip: none, onOver, wake: none, take,
+    drag: { may: () => false, start: none, move: none, end: none },
+  });
+  const mouse = (kind: string, px: number) => {
+    const at = new Vector3(px, ty, 0).project(camera);
+    const place = { clientX: ((at.x + 1) / 2) * 970, clientY: ((1 - at.y) / 2) * 585 };
+    canvas.dispatchEvent(Object.assign(new MouseEvent(kind, { bubbles: true, button: 0, ...place }), { pointerId: 1, pointerType: "mouse" }));
+  };
+  mouse("pointermove", tx);
+  expect(onOver).toHaveBeenLastCalledWith("strip", 2);
+  mouse("pointerdown", tx);
+  mouse("pointerup", tx);
+  expect(take.start).not.toHaveBeenCalled();
+  mouse("pointerdown", tx);
+  mouse("pointermove", tx - 2);
+  expect(take.start.mock.lastCall![0]).toBe(2);
+  expect(canvas.dataset.over).toBe("held");
+  mouse("pointerup", tx - 2);
+  expect(take.end).toHaveBeenCalledExactlyOnceWith(true);
+});
 
 it("goes on to the next film with a tap, though Safari tells only the layer that the finger is gone", () => {
   const { hands, grip, finger, turn } = arrive();

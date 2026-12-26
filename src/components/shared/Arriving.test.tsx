@@ -14,7 +14,7 @@ vi.mock("./files", () => ({
 
 const again = vi.fn();
 const show = (phase: Parameters<typeof Arriving>[0]["phase"]) =>
-  render(<Arriving piece="clock" files={["clock.glb"]} phase={phase} again={again} />);
+  render(<Arriving piece="badge" files={["badge.glb"]} phase={phase} again={again} />);
 const come = (part: number) =>
   act(() => {
     state.part = part;
@@ -35,7 +35,7 @@ afterEach(() => {
 describe("Arriving", () => {
   it("shows how much has come, and never goes back", () => {
     show("coming");
-    const bar = screen.getByRole("progressbar", { name: "Loading the clock" });
+    const bar = screen.getByRole("progressbar", { name: "Loading the ID card" });
     come(0.5);
     const half = Number(bar.getAttribute("aria-valuenow"));
     expect(half).toBeGreaterThan(30);
@@ -63,14 +63,14 @@ describe("Arriving", () => {
 
   it("can be asked for again when it is lost", () => {
     show("lost");
-    expect(screen.getByText(/clock did not load/i)).toBeTruthy();
+    expect(screen.getByText(/ID card did not load/i)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(again).toHaveBeenCalledOnce();
   });
 
   it("says how large it is to people who save data", () => {
     show("asked");
-    fireEvent.click(screen.getByRole("button", { name: "Load the clock, 1.2 MB" }));
+    fireEvent.click(screen.getByRole("button", { name: "Load the ID card, 1.2 MB" }));
     expect(again).toHaveBeenCalledOnce();
   });
 
@@ -78,7 +78,7 @@ describe("Arriving", () => {
     const { rerender } = show("never");
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByText(/3D/)).toBeTruthy();
-    rerender(<Arriving piece="clock" files={["clock.glb"]} phase="here" again={again} />);
+    rerender(<Arriving piece="badge" files={["badge.glb"]} phase="here" again={again} />);
     expect(screen.queryByText(/3D/)).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
   });

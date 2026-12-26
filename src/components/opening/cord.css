@@ -4,7 +4,6 @@ html[data-light="off"] {
   background: #13110e;
 }
 #cord {
-  --part: 0.15;
   --long: 38vh;
   position: absolute;
   top: 0;
@@ -27,29 +26,9 @@ html[data-light="off"] {
   height: var(--long);
   border-radius: 0 0 2px 2px;
   background: currentColor;
-  transform: scaleY(var(--part));
+  transform: scaleY(0.92);
   transform-origin: 50% 0;
   animation: cord-comes 6s cubic-bezier(0.215, 0.61, 0.355, 1);
-}
-#cord span {
-  position: absolute;
-  top: 12px;
-  left: 0;
-  font: 600 13px/1 Inter, system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
-  transform: translate(-50%, calc(var(--part) * var(--long)));
-}
-#cord[data-moving] i {
-  animation: none;
-}
-#cord[data-moving] :is(i, span) {
-  transition: transform 0.4s cubic-bezier(0.215, 0.61, 0.355, 1);
-}
-#cord[data-gone] {
-  opacity: 0;
-  transform: translateY(-40vh);
-  transition: transform 0.35s cubic-bezier(0.645, 0.045, 0.355, 1),
-    opacity 0.35s ease;
 }
 #cord p {
   position: absolute;
@@ -88,8 +67,7 @@ html[data-light="off"] {
 }
 @media (prefers-reduced-motion: reduce) {
   #cord,
-  #cord :is(i, span) {
+  #cord i {
     animation: none;
-    transition: none !important;
   }
 }

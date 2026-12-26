@@ -2,13 +2,11 @@ import React from "react";
 import styled from "@emotion/styled";
 import Badge from "../components/badge/Badge";
 import PhotoBooth from "../components/booth/PhotoBooth";
-import Clock from "../components/clock/Clock";
-import Desk from "../components/play/Desk";
 import RecordPlayer from "../components/player/RecordPlayer";
 import PartIntro from "../components/site/PartIntro";
 import { page } from "../components/site/paged";
 import Sculpture from "../components/statue/Sculpture";
-import { media, radius } from "../theme/tokens";
+import { media } from "../theme/tokens";
 
 /**
  * The one place for the gap, so that it is the same between all of them.
@@ -32,32 +30,18 @@ const Sections = styled.div`
   }
 `;
 
-/** On phones it is scaled, and doing that to a cut-out leaves dark specks. */
-const Frame = styled.div`
-  ${media.paged} {
-    overflow: hidden;
-    border-radius: ${radius.tile}px;
-  }
-`;
-
 const PlayPage: React.FC = () => {
   return (
     <>
       <PartIntro
         title="Go on, touch things."
-        more="Pieces of my projects, loose on a table."
+        more="Things I built just for fun."
       />
       <Sections>
-        <div>
-          <Frame data-card="">
-            <Desk />
-          </Frame>
-        </div>
+        <Badge />
         <Sculpture />
         <RecordPlayer />
-        <Clock />
         <PhotoBooth />
-        <Badge />
       </Sections>
     </>
   );

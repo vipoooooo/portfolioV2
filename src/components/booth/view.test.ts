@@ -32,6 +32,18 @@ describe.each([
     }
   });
 
+  it("shows the machine in just the same place when the canvas is larger than the card", () => {
+    const corner = new Vector3(...SIZES[layout].button.slice(0, 2), 0.9);
+    look(width, height, SPARE, 0, [0.4, -0.3]);
+    const before = corner.clone().project(camera);
+    const sides = { above: 30, right: 40, below: 50, left: 200 };
+    look(width, height, SPARE, 0, [0.4, -0.3], sides);
+    const after = corner.clone().project(camera);
+    const [wide, high] = [width + sides.left + sides.right, height + sides.above + sides.below];
+    expect(((after.x + 1) / 2) * wide - sides.left).toBeCloseTo(((before.x + 1) / 2) * width, 3);
+    expect(((1 - after.y) / 2) * high - sides.above).toBeCloseTo(((1 - before.y) / 2) * height, 3);
+  });
+
   it("has a button large enough for a thumb", () => {
     look(width, height, SPARE, 0, [0, 0]);
     const [x, y, r] = SIZES[layout].button;

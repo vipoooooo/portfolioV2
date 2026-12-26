@@ -105,9 +105,9 @@ describe("RecordPlayer", () => {
     render(<RecordPlayer />);
     await arrive();
     expect(screen.queryByRole("link")).toBeNull();
-    // What to do, and then what is on, is written on the wall under its title.
+    // Only what is on is written on the wall under its title.
     const wall = screen.getByRole("heading", { name: "On repeat" }).parentElement!;
-    expect(wall.textContent).toContain("Songs I keep coming back to");
+    expect(wall.textContent).toBe("On repeat");
     say({ record: 0, on: true });
     expect(wall.textContent).toContain("A songA band");
     expect(screen.getByRole("status").textContent).toBe("Playing: A song, A band");

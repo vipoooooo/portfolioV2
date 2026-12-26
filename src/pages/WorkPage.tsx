@@ -1,18 +1,18 @@
 import React from "react";
 import styled from "@emotion/styled";
-import PartIntro from "../components/site/PartIntro";
 import { page } from "../components/site/paged";
-import InShort from "../components/work/InShort";
+import Hello from "../components/work/Hello";
 import ProjectTile from "../components/work/ProjectTile";
 import { TILE_SMALL } from "../components/work/tile";
 import { projects } from "../data/portfolio.data";
-import { media } from "../theme/tokens";
+import { late, media } from "../theme/tokens";
 
-/** Tiles size themselves by this, so they also adapt to an open Ask panel. */
-const Tiles = styled.div`
+/** Everything in it goes by its width, so it also adapts to an open Ask panel. */
+const Whole = styled.div`
   container-type: inline-size;
 `;
 
+/** The first project as high as the other two beside it. */
 const Grid = styled.div`
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -29,23 +29,19 @@ const Grid = styled.div`
   > * {
     ${page}
   }
+
+  ${projects.map((_, index) => `> :nth-of-type(${index + 1}) { ${late(0.4 + 0.08 * index)} }`).join("\n")}
 `;
 
-const WorkPage: React.FC = () => {
-  return (
-    <Tiles>
-      <PartIntro
-        title="Take a look around."
-        more="An app, an archive and a desk full of paper."
-      />
-      <Grid>
-        {projects.map((project, index) => (
-          <ProjectTile key={project.id} project={project} tall={index === 0} />
-        ))}
-      </Grid>
-      <InShort />
-    </Tiles>
-  );
-};
+const WorkPage: React.FC = () => (
+  <Whole>
+    <Hello />
+    <Grid>
+      {projects.map((project, index) => (
+        <ProjectTile key={project.id} project={project} tall={index === 0} />
+      ))}
+    </Grid>
+  </Whole>
+);
 
 export default WorkPage;

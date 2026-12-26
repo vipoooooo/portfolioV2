@@ -31,10 +31,19 @@ const Cover = styled.div`
     --pad: 48px;
   }
 
+  /* As far from the sides as from the top, and in a wide box as large as on its
+     own page: see ProjectHero. */
   [data-media="phone"] {
     top: var(--pad);
     width: calc(100% - 2 * var(--pad));
     translate: -50% 0;
+  }
+
+  ${TILE_SMALL} {
+    [data-media="phone"] {
+      top: 44px;
+      width: 44%;
+    }
   }
 
   /* Taller than wide: the phone comes a little closer to the edges if it would
@@ -47,6 +56,11 @@ const Cover = styled.div`
         (205cqw + 41px - ${PAGE_HEIGHT} + 16px) / 3.1,
         48px
       );
+    }
+
+    [data-media="phone"] {
+      top: var(--pad);
+      width: calc(100% - 2 * var(--pad));
     }
 
     [data-media="devices"] {
@@ -66,13 +80,15 @@ const Tile = styled(Link)`
   display: flex;
   flex-direction: column;
 
-  &[data-tall] {
-    grid-row: span 2;
-  }
+  @container (min-width: 681px) {
+    &[data-tall] {
+      grid-row: span 2;
+    }
 
-  &[data-tall] [data-flight-box] {
-    flex: 1;
-    aspect-ratio: auto;
+    &[data-tall] [data-flight-box] {
+      flex: 1;
+      aspect-ratio: auto;
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -103,24 +119,9 @@ const Tile = styled(Link)`
     outline-offset: 4px;
   }
 
-  ${TILE_SMALL} {
-    &[data-tall] {
-      grid-row: auto;
-    }
-
-    &[data-tall] [data-flight-box] {
-      flex: none;
-      height: 620px;
-    }
-  }
-
   @container (max-width: 460px) {
     [data-flight-box] {
       border-radius: ${radius.tileSmall}px;
-    }
-
-    &[data-tall] [data-flight-box] {
-      height: 450px;
     }
   }
 
@@ -133,12 +134,7 @@ const Tile = styled(Link)`
   }
 `;
 
-interface ProjectTileProps {
-  project: Project;
-  tall?: boolean;
-}
-
-const ProjectTile: React.FC<ProjectTileProps> = ({ project, tall }) => {
+const ProjectTile: React.FC<{ project: Project; tall?: boolean }> = ({ project, tall }) => {
   return (
     <Tile
       to={`/project/${project.id}`}

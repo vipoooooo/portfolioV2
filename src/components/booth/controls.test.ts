@@ -17,15 +17,14 @@ it("turns on and on, and always knows its film", () => {
   expect(controls.knob).toBeCloseTo(9 * NOTCH);
 });
 
-it("only lights what can be used", () => {
+it("only lights the key for saving while there is something to save", () => {
   const controls = new Controls(0);
-  const seen = ([["idle", 0], ["asking", 0], ["ready", 0], ["posing", 2], ["printing", 0], ["done", 1], ["done", 2]] as const).map(([phase, strips]) => {
-    controls.light(phase, strips);
+  const seen = [false, true, false].map((save) => {
+    controls.light(save);
     rest(controls);
-    return [controls.stop, controls.save, controls.all];
+    return controls.save;
   });
-  // While the glass is a mirror the big button takes photos, so it is not red.
-  expect(seen).toEqual([[0, 0, 0], [1, 0, 0], [0, 0, 0], [1, 1, 1], [0, 0, 0], [0, 1, 0], [0, 1, 1]]);
+  expect(seen).toEqual([0, 1, 0]);
 });
 
 it("sinks in under a finger, and comes back", () => {

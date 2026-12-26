@@ -32,22 +32,20 @@ describe("WorkPage", () => {
     ]);
   });
 
-  it("begins with a heading above the first project", () => {
-    const heading = screen.getByRole("heading", { level: 2, name: /Take a look around/ });
-    expect(
-      heading.compareDocumentPosition(projectLinks()[0]) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+  it("begins with words above the first project, and no card in between", () => {
+    const heading = screen.getByRole("heading", { level: 1, name: /UXUI\sDesigner/ });
+    expect(heading.compareDocumentPosition(projectLinks()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelector("#work canvas")).toBeNull();
   });
 
   it("has no block for work that cannot be shown", () => {
     expect(screen.queryByText("Coming soon")).toBeNull();
   });
 
-  it("says who this is and how to reach them before Play begins", () => {
-    const strip = screen.getByRole("region", { name: "The short version" });
-    expect(strip.closest("#work")).toBeTruthy();
-    expect(strip.textContent).toContain("ABA Bank");
-    const links = [...strip.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+  it("says who this is and how to reach them right at the top", () => {
+    const words = document.querySelector("#work [data-intro]")!;
+    expect(words.textContent).toMatch(/Viphou is a UXUI\sDesigner based\sin\sCambodia.*builds things/);
+    const links = [...words.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     expect(links).toEqual([expect.stringMatching(/^mailto:/), "/about"]);
   });
 

@@ -15,15 +15,8 @@ export const sectionInView = (ids: readonly string[]) => {
   return index;
 };
 
-/** The first screen comes before all of them. */
-const isOnOpening = () => {
-  const end = document.querySelector("[data-intro]")?.getBoundingClientRect().bottom;
-  return end !== undefined && end > window.innerHeight * 0.4;
-};
-
 /**
- * Follows the scrolling. Until someone scrolls, it is `first`; and -1 before
- * the first of them.
+ * Follows the scrolling. Until someone scrolls, it is `first`.
  */
 export const useActiveSection = (
   ids: readonly string[],
@@ -35,7 +28,7 @@ export const useActiveSection = (
   React.useEffect(() => {
     if (!ids.length) return;
     const update = () => {
-      const index = isOnOpening() ? -1 : sectionInView(ids);
+      const index = sectionInView(ids);
       setActive((now) =>
         now.key === key && now.index === index ? now : { key, index }
       );

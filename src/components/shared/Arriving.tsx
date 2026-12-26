@@ -9,7 +9,6 @@ const NAMES: Record<PieceName, string> = {
   booth: "photo booth",
   player: "record player",
   statue: "bust",
-  clock: "clock",
   badge: "ID card",
 };
 

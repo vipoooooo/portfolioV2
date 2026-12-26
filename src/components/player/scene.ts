@@ -2,6 +2,7 @@ import { Raycaster, Vector2, Vector3 } from "three";
 import type { RecordInfo } from "../../data/records.data";
 import { isNight, onNight } from "../../theme/night";
 import { Evening } from "../shared/evening";
+import { lightMain } from "../shared/mainPiece";
 import { isOver, PARKED } from "./arm";
 import { between, PEEK, Row, rowPose } from "./row";
 import deck from "./deck.json";
@@ -507,6 +508,7 @@ export const startScene = ({
     evening.turn(isNight());
     wake();
   });
+  const stopLight = lightMain(canvas, evening, () => wake());
 
   fit();
   let appeared = () => {};
@@ -561,6 +563,7 @@ export const startScene = ({
     stop: () => {
       listeners.abort();
       stopNights();
+      stopLight();
       sizes.disconnect();
       sight.disconnect();
       cancel();

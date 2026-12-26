@@ -6,8 +6,9 @@ import { FIRST } from "./films";
 import type { Spare } from "./gaze";
 import type { LayoutName } from "./parts";
 import { toFile } from "./save";
-import type { BoothScene, Places, Say } from "./scene";
+import type { BoothScene, Held, Places, Say } from "./scene";
 import type { Phase } from "./session";
+import type { Room } from "./useFull";
 
 interface Moment {
   state: Phase;
@@ -24,13 +25,12 @@ interface Parts {
   veilRef: React.RefObject<HTMLDivElement | null>;
   /** Nothing loads before its size is known. */
   layout: LayoutName | null;
-  spare: (width: number) => Spare;
+  room: () => Room & { spare: Spare };
   onSave: (slots: number[]) => void;
-  onKey: () => void;
   onMaker: () => void;
   /** It is a page of its own, so nobody else has to wait. */
   alone?: boolean;
-  /** Something else is in front, or on its way, than what was saved. */
+  /** Something new begins, so what was saved is old news. */
   onAnew: () => void;
 }
 
@@ -43,6 +43,11 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
   const [places, setPlaces] = React.useState<Places | null>(null);
   /** How many strips there are, and what is seen; see `Moment` in `words`. */
   const [view, setView] = React.useState<{ strips: number; stop: 0 | 1 | null }>({ strips: 0, stop: null });
+  /** The strips that are held up to choose from. */
+  const [held, setHeld] = React.useState<Held[] | null>(null);
+  /** Whether the mouse is over the big button, and what a hand does with a strip. */
+  const [over, setOver] = React.useState(false);
+  const [carried, setCarried] = React.useState<"hand" | "over" | null>(null);
   const [film, setFilm] = React.useState(FIRST);
   /** What the machine has to say now, also for one that comes later. */
   const sayRef = React.useRef<Say | null>(null);
@@ -68,7 +73,7 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
       const booth = startScene({
         canvas, veil, files: model, layout: layout!, alone, sound,
         still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-        spare: (width) => callsRef.current.spare(width),
+        room: () => callsRef.current.room(),
         // A phone that is turned gets another machine, with the same film in it.
         film: filmRef.current,
         onFilm: (next) => {
@@ -76,8 +81,13 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
           setFilm(next);
         },
         onSave: (slots) => callsRef.current.onSave(slots),
-        onKey: () => callsRef.current.onKey(),
         onMaker: () => callsRef.current.onMaker(),
+        onHover: setOver,
+        onHeld: setCarried,
+        onThrown: (slot) => {
+          filesRef.current.delete(slot);
+          callsRef.current.onAnew();
+        },
         onPhase: (phase, taken) => {
           setMoment((was) => ({ state: phase, taken, trouble: phase === "asking" ? null : was.trouble }));
           if (phase !== "asking") return;
@@ -86,7 +96,10 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
         onTrouble: (trouble) => setMoment((was) => ({ ...was, trouble })),
         onPlaces: setPlaces,
         onView: (strips, stop) => setView((was) => (was.strips === strips && was.stop === stop ? was : { strips, stop })),
-        onPick: () => callsRef.current.onAnew(),
+        onLineup: (strips) => {
+          setHeld(strips);
+          if (strips) callsRef.current.onAnew();
+        },
         onPrinted: (slot, strip) => {
           const file = strip.then((sheet) => toFile(sheet));
           filesRef.current.set(slot, file);
@@ -107,6 +120,9 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
           setMoment(FRESH);
           setView({ strips: 0, stop: null });
           setPlaces(null);
+          setHeld(null);
+          setOver(false);
+          setCarried(null);
         },
       };
     },
@@ -118,5 +134,5 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
     sayRef.current = now;
     boothRef.current?.say(now);
   }, []);
-  return { ...piece, ...moment, ...view, film, files, boothRef, filesRef, places, fit, say };
+  return { ...piece, ...moment, ...view, held, over, carried, film, files, boothRef, filesRef, places, fit, say };
 };

@@ -80,6 +80,7 @@ const start = async (still = false) => {
   vi.spyOn(Math, "random").mockImplementation(() => (seed = (seed * 16807) % 2147483647) / 2147483647);
   const canvas = document.createElement("canvas");
   Object.defineProperties(canvas, { clientWidth: { value: 972 }, clientHeight: { value: 568 } });
+  canvas.getBoundingClientRect = () => new DOMRect(0, 0, 972, 568);
   const model: Model = { statue: mesh(), hammer: mesh(), blueprint, engine: RAPIER };
   scene = startScene({
     canvas, model, still, sound,

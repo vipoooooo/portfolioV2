@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { restoreBrowser, stubBrowser } from "../../test/browser";
 import Clock from "./Clock";
@@ -37,20 +37,6 @@ afterEach(() => {
 });
 
 describe("Clock", () => {
-  it("says the time in Phnom Penh, and keeps up with it", async () => {
-    vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(300);
-    render(<Clock />);
-    expect(screen.getByRole("heading", { name: "Phnom Penh" })).toBeTruthy();
-    const time = screen.getByText("7:41 pm, Thursday");
-    expect(time.getAttribute("datetime")).toBe("2026-12-24T19:41+07:00");
-    expect(time.parentElement!.textContent).toContain("Where I live, 12 hours ahead of you.");
-    // The words are on the wall, so the clock stands before them.
-    expect(time.closest("div")!.querySelector("h2")!.textContent).toBe("Phnom Penh");
-    expect(time.closest("div")!.querySelector("canvas")).toBeNull();
-    await act(async () => void (await vi.advanceTimersByTimeAsync(31_000)));
-    expect(time.textContent).toBe("7:42 pm, Thursday");
-  });
-
   it("loads only when someone gets near, and is cleared away with the page", async () => {
     const { unmount } = render(<Clock />);
     expect(loadFiles).not.toHaveBeenCalled();
@@ -60,14 +46,12 @@ describe("Clock", () => {
     expect(stop).toHaveBeenCalledOnce();
   });
 
-  it("keeps its place when it does not come, and tries again", async () => {
+  it("stays away without a word when it does not come", async () => {
     loadFiles.mockRejectedValueOnce(new Error("offline"));
-    render(<Clock />);
+    const { container } = render(<Clock />);
     await arrive();
     expect(startScene).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await arrive();
-    expect(startScene).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(container.textContent).toBe("");
+    expect(container.querySelector("[data-here]")).toBeNull();
   });
 });

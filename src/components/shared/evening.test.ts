@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Evening, FALL, WAIT, WARM } from "./evening";
+import { Evening, FALL, OFF, WAIT, WARM } from "./evening";
 
 const run = (evening: Evening, seconds: number) => {
   for (let i = 0; i < Math.round(seconds * 100); i++) evening.step(0.01);
@@ -37,5 +37,22 @@ describe("Evening", () => {
     const evening = new Evening(false, true);
     evening.turn(true);
     expect(evening).toMatchObject({ dark: 1, lamp: 1, resting: true });
+  });
+
+  it("turns only the lamp off and on at night, and nothing by day", () => {
+    const evening = new Evening(true);
+    evening.shine(false);
+    run(evening, FALL + 0.05);
+    expect(evening).toMatchObject({ dark: 1, lamp: OFF, resting: true });
+    evening.shine(true);
+    run(evening, WARM + 0.05);
+    expect(evening).toMatchObject({ dark: 1, lamp: 1, resting: true });
+
+    const noon = new Evening(false);
+    noon.shine(false);
+    expect(noon).toMatchObject({ dark: 0, lamp: 0, resting: true });
+    noon.turn(true);
+    run(noon, WAIT + WARM + 0.05);
+    expect(noon).toMatchObject({ dark: 1, lamp: OFF, resting: true });
   });
 });

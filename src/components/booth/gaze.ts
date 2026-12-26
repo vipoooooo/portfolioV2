@@ -10,6 +10,15 @@ export interface Spare {
   aside: number;
 }
 
+/** What is left outside on each side of the picture, in pixels. */
+export interface Sides {
+  above: number;
+  right: number;
+  below: number;
+  left: number;
+}
+export const NONE: Sides = { above: 0, right: 0, below: 0, left: 0 };
+
 export type Box = [left: number, low: number, right: number, high: number];
 
 /** What is seen of the wall: its middle, and how much of it. */
@@ -42,15 +51,16 @@ export const between = (from: Frame, to: Frame, t: number): Frame => ({
 /**
  * Looks at the wall from straight ahead. The eye may stand beside the middle of
  * the picture; like a camera with a shifted lens, it keeps every upright line
- * upright.
+ * upright. The canvas may show more on some `sides`, in the units of the wall;
+ * the eye stays where it is, so nothing in the picture changes by that.
  */
-export const aim = (camera: PerspectiveCamera, { x, y, wide, high }: Frame, [beside, over]: number[]) => {
+export const aim = (camera: PerspectiveCamera, { x, y, wide, high }: Frame, [beside, over]: number[], { above, right, below, left }: Sides = NONE) => {
   const far = high * DEPTH;
   camera.position.set(x + beside, y + over, far);
   const [near, end] = [far * 0.085, far * 3];
   const part = near / far;
   camera.projectionMatrix.makePerspective(
-    (-wide / 2 - beside) * part, (wide / 2 - beside) * part, (high / 2 - over) * part, (-high / 2 - over) * part, near, end
+    (-wide / 2 - left - beside) * part, (wide / 2 + right - beside) * part, (high / 2 + above - over) * part, (-high / 2 - below - over) * part, near, end
   );
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   camera.updateMatrixWorld();

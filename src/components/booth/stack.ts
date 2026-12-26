@@ -8,8 +8,6 @@ export interface Paper {
   /** Beside the middle of the tray, and how it leans. */
   x: number;
   lean: number;
-  /** How far it is pulled up, out of the others. */
-  lift: number;
   /** How many strips stand in front of it. */
   depth: number;
 }
@@ -20,19 +18,15 @@ const PLACES: [x: number, lean: number][][] = [
   [[-0.24, 0.07], [0.24, -0.07]],
   [[-0.26, 0.075], [0, -0.004], [0.26, -0.075]],
 ];
-/** How far one comes up when it is picked, and how long that takes in seconds. */
-const UP = 0.55;
-const PICK = 0.42;
 const NEAR = 0.0008;
 
 /** The strips in the tray: which are there, and which one stands in front. */
 export class Stack {
-  readonly papers: Paper[] = Array.from({ length: HOLDS }, () => ({ drop: 0, x: 0, lean: 0, lift: 0, depth: 0 }));
+  readonly papers: Paper[] = Array.from({ length: HOLDS }, () => ({ drop: 0, x: 0, lean: 0, depth: 0 }));
   /** Which papers are there: from the front to the back, and from old to new. */
   order: number[] = [];
   private age: number[] = [];
   private falling: number | null = null;
-  private picked = { slot: -1, since: PICK };
   private readonly still: boolean;
 
   constructor(still = false) {
@@ -63,7 +57,7 @@ export class Stack {
     this.falling = slot;
     this.leaving = null;
     const [x, lean] = this.placeOf(slot);
-    Object.assign(this.papers[slot], { drop: 0, x, lean: 0, lift: 0, depth: 0 });
+    Object.assign(this.papers[slot], { drop: 0, x, lean: 0, depth: 0 });
     this.order.forEach((one, i) => (this.papers[one].depth = i));
     this.lean = lean;
     return slot;
@@ -82,18 +76,24 @@ export class Stack {
     this.falling = null;
   }
 
-  /** Someone wants to see this one. Says whether it was behind another. */
-  pick(slot: number) {
-    if (slot === this.front || !this.order.includes(slot) || this.falling !== null) return false;
-    this.papers.forEach((paper) => (paper.lift = 0));
+  /** Puts one in front of the others. */
+  bring(slot: number) {
+    if (!this.order.includes(slot) || this.falling !== null) return;
     this.order = [slot, ...this.order.filter((one) => one !== slot)];
-    this.picked = { slot, since: this.still ? PICK : 0 };
-    if (this.still) this.sort();
-    return true;
+    this.sort();
+  }
+
+  /** Someone took it out for good. */
+  remove(slot: number) {
+    if (!this.order.includes(slot) || this.falling === slot) return;
+    const others = (list: number[]) => list.filter((one) => one !== slot);
+    [this.order, this.age] = [others(this.order), others(this.age)];
+    this.papers[slot].drop = 0;
+    this.sort();
   }
 
   get resting() {
-    return this.falling === null && !this.leaving && this.picked.since >= PICK && this.order.every((slot) => {
+    return this.falling === null && !this.leaving && this.order.every((slot) => {
       const [x, lean] = this.placeOf(slot);
       return this.papers[slot].x === x && this.papers[slot].lean === lean;
     });
@@ -110,14 +110,6 @@ export class Stack {
         this.sort();
         this.leaving = null;
       }
-    }
-    if (this.picked.since < PICK) {
-      const paper = this.papers[this.picked.slot];
-      this.picked.since += seconds;
-      const part = Math.min(this.picked.since / PICK, 1);
-      // Up fast, and back down behind nothing.
-      paper.lift = part < 1 ? UP * Math.sin(Math.PI * part ** 0.8) : 0;
-      if (part >= 0.42) this.sort();
     }
     // The others move aside when one more lands among them.
     const pace = this.still ? 1 : 1 - Math.exp(-11 * seconds);

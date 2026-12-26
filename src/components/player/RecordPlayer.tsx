@@ -272,14 +272,12 @@ const RecordPlayer: React.FC = () => {
         <Arriving piece="player" files={FILES} phase={piece.phase} again={piece.again} />
         <Wall>
           <h2 id="records">On repeat</h2>
-          <p>
-            <b>{info ? info.title : "Songs I keep coming back to"}</b>
-            {!info
-              ? "Pick a record and it plays."
-              : status.failed
-                ? "This preview is not available right now."
-                : info.artist}
-          </p>
+          {info && (
+            <p>
+              <b>{info.title}</b>
+              {status.failed ? "This preview is not available right now." : info.artist}
+            </p>
+          )}
         </Wall>
         <Host ref={hostRef} data-host="" />
         {info?.link && (

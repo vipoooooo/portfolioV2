@@ -1,5 +1,5 @@
 """
-Models the table clock on the Play page.
+Models the table clock at the end of the About page.
   Blender --background --python tools/clock/build.py -- <folder> [--quick]
 One unit is ten centimetres. See README.md next to this file.
 """

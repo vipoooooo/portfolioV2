@@ -13,6 +13,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { ProjectId } from "../../data/portfolio.data";
 import { isNight, onNight } from "../../theme/night";
 import { Evening } from "../shared/evening";
+import { lightMain } from "../shared/mainPiece";
 import { warmUp } from "../shared/warmUp";
 import type { Push } from "./shaking";
 import { throwShadows } from "../shared/shadows";
@@ -581,14 +582,18 @@ export const startScene = ({
   );
   sight.observe(canvas);
   // Only the light changes: whatever is falling or breaking goes on as it was.
-  const stopListening = onNight(() => {
-    evening.turn(isNight());
+  const relight = () => {
     motes.stir(0);
     // Out of sight there is no show, only the outcome.
     if (!seen) evening.step(Infinity);
     if (seen) run();
     else draw();
+  };
+  const stopListening = onNight(() => {
+    evening.turn(isNight());
+    relight();
   });
+  const stopLight = lightMain(canvas, evening, relight);
 
   return {
     shown: drawn,
@@ -644,6 +649,7 @@ export const startScene = ({
     stop: () => {
       listeners.abort();
       stopListening();
+      stopLight();
       sizes.disconnect();
       sight.disconnect();
       cancelAnimationFrame(frame);
