@@ -18,6 +18,17 @@ const roomFor = (width: number): Spare =>
 const LABEL =
   "A red wall with a photo booth in it: a dark glass between two flash lamps, a big steel button, a dial for the film, and a tray where the photos arrive";
 
+/**
+ * Two quick taps on the dial are two films. Safari takes them for a double tap,
+ * and tells nobody of the second one, unless the first is claimed.
+ * React only listens passively, and that cannot claim anything.
+ */
+const claimTaps = (grip: HTMLElement | null) => {
+  const claim = (event: TouchEvent) => event.preventDefault();
+  grip?.addEventListener("touchstart", claim, { passive: false });
+  return () => grip?.removeEventListener("touchstart", claim);
+};
+
 interface Props {
   /** It is a page of its own, and not one of the pieces on Play. */
   alone?: boolean;
@@ -140,7 +151,7 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
                 aria-valuetext={`${FILMS[film].name}. ${FILMS[film].text}`}
                 onChange={({ target }) => boothRef.current?.setFilm(Number(target.value))}
               />
-              <Grip onPointerDown={({ nativeEvent }) => boothRef.current?.grab(nativeEvent)} />
+              <Grip ref={claimTaps} onPointerDown={({ nativeEvent }) => boothRef.current?.grab(nativeEvent)} />
             </>
           ))}
           {["asking", "ready", "posing"].includes(state) &&
