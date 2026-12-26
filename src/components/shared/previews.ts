@@ -1,9 +1,9 @@
-export type PieceName = "booth" | "player" | "statue" | "clock" | "badge";
+export type PieceName = "booth" | "player" | "statue" | "badge";
 
 type Look = "--day" | "--night" | "--day-phone" | "--night-phone" | "--day-short" | "--night-short";
 
-/** Tiny pictures of the pieces, made with tools/previews. The clock has no room of its own to show. */
-export const previews: Partial<Record<PieceName, Record<Look, string>>> = {
+/** Tiny pictures of the pieces, made with tools/previews. */
+export const previews: Record<PieceName, Record<Look, string>> = {
   booth: {
     "--day": "url(data:image/webp;base64,UklGRugAAABXRUJQVlA4INwAAABQBgCdASooABYAPqlEnEmmI6KhNVQMAMAVCWoAsRuqAxCqr2jfjPJ4G/WRx+uqxBmPs0lq6o+QtUIqkAD++epTByknLFwAfteWreOlGgwPFpPLHT58qlMF0P/iV5SJxW2kPqSeZeIWaazB4nEAwErMdpihTJ+aKRKm7ZG0y0LVwoi/CRTarErSTsu6MDbz3qnJQWgjHBZ9hZXhjMHatLpif11Cagr6qUeBAh2Tg8x3c2rpXKAegcaf6Ys1POAEpcjPDgp9vCwF+ifoM+krX3HArPA8w4v6jZqXbYAA)",
     "--night": "url(data:image/webp;base64,UklGRtQAAABXRUJQVlA4IMgAAACQBgCdASooABYAPq1CnUmmI6MhNVQMAMAViWQAnTKEgphGw+9KCnTWuJZ7QgDSanEJSgtpr7joeUZpiPwAAP79BRR0AQu/Jg+MMb9mwBato4jqXFhAUVkfcGdSda5+TRfHEukuWooae1iplXmqUIyP0mb5H0fAH985lkajFN8oGu8c1mujL+sfjxq4cHt5+ktaJSD//hKoImQptpDJHqKd0M+y6DLtHkdrXUbM2H1ckxnwrjJUGUfwyCvFe/rIoMgESoht3rQAAA==)",

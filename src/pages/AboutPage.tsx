@@ -133,25 +133,26 @@ const Milestones = styled.ul`
   }
 `;
 
-/** The end of the page: how to reach me on the left, and what time it is here on the right. */
+/**
+ * The end of the page. The clock stands in the free corner on the right and takes
+ * no room from the words: beside the title, or beside all of it where that fits.
+ */
 const Foot = styled.div`
-  display: grid;
-  gap: 40px;
+  position: relative;
+`;
 
-  > figure {
-    width: 100%;
-    max-width: 420px;
-    margin-inline: auto;
-  }
+const Corner = styled.div`
+  position: absolute;
+  top: -18px;
+  right: 0;
+  width: 116px;
+  /* The clock ends where the page does, not the free room around it. */
+  translate: 13% 0;
 
-  @container (min-width: 520px) {
-    grid-template-columns: minmax(0, 1fr) clamp(230px, 42cqw, 480px);
-    gap: 32px;
-    align-items: center;
-
-    > figure {
-      max-width: none;
-    }
+  @container (min-width: 640px) {
+    top: auto;
+    bottom: -14px;
+    width: 180px;
   }
 `;
 
@@ -200,18 +201,18 @@ const AboutPage: React.FC = () => {
       <Timeline title="Work" items={jobs} />
       <Timeline title="Education" items={education} />
       <Foot>
-        <div>
-          <SectionTitle>Say hi</SectionTitle>
-          <p>Have a role or a project in mind? I’d like to hear about it.</p>
-          <PillRow>
-            <PillLink tone="dark" href={`mailto:${contact.email}`}>
-              Email me
-            </PillLink>
-            <PillLink href={contact.telegram}>Telegram</PillLink>
-            <PillLink href={contact.linkedin}>LinkedIn</PillLink>
-          </PillRow>
-        </div>
-        <Clock />
+        <SectionTitle>Say hi</SectionTitle>
+        <p>Have a role or a project in mind? I’d like to hear about it.</p>
+        <PillRow>
+          <PillLink tone="dark" href={`mailto:${contact.email}`}>
+            Email me
+          </PillLink>
+          <PillLink href={contact.telegram}>Telegram</PillLink>
+          <PillLink href={contact.linkedin}>LinkedIn</PillLink>
+        </PillRow>
+        <Corner>
+          <Clock />
+        </Corner>
       </Foot>
     </Page>
   );

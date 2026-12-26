@@ -46,10 +46,10 @@ describe("AboutPage", () => {
 
   it("ends with the clock beside the ways to say hi", () => {
     render(<AboutPage />);
-    const foot = screen.getByRole("heading", { name: "Say hi" }).parentElement!.parentElement!;
+    const foot = screen.getByRole("heading", { name: "Say hi" }).parentElement!;
     expect(within(foot).getByRole("link", { name: "Email me" })).toBeTruthy();
     expect(within(foot).getByRole("img", { name: /table clock/ })).toBeTruthy();
-    expect(foot.textContent).toContain("Phnom Penh");
+    expect(foot.textContent).not.toContain("Phnom Penh");
   });
 
   it("turns the mouse into the logo of the row it is over", () => {

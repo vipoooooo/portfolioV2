@@ -9,7 +9,6 @@ const NAMES: Record<PieceName, string> = {
   booth: "photo booth",
   player: "record player",
   statue: "bust",
-  clock: "clock",
   badge: "ID card",
 };
 
@@ -243,7 +242,7 @@ const Arriving: React.FC<Props> = ({ piece, files, phase, again }) => {
   return (
     <>
       <Stage data-phase={phase} aria-hidden="true">
-        {previews[piece] && <Preview style={previews[piece] as React.CSSProperties} />}
+        <Preview style={previews[piece] as React.CSSProperties} />
       </Stage>
       {(phase === "coming" || phase === "asked" || words) && (
         <Say data-large={words || phase === "asked" ? "" : undefined}>
