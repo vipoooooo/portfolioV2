@@ -2,7 +2,7 @@ import React from "react";
 import styled from "@emotion/styled";
 import { Link } from "react-router-dom";
 import type { Project } from "../../data/portfolio.data";
-import { color, ease, font, late, media } from "../../theme/tokens";
+import { color, ease, late, media } from "../../theme/tokens";
 import LightSwitch from "../switch/LightSwitch";
 import ContactLinks from "./ContactLinks";
 import { BACK, parts } from "./parts";
@@ -78,7 +78,7 @@ const Blur = styled.div`
   }
 `;
 
-/** The name, and the light switch that stands behind it like a letter. */
+/** The name, and the light switch that stands behind it like a letter. They are first on the page. */
 const Head = styled.div`
   display: flex;
   align-items: center;
@@ -88,13 +88,6 @@ const Head = styled.div`
     flex: 1;
     margin: 0;
   }
-`;
-
-const Brand = styled(Link)`
-  font: 500 21px/24px ${font.display};
-  letter-spacing: -0.5px;
-  color: ${color.ink};
-  ${late(0.2)}
 `;
 
 const Nav = styled.nav`
@@ -250,8 +243,7 @@ const Rail: React.FC<RailProps> = ({ project, cameFrom, activeSection, onSection
         <span />
       </Blur>
       <Head>
-        <Brand to="/">Viphou</Brand>
-        <LightSwitch />
+        <LightSwitch>Viphou</LightSwitch>
       </Head>
         <Nav ref={navRef} aria-label={project ? "Case study" : "Main"}>
           <Pill data-pill="" />

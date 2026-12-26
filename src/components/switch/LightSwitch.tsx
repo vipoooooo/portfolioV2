@@ -1,7 +1,8 @@
 import React from "react";
 import styled from "@emotion/styled";
 import { isNight, setNight, useNight } from "../../theme/night";
-import { late } from "../../theme/tokens";
+import { color, font } from "../../theme/tokens";
+import { offerLever, PICTURE } from "./lever";
 import { makeClick } from "./sound";
 import { makeToggle, type Toggle } from "./toggle";
 
@@ -11,7 +12,6 @@ import { makeToggle, type Toggle } from "./toggle";
  * the last but one.
  */
 const FRAMES = 13;
-const PICTURE = "/site/light-switch.webp";
 /** Finger movement from one side to the other, in pixels. */
 const TRAVEL = 26;
 /** Less than this is a tap. */
@@ -23,22 +23,22 @@ const placeOf = (at: number) => {
 };
 
 /**
- * Much larger than the switch, so that a finger finds it. It takes no height
- * in the row of the name.
+ * The name and the switch behind it are one button. It is as tall as a finger
+ * needs, but takes no more height than the name.
  */
 const Reach = styled.button`
-  display: block;
-  position: relative;
+  display: flex;
+  align-items: center;
   flex: none;
-  width: 44px;
   height: 44px;
-  margin: -10px 0 -10px -2px;
+  margin: -10px 0;
   border-radius: 14px;
+  font: 500 21px/24px ${font.display};
+  letter-spacing: -0.5px;
+  color: ${color.ink};
   touch-action: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  /* It comes with the name. */
-  ${late(0.2)}
 
   html[data-opening] & {
     pointer-events: none;
@@ -50,10 +50,11 @@ const Reach = styled.button`
  * the same line. The lever reaches as high as the h, or as deep as the p.
  */
 const Picture = styled.span`
-  position: absolute;
-  inset: 2px auto auto -8px;
+  position: relative;
+  top: 2px;
   width: 44px;
   height: 44px;
+  margin: 0 8px 0 -10px;
   pointer-events: none;
 `;
 
@@ -75,8 +76,13 @@ const Light = styled.span`
   }
 `;
 
-/** The light switch beside the name: up is day, down is night. */
-const LightSwitch: React.FC = () => {
+interface Props {
+  /** The name. It works the switch, too. */
+  children: string;
+}
+
+/** The name with the light switch beside it: up is day, down is night. */
+const LightSwitch: React.FC<Props> = ({ children }) => {
   const night = useNight();
   const pictureRef = React.useRef<HTMLSpanElement | null>(null);
   const toggleRef = React.useRef<Toggle | null>(null);
@@ -98,7 +104,9 @@ const LightSwitch: React.FC = () => {
       },
     });
     toggleRef.current = toggle;
+    const takeAway = offerLever(toggle);
     return () => {
+      takeAway();
       toggle.stop();
       click.stop();
     };
@@ -142,13 +150,14 @@ const LightSwitch: React.FC = () => {
       type="button"
       role="switch"
       aria-checked={!night}
-      aria-label="Light"
+      aria-label={`${children}, light`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={letGo}
       onPointerCancel={letGo}
       onClick={onClick}
     >
+      {children}
       <Picture ref={pictureRef}>
         <Light />
         <Light data-on={night ? "" : undefined} />

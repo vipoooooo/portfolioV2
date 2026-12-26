@@ -33,7 +33,14 @@
         if (matchMedia("(prefers-reduced-motion: reduce)").matches)
           opening = false;
         // The opening starts with the light on, and turns it off itself.
-        if (opening) document.documentElement.dataset.opening = "";
+        if (opening) {
+          document.documentElement.dataset.opening = "";
+          // The switch is the first thing to be seen.
+          document.head.insertAdjacentHTML(
+            "beforeend",
+            '<link rel="preload" as="image" href="/site/light-switch.webp" />'
+          );
+        }
         else if (!day) {
           document.documentElement.dataset.light = "off";
           // Dark from the start, before the styles have arrived.
