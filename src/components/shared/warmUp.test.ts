@@ -35,7 +35,10 @@ const setUp = (scene = new Scene(), log: string[] = []) => {
 };
 
 describe("warmUp", () => {
-  beforeEach(() => void vi.useFakeTimers());
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  });
   // Lets the ones that are still waiting give up, or they keep the next test waiting.
   afterEach(async () => {
     await vi.advanceTimersByTimeAsync(60_000);

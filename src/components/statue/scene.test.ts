@@ -28,6 +28,7 @@ vi.mock("three", async (original) => ({
       card.drawn++;
     }
     dispose() {}
+    forceContextLoss() {}
   },
   PMREMGenerator: class {
     fromScene = () => ({ texture: new Texture(), dispose() {} });
