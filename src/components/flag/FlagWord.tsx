@@ -2,7 +2,8 @@ import React from "react";
 import { createPortal } from "react-dom";
 import styled from "@emotion/styled";
 import { color, ease, media } from "../../theme/tokens";
-import { CLOTH, drawFlag, ROOM, SIZE } from "./wave";
+import { Cloth } from "./cloth";
+import { HIGH, makePen, SIZE, type Pen } from "./draw";
 
 const Word = styled.b`
   font-weight: inherit;
@@ -23,17 +24,15 @@ const Spot = styled.div`
   pointer-events: none;
 `;
 
-/** Grows out of the hand that holds it: the lower end of the pole. */
 const Flag = styled.canvas`
   position: absolute;
-  left: ${-ROOM}px;
-  bottom: 0;
+  left: ${-SIZE.wide / 2}px;
+  top: ${-SIZE.high / 2}px;
   width: ${SIZE.wide}px;
   height: ${SIZE.high}px;
   opacity: 0;
   transform: scale(0.8);
-  transform-origin: ${ROOM}px 100%;
-  filter: drop-shadow(0 2px 5px ${color.shade});
+  filter: drop-shadow(0 6px 8px ${color.shade});
   transition: opacity 0.15s ease, transform 0.25s ${ease.out};
 
   &[data-on] {
@@ -48,15 +47,10 @@ const Flag = styled.canvas`
 `;
 
 const matches = (query: string) => window.matchMedia(query).matches;
-
-/** The picture in the size it is shown in, so that every strip of it is only copied. */
-const weave = (picture: HTMLImageElement, dots: number) => {
-  const cloth = document.createElement("canvas");
-  cloth.width = Math.round(CLOTH.wide * dots);
-  cloth.height = Math.round(CLOTH.high * dots);
-  cloth.getContext("2d")?.drawImage(picture, 0, 0, cloth.width, cloth.height);
-  return cloth;
-};
+/** The cloth has blown for so long before anyone sees it, in seconds. */
+const BEFORE = 1.5;
+/** How quickly the cloth feels that the mouse moves faster or slower, in seconds. */
+const FEEL = 0.12;
 
 interface Props {
   /** Where the picture of the flag is. */
@@ -69,48 +63,65 @@ const FlagWord: React.FC<Props> = ({ flag, children }) => {
   const [on, setOn] = React.useState(false);
   const spot = React.useRef<HTMLDivElement>(null);
   const canvas = React.useRef<HTMLCanvasElement>(null);
-  const picture = React.useRef<HTMLImageElement>(null);
-  /** The wind blows the other way (-1) where the flag would not fit on the screen. */
-  const wind = React.useRef(1);
+  const pen = React.useRef<Pen>(null);
+  const cloth = React.useRef<Cloth>(null);
+  const mouse = React.useRef({ x: 0, y: 0 });
 
-  // Loaded early, so that it does not come late. A finger never sees it.
+  // Ready early, so that it does not come late. A finger never sees it.
   React.useEffect(() => {
-    if (!matches("(hover: hover) and (pointer: fine)")) return;
+    const sheet = canvas.current;
+    if (!sheet || !matches("(hover: hover) and (pointer: fine)")) return;
     const image = new Image();
-    image.onload = () => (picture.current = image);
+    image.onload = () => (pen.current = makePen(sheet, image));
     image.src = flag;
+    // The graphics card may drop it. Then the mouse stays a mouse.
+    const lose = () => {
+      pen.current = null;
+      setOn(false);
+    };
+    sheet.addEventListener("webglcontextlost", lose);
     return () => {
       image.onload = null;
+      sheet.removeEventListener("webglcontextlost", lose);
     };
   }, [flag]);
 
   React.useEffect(() => {
-    const pen = canvas.current?.getContext("2d");
-    if (!on || !pen || !picture.current) return;
-    const dots = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
-    pen.canvas.width = Math.round(SIZE.wide * dots);
-    pen.canvas.height = Math.round(SIZE.high * dots);
-    const cloth = weave(picture.current, dots);
-    const still = matches("(prefers-reduced-motion: reduce)");
-    let frame = 0;
-    const draw = (now: number) => {
-      drawFlag(pen, cloth, dots, still ? 0 : now / 1000);
-      if (!still) frame = requestAnimationFrame(draw);
+    if (!on) return;
+    if (!cloth.current) {
+      cloth.current = new Cloth();
+      for (let i = 0; i < BEFORE * 30; i++) cloth.current.step(1 / 30);
+    }
+    const flying = cloth.current;
+    pen.current?.draw(flying);
+    if (matches("(prefers-reduced-motion: reduce)")) return;
+
+    let last = performance.now();
+    let before = { ...mouse.current };
+    const speed = { x: 0, y: 0 };
+    const tick = (now: number) => {
+      const seconds = Math.min(Math.max((now - last) / 1000, 0.001), 0.05);
+      last = now;
+      // Moved to the right, it streams out behind; moved down, it lifts.
+      const part = 1 - Math.exp(-seconds / FEEL);
+      const { x, y } = mouse.current;
+      speed.x += ((x - before.x) / HIGH / seconds - speed.x) * part;
+      speed.y += ((before.y - y) / HIGH / seconds - speed.y) * part;
+      before = { x, y };
+      flying.carry(speed.x, speed.y);
+      flying.step(seconds);
+      pen.current?.draw(flying);
+      frame = requestAnimationFrame(tick);
     };
-    draw(performance.now());
+    let frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [on]);
 
   const follow = (event: React.PointerEvent) => {
-    if (event.pointerType === "touch" || !picture.current) return;
-    if (!on) {
-      const { right } = event.currentTarget.getBoundingClientRect();
-      wind.current = right + SIZE.wide > document.documentElement.clientWidth ? -1 : 1;
-    }
-    // Close to the top of the window the hand is higher up the pole.
-    const low = Math.max(event.clientY, SIZE.high);
+    if (event.pointerType === "touch" || !pen.current) return;
+    mouse.current = { x: event.clientX, y: event.clientY };
     if (spot.current)
-      spot.current.style.transform = `translate(${event.clientX}px, ${low}px) scaleX(${wind.current})`;
+      spot.current.style.transform = `translate(${event.clientX}px, ${event.clientY}px)`;
     setOn(true);
   };
 
