@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { answers, starters } from "./answers.data";
-import { about, jobs, projects, short } from "./portfolio.data";
+import { about, hello, jobs, projects } from "./portfolio.data";
 
 const everything = JSON.stringify({ projects, answers, starters });
 
@@ -43,7 +43,7 @@ describe("portfolio content", () => {
 
   it("calls the present job the same everywhere", () => {
     expect(jobs[0].role).toBe("UXUI designer");
-    expect(short.text).toContain("UXUI designer");
+    expect(hello.text).toContain("UXUI designer");
     expect(about.text[0]).toContain("UXUI designer");
   });
 

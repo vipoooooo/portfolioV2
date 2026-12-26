@@ -172,7 +172,7 @@ describe("the way back from a project", () => {
 
   it("leads to the work for someone who came from there, or from outside", async () => {
     start("/project/smartnas");
-    expect(screen.getByRole("link", { name: "← Work" }).getAttribute("href")).toBe("/#work");
+    expect(screen.getByRole("link", { name: "← Work" }).getAttribute("href")).toBe("/");
   });
 });
 

@@ -304,9 +304,10 @@ export const getProject = (id?: string) =>
   projects.find((project) => project.id === id);
 
 /** For people in a hurry, between the work and Play. */
-export const short = {
-  title: "The short version",
-  text: "I’m a UXUI designer in Phnom Penh who also builds. I’m at ABA Bank now. Before that I worked at Smart Axiata, Melon Rouge Agency and the Ministry of Economy and Finance.",
+export const hello = {
+  title: "Take a look around.",
+  more: "An app, an archive and a desk full of paper.",
+  text: "I’m Viphou, a UXUI designer in Phnom Penh who also builds. Currently at ABA Bank.",
 };
 
 export const about = {

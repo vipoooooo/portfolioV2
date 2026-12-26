@@ -46,3 +46,17 @@ it("goes at once on a page without the card", () => {
   dropSpareCord();
   expect(cord()).toBeNull();
 });
+
+it("waits out of sight until the page is open, and then hangs below the words", async () => {
+  vi.useRealTimers();
+  document.documentElement.dataset.opening = "";
+  const place = document.createElement("div");
+  place.getBoundingClientRect = () => new DOMRect(276, 260, 340, 600);
+  const { drop } = takeCord(place);
+  expect(cord()!.dataset.away).toBe("");
+  delete document.documentElement.dataset.opening;
+  await new Promise((done) => setTimeout(done, 0));
+  expect(cord()!.dataset.away).toBeUndefined();
+  expect([cord()!.style.left, cord()!.style.top]).toEqual(["446px", "260px"]);
+  drop();
+});

@@ -11,6 +11,8 @@ html[data-light="off"] {
   left: 50%;
   color: #343433;
   pointer-events: none;
+  /* Out of the dark, where it begins below the words. */
+  transition: opacity 0.3s ease 0.3s;
   animation: cord-shows 0.3s ease 0.6s backwards;
 }
 [data-light="off"] #cord {
@@ -44,6 +46,11 @@ html[data-light="off"] {
 }
 #cord[data-moving] :is(i, span) {
   transition: transform 0.4s cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+#cord[data-away] {
+  opacity: 0;
+  animation: none;
+  transition: none;
 }
 #cord[data-gone] {
   opacity: 0;

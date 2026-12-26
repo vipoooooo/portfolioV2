@@ -7,26 +7,26 @@ import type { Box } from "../badge/sizes";
 import { makeClick } from "../switch/sound";
 import { FILES } from "../badge/downloads";
 import { invite } from "../badge/invite";
-import { bring, loadCode, OutdatedPage, partOf, savesData } from "../shared/files";
+import { bring, loadCode, OutdatedPage, savesData } from "../shared/files";
 import { whenNear } from "../shared/whenNear";
 import { PillLink } from "../site/ui";
 import { takeCord } from "./cord";
 import { isClosed, lightsOut, openCurtain } from "./curtain";
 import { playOpening } from "./play";
 import type { Opening as Scene } from "./scene";
-import { SPILL } from "./spill";
-import { Answer, Back, More, Others, Picture, Place, Room, SIDEWAYS, Tools, Words } from "./styles";
+import { Answer, Back, Frame, Others, Picture, Place, Room, Tools, Wall } from "./styles";
+import { useWall } from "./useWall";
 
-/** What covers the window: the Ask button below, and on a phone the bar above. */
-const COVERED = {
-  wide: { top: 0, bottom: 84 },
-  narrow: { top: 74, bottom: 78 },
-  // There the button is beside the card.
-  sideways: { top: 74, bottom: 0 },
-};
-const coveredNow = () => {
-  const fits = (query: string) => window.matchMedia(query.replace("@media ", "")).matches;
-  return COVERED[fits(SIDEWAYS) ? "sideways" : fits(media.narrow) ? "narrow" : "wide"];
+/** The Ask button covers this much at the bottom of a phone. */
+const ASK = 78;
+/** The card in the hand may come this much closer to what is around it. */
+const CLOSER = 12;
+/** What it stays clear of: the words above it, the work beside it, and the Ask button. */
+const aroundCard = (place: HTMLElement) => {
+  const { offsetTop: top, offsetLeft: left, offsetWidth: width } = place;
+  const narrow = window.matchMedia(media.narrow.replace("@media ", "")).matches;
+  const beside = document.documentElement.clientWidth - left - width;
+  return { top: top - 2 * CLOSER, bottom: narrow ? ASK : 0, right: Math.max(beside - 2 * CLOSER, 0) };
 };
 
 /**
@@ -40,18 +40,12 @@ export const CALM = 250;
 /** The switch sounds this much louder than under a finger: it is all there is. */
 const CLICK = 2.2;
 
-/** Whoever still waits for the card after so many milliseconds is told who this is. */
-export const LATE = 6500;
-/** But if this much is here by then, the card gets a little longer: words that go at once are only a flash. */
-const NEARLY = 0.6;
-export const LATEST = 11_000;
 /** A phone that takes the picture away so often has no room for it. */
 const CRASHES = 3;
 
-/** The first screen: a card that says who this is. It can be pulled and turned over. */
+/** The card that says who this is, on the wall behind the page. It can be pulled and turned over. */
 const Opening: React.FC = () => {
-  const roomRef = React.useRef<HTMLDivElement | null>(null);
-  const placeRef = React.useRef<HTMLDivElement | null>(null);
+  const { roomRef, wallRef, frameRef, placeRef } = useWall();
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const backRef = React.useRef<HTMLDivElement | null>(null);
   const turnRef = React.useRef<HTMLButtonElement | null>(null);
@@ -59,8 +53,8 @@ const Opening: React.FC = () => {
   /** When the choices came. */
   const sinceRef = React.useRef(0);
   const [ready, setReady] = React.useState(false);
-  /** `late`: the words are there until the card is. `plain`: only the words. */
-  const [mode, setMode] = React.useState<"card" | "late" | "plain">("card");
+  /** There is no card, and the page does without. */
+  const [failed, setFailed] = React.useState(false);
   /** What can be done to get the card after all. */
   const [offer, setOffer] = React.useState<string | null>(null);
   /** Goes up with every new try, which needs a new canvas. */
@@ -68,35 +62,10 @@ const Opening: React.FC = () => {
   const wantedRef = React.useRef(false);
   const outdatedRef = React.useRef(false);
   const crashesRef = React.useRef(0);
-  const failed = mode === "plain";
   const [box, setBox] = React.useState<Box | null>(null);
   /** Whether the card shows its back, with the choices on it. */
   const [open, setOpen] = React.useState(false);
   const [turned, setTurned] = React.useState(false);
-
-  // The picture is as wide as the window, wherever the page puts this room.
-  React.useLayoutEffect(() => {
-    const [room, canvas] = [roomRef.current, canvasRef.current];
-    if (!room || !canvas) return;
-    const measure = () => {
-      const { left, top, height } = room.getBoundingClientRect();
-      const above = Math.max(top + window.scrollY, 0);
-      // On a phone also over the edge of the first card, which lies above it.
-      const tall = Math.max(above + height, document.documentElement.clientHeight);
-      Object.assign(canvas.style, {
-        left: `${-left}px`, top: `${-above}px`,
-        width: `${document.documentElement.clientWidth}px`, height: `${tall * (1 + SPILL)}px`,
-      });
-    };
-    measure();
-    const sizing = new ResizeObserver(measure);
-    sizing.observe(room);
-    window.addEventListener("resize", measure);
-    return () => {
-      sizing.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [turn]);
 
   React.useEffect(() => {
     const room = roomRef.current;
@@ -107,18 +76,13 @@ const Opening: React.FC = () => {
       if (isClosed()) lightsOut();
       openCurtain();
       cord.drop();
-      setMode("plain");
+      setFailed(true);
       setOffer("Show my card");
       return;
     }
-    let slow = setTimeout(() => {
-      if (partOf(FILES) < NEARLY) return setMode("late");
-      slow = setTimeout(() => setMode("late"), LATEST - LATE);
-    }, LATE);
     const begin = () => {
-      clearTimeout(slow);
       cord.drop();
-      setMode("card");
+      setReady(true);
     };
     const load = async (playing: boolean) => {
       // They come at the same time as the code that needs them.
@@ -135,13 +99,12 @@ const Opening: React.FC = () => {
         canvas, place, sound, playing, ...files,
         night: !wantsDay(),
         still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-        free: coveredNow,
+        free: () => aroundCard(place),
         onWords: openCurtain,
         onTap: () => setOpen(true),
         onBox: setBox,
       });
       sceneRef.current = scene;
-      setReady(true);
       stop = () => {
         scene.stop();
         sound.stop();
@@ -150,10 +113,9 @@ const Opening: React.FC = () => {
     };
     const fail = (error: unknown) => {
       if (gone) return;
-      clearTimeout(slow);
       cord.drop();
       outdatedRef.current = error instanceof OutdatedPage;
-      setMode("plain");
+      setFailed(true);
       setOffer(/webgl/i.test(String(error)) ? null : "Try my card again");
     };
     // It does not bubble, so it is caught on its way down.
@@ -191,21 +153,20 @@ const Opening: React.FC = () => {
       });
     return () => {
       gone = true;
-      clearTimeout(slow);
       cord.letGo();
       room?.removeEventListener("webglcontextlost", crash, true);
       leave();
       stop();
       sceneRef.current = null;
     };
-  }, [turn]);
+  }, [turn, roomRef, placeRef]);
 
   /** Someone wants the card after all. */
   const again = () => {
     if (outdatedRef.current) return window.location.reload();
     wantedRef.current = true;
     crashesRef.current = 0;
-    setMode("late");
+    setFailed(false);
     setOffer(null);
     setTurn((now) => now + 1);
   };
@@ -219,14 +180,14 @@ const Opening: React.FC = () => {
     window.addEventListener("keydown", leave);
     // Whoever scrolls on is done with it.
     const sight = new IntersectionObserver(([{ intersectionRatio }]) => intersectionRatio < 0.5 && setOpen(false), { threshold: 0.5 });
-    if (roomRef.current) sight.observe(roomRef.current);
+    if (placeRef.current) sight.observe(placeRef.current);
     return () => {
       clearTimeout(timer);
       sight.disconnect();
       window.removeEventListener("keydown", leave);
       setTurned(false);
     };
-  }, [open, ready]);
+  }, [open, ready, placeRef]);
 
   React.useEffect(() => {
     const back = backRef.current;
@@ -247,62 +208,52 @@ const Opening: React.FC = () => {
   }, [turned]);
 
   const at = () => {
-    if (!box || !canvasRef.current) return undefined;
-    const [left, top] = [canvasRef.current.offsetLeft, canvasRef.current.offsetTop];
+    if (!box) return undefined;
     // Below the question that is printed there, above the line at the foot.
-    return { left: box.x + left, top: box.y + top + box.height * 0.38, width: box.width, padding: `0 ${box.width * (box.width < 240 ? 0.07 : 0.15)}px` };
+    return { left: box.x, top: box.y + box.height * 0.38, width: box.width, padding: `0 ${box.width * (box.width < 240 ? 0.07 : 0.15)}px` };
   };
 
   return (
-    <Room ref={roomRef} data-intro="" data-plain={failed ? "" : undefined} data-late={mode === "late" ? "" : undefined}>
-      <Words>
-        <h1>Hi, I’m Viphou.</h1>
-        <p>
-          UXUI designer at ABA Bank.
-        </p>
-      </Words>
-      <Tools>
-        {mode !== "card" && <PillLink tone="dark" href={`mailto:${contact.email}`}>Get in touch</PillLink>}
-        {failed && offer && <PillLink as="button" {...{ type: "button" }} onClick={again}>{offer}</PillLink>}
-        {ready && mode === "card" && (
-          <PillLink as="button" ref={turnRef as never} type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-            Turn my card over
-          </PillLink>
-        )}
-      </Tools>
-      <Place ref={placeRef} />
-      <Picture
-        key={turn}
-        ref={canvasRef}
-        role="img"
-        hidden={failed}
-        aria-label="Viphou’s ID card on a cord: their name, their photo, and that they work at ABA Bank as a UXUI designer. It swings when it is pulled, and turns over when it is tapped"
-      />
-      {open && turned && box && (
-        <Back
-          ref={backRef} role="dialog" aria-label="Let’s talk" tabIndex={-1} style={at()}
-          onClickCapture={(event) => {
-            if (performance.now() - sinceRef.current > CALM) return;
-            event.preventDefault();
-            event.stopPropagation();
-          }}
-        >
-          <Answer href={`mailto:${contact.email}`}>Get in touch</Answer>
-          <Answer data-quiet="" as={Link} {...{ to: "/play#badge" }} onClick={() => { invite(); setOpen(false); }}>
-            Make your own card
-          </Answer>
-          <Others>
-            <a href={contact.linkedin}>LinkedIn</a>
-            <a href={contact.telegram}>Telegram</a>
-            <button type="button" onClick={() => setOpen(false)}>Close</button>
-          </Others>
-        </Back>
-      )}
-      <More to="/#work" data-card-only="" aria-label="On to my work">
-        <svg viewBox="0 0 24 24" width="22" aria-hidden="true">
-          <path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </More>
+    <Room ref={roomRef} data-intro="" data-plain={failed ? "" : undefined}>
+      <Wall ref={wallRef} hidden={failed}>
+        <Frame ref={frameRef}>
+          <Picture
+            key={turn}
+            ref={canvasRef}
+            role="img"
+            aria-label="Viphou’s ID card on a cord: their name, their photo, and that they work at ABA Bank as a UXUI designer. It swings when it is pulled, and turns over when it is tapped"
+          />
+          <Place ref={placeRef} />
+          {ready && (
+            <Tools>
+              <PillLink as="button" ref={turnRef as never} type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+                Turn my card over
+              </PillLink>
+            </Tools>
+          )}
+          {open && turned && box && (
+            <Back
+              ref={backRef} role="dialog" aria-label="Let’s talk" tabIndex={-1} style={at()}
+              onClickCapture={(event) => {
+                if (performance.now() - sinceRef.current > CALM) return;
+                event.preventDefault();
+                event.stopPropagation();
+              }}
+            >
+              <Answer href={`mailto:${contact.email}`}>Get in touch</Answer>
+              <Answer data-quiet="" as={Link} {...{ to: "/play#badge" }} onClick={() => { invite(); setOpen(false); }}>
+                Make your own card
+              </Answer>
+              <Others>
+                <a href={contact.linkedin}>LinkedIn</a>
+                <a href={contact.telegram}>Telegram</a>
+                <button type="button" onClick={() => setOpen(false)}>Close</button>
+              </Others>
+            </Back>
+          )}
+        </Frame>
+      </Wall>
+      {failed && offer && <PillLink as="button" {...{ type: "button" }} onClick={again}>{offer}</PillLink>}
     </Room>
   );
 };

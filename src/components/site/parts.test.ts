@@ -18,7 +18,7 @@ it("knows a link to a part from a link to one thing in it", () => {
   expect(isPart("")).toBe(false);
 });
 
-it("starts the home page at the opening, and the work at its own link", () => {
+it("starts the home page at the top, and each part at its own link", () => {
   expect(topOf("/")).toBe(0);
   expect(topOf("/", "#work")).toBe(900);
   expect(topOf("/play")).toBe(2000);

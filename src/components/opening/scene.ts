@@ -4,7 +4,7 @@ import { makeBody } from "../badge/body";
 import { makeHands } from "../badge/hands";
 import { drawHost } from "../badge/portrait";
 import { printBack, printFront } from "../badge/print";
-import { TALL, type Spot } from "../badge/view";
+import { TALL } from "../badge/view";
 import type { Box } from "../badge/sizes";
 import type { Sound } from "../badge/sound";
 import { makeStage } from "../badge/stage";
@@ -13,11 +13,11 @@ import { Evening } from "../shared/evening";
 import { soundRuns } from "../shared/pageSound";
 import { makeRun } from "./run";
 import { SPILL } from "./spill";
-import { between, edgesOf, spotsIn, type Spots } from "./spots";
+import { edgesOf, spotsIn, type Free, type Spots } from "./spots";
 
-/** The circle of light on the wall is wider here: there is a whole window. */
-const POOL = 8.6;
-/** Seen from close by or far away, the card falls in from this far outside. */
+/** The circle of light on the wall is wider here: it reaches the words and the work. */
+const POOL = 12;
+/** The card falls in from this far outside the picture. */
 const OUTSIDE = 0.6;
 /** Narrower than this, in pixels, a card has only room for the choices. */
 const SMALL = 200;
@@ -40,8 +40,8 @@ interface Parts {
   playing: boolean;
   /** Whether it will be dark by the time that anything is seen. */
   night: boolean;
-  /** What the bar above and the buttons below cover of the window. */
-  free: () => { top: number; bottom: number };
+  /** What is covered at the edges of the picture. */
+  free: () => Free;
   /** The rest of the page may come. */
   onWords: () => void;
   onTap: () => void;
@@ -58,7 +58,6 @@ export const startOpening = ({
   const { signal } = listeners;
   let evening = new Evening(night, still);
   let spots: Spots;
-  let eye: Spot;
   let [seen, warm, there, over] = [true, false, still, false];
   /** The hardest knock of the fall so far, or nothing once it has landed. */
   let hardest: number | null = playing ? 0 : null;
@@ -66,8 +65,7 @@ export const startOpening = ({
   let empty = true;
 
   const drop = () => {
-    // From just above the picture, whichever part of the room that shows.
-    const high = (eye.y + (TALL * eye.unit) / 2) / eye.unit + OUTSIDE;
+    const high = spots.hang.y / spots.hang.unit + TALL / 2 + OUTSIDE;
     if (!still) body.drop(Math.max(high, 8));
     there = true;
     stage.clear(false);
@@ -85,10 +83,6 @@ export const startOpening = ({
     if (!warm || empty) return;
     stage.draw(body, { dark: evening.dark, lamp: evening.lamp * (playing ? run.lamp : 1) });
   };
-  const look = () => {
-    eye = playing ? between(spots.hang, spots.close, run.close) : spots.hang;
-    stage.view.look(eye);
-  };
 
   let frame = 0;
   let last = 0;
@@ -98,10 +92,7 @@ export const startOpening = ({
     last = time;
     evening.step(seconds);
     const opening = playing && run.phase !== "there";
-    if (opening) {
-      run.step(seconds, there && body.card.at.y < LANDED);
-      look();
-    }
+    if (opening) run.step(seconds, there && body.card.at.y < LANDED);
     if (there) {
       const knocks = body.step(seconds);
       if (hardest !== null) {
@@ -136,7 +127,6 @@ export const startOpening = ({
     onBox(box);
     stage.back.paint((pen) => printBack(pen, HOST, QUESTION, box.width < SMALL));
     if (over) body.show(stage.view.place, "over");
-    look();
     draw();
     wake();
   };

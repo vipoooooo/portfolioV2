@@ -25,8 +25,7 @@ export const goesBackHome = (state: unknown) =>
 export const isPart = (hash: string) => partIds.includes(hash.slice(1));
 
 /**
- * How far the page is scrolled when a part is at the top of the window. The
- * home page itself begins with the opening, above the work: that is at `#work`.
+ * How far the page is scrolled when a part is at the top of the window.
  */
 export const topOf = (path: string, hash = "") => {
   const index = partAt(path);

@@ -1,10 +1,12 @@
 import { partOf, watchFiles } from "../shared/files";
 import { FILES } from "../badge/downloads";
+import { whenOpen } from "./curtain";
 
 /*
- * While the page and the card are still coming, the cord of the card is let down
- * from above: the longer it is, the more has come. index.html draws it, so that it
- * is there before any script is.
+ * While the page is still coming, the cord of the card is let down from above.
+ * index.html draws it, so that it is there before any script is. If the page is
+ * here first, the cord is let down where the card will be, below the words: the
+ * longer it is, the more has come.
  */
 /** So much of it hangs there already when the scripts arrive. */
 const FROM = 0.15;
@@ -14,13 +16,25 @@ const TO = 0.92;
 let taken = false;
 const find = () => document.getElementById("cord");
 
+/** The cord is this long then, as a part of the room for the card. */
+const LONG = 0.5;
+
 /** Takes it over for the card, which will hang at `place`. */
 export const takeCord = (place: Element | null) => {
   const cord = find();
   taken = true;
   if (!cord) return { drop: () => {}, letGo: () => {} };
-  const box = place?.getBoundingClientRect();
-  if (box?.width) cord.style.left = `${box.left + box.width / 2}px`;
+  // On a fast connection the card is here before the page opens, and nobody sees a cord.
+  cord.dataset.away = "";
+  whenOpen(() => {
+    const box = place?.getBoundingClientRect();
+    if (box?.width) {
+      cord.style.left = `${box.left + box.width / 2}px`;
+      cord.style.top = `${box.top + window.scrollY}px`;
+      cord.style.setProperty("--long", `${box.height * LONG}px`);
+    }
+    delete cord.dataset.away;
+  });
   let most = 0;
   const show = () => {
     most = Math.max(most, partOf(FILES));

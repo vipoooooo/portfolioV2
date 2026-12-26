@@ -1,11 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { contact } from "../../data/portfolio.data";
 import { restoreBrowser, stubBrowser } from "../../test/browser";
 import { takeInvite } from "../badge/invite";
 import type { Box } from "../badge/sizes";
-import Opening, { CALM, LATE, LATEST } from "./Opening";
+import Opening, { CALM } from "./Opening";
 
 interface Parts {
   playing: boolean;
@@ -13,13 +12,12 @@ interface Parts {
   onTap: () => void;
   onBox: (box: Box) => void;
 }
-const { startOpening, scene, stopSound, loadFiles, partOf } = vi.hoisted(() => {
+const { startOpening, scene, stopSound, loadFiles } = vi.hoisted(() => {
   const scene = { ready: Promise.resolve(), begin: vi.fn(), hurry: vi.fn(), turn: vi.fn(), stop: vi.fn() };
-  return { scene, stopSound: vi.fn(), partOf: vi.fn(() => 0), loadFiles: vi.fn(), startOpening: vi.fn((parts: Parts) => (void parts, scene)) };
+  return { scene, stopSound: vi.fn(), loadFiles: vi.fn(), startOpening: vi.fn((parts: Parts) => (void parts, scene)) };
 });
 vi.mock("./scene", () => ({ startOpening }));
 vi.mock("../badge/files", () => ({ loadFiles }));
-vi.mock("../shared/files", async (whole) => ({ ...(await whole<object>()), partOf }));
 vi.mock("../badge/sound", () => ({ makeSound: () => ({ stop: stopSound }) }));
 
 /** The first test loads the parts of the scene, on a machine that may be busy. */
@@ -70,7 +68,6 @@ beforeEach(() => {
     }
   });
   for (const mock of [startOpening, stopSound, scene.begin, scene.turn, scene.stop]) mock.mockClear();
-  partOf.mockReturnValue(0);
   loadFiles.mockReset().mockResolvedValue({});
   takeInvite();
 });
@@ -80,10 +77,9 @@ afterEach(() => {
 });
 
 describe("Opening", () => {
-  it("leaves the talking to the card, and still says who this is to a screen reader", async () => {
+  it("only shows the card: the words are on the page, whether it comes or not", async () => {
     await arrive();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Hi, I’m Viphou.");
-    // The way to write is on the back of the card.
+    expect(screen.queryByRole("heading")).toBeNull();
     expect(screen.queryByRole("link", { name: "Get in touch" })).toBeNull();
     expect(parts().playing).toBe(false);
     expect(scene.begin).toHaveBeenCalledOnce();
@@ -156,13 +152,12 @@ describe("Opening", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("keeps the words when the card cannot be shown", async () => {
+  it("takes no room when the card cannot be shown", async () => {
     loadFiles.mockRejectedValue(new Error("offline"));
     const { container } = render(<MemoryRouter><Opening /></MemoryRouter>);
     see(1);
-    await waitFor(() => expect(container.querySelector("canvas")!.hidden).toBe(true), SLOW);
-    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Get in touch" }).getAttribute("href")).toBe(`mailto:${contact.email}`);
+    await waitFor(() => expect(container.querySelector("[data-plain]")).not.toBeNull(), SLOW);
+    expect(container.querySelector("canvas")!.closest("[hidden]")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Turn my card over" })).toBeNull();
   });
 
@@ -174,49 +169,15 @@ describe("Opening", () => {
     fireEvent.click(again);
     see(1);
     await waitFor(() => expect(scene.begin).toHaveBeenCalled(), SLOW);
-    expect(screen.queryByRole("link", { name: "Get in touch" })).toBeNull();
-  });
-
-  it("says who this is to people who wait long, until the card is there", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    let come: (files: unknown) => void = () => {};
-    loadFiles.mockReturnValue(new Promise((done) => (come = done)));
-    const { container } = render(<MemoryRouter><Opening /></MemoryRouter>);
-    see(1);
-    const room = container.querySelector<HTMLElement>("[data-intro]")!;
-    expect(room.dataset.late).toBeUndefined();
-    await act(async () => void (await vi.advanceTimersByTimeAsync(LATE)));
-    expect(room.dataset.late).toBe("");
-    expect(screen.getByRole("link", { name: "Get in touch" })).toBeTruthy();
-    vi.useRealTimers();
-    await act(async () => come({}));
-    await settle();
-    expect(scene.begin).toHaveBeenCalledOnce();
-    expect(room.dataset.late).toBeUndefined();
-  });
-
-  it("does not start talking when the card is nearly there", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    loadFiles.mockReturnValue(new Promise(() => {}));
-    partOf.mockReturnValue(0.8);
-    const { container } = render(<MemoryRouter><Opening /></MemoryRouter>);
-    see(1);
-    const room = container.querySelector<HTMLElement>("[data-intro]")!;
-    await act(async () => void (await vi.advanceTimersByTimeAsync(LATE)));
-    expect(room.dataset.late).toBeUndefined();
-    await act(async () => void (await vi.advanceTimersByTimeAsync(LATEST - LATE)));
-    expect(room.dataset.late).toBe("");
-    vi.useRealTimers();
+    expect(screen.queryByRole("button", { name: "Try my card again" })).toBeNull();
   });
 
   it("offers to turn the card only once it hangs there", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     let hang: () => void = () => {};
     scene.ready = new Promise<void>((done) => (hang = done));
     render(<MemoryRouter><Opening /></MemoryRouter>);
     see(1);
-    await act(async () => void (await vi.advanceTimersByTimeAsync(LATE)));
-    vi.useRealTimers();
+    await waitFor(() => expect(startOpening).toHaveBeenCalled(), SLOW);
     await settle();
     expect(startOpening).toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Turn my card over" })).toBeNull();
@@ -240,7 +201,7 @@ describe("Opening", () => {
     await lose();
     await waitFor(() => expect(scene.begin).toHaveBeenCalledTimes(3), SLOW);
     await lose();
-    expect(canvas().hidden).toBe(true);
+    expect(canvas().closest("[hidden]")).not.toBeNull();
     expect(scene.stop).toHaveBeenCalledTimes(3);
   });
 
@@ -254,14 +215,6 @@ describe("Opening", () => {
     see(1);
     await waitFor(() => expect(scene.begin).toHaveBeenCalled(), SLOW);
     Reflect.deleteProperty(navigator, "connection");
-  });
-
-  it("lets the light go on below the first screen, without a mask", async () => {
-    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(1000);
-    const { container } = await arrive();
-    const canvas = container.querySelector("canvas")!;
-    expect(parseFloat(canvas.style.height)).toBe(1600);
-    expect(getComputedStyle(canvas).maskImage || "none").toBe("none");
   });
 
   it("is cleared away with the page", async () => {

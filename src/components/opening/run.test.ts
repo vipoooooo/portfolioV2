@@ -1,85 +1,64 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { LONG, makeRun, type News, type Phase } from "./run";
 
 const start = () => {
   const news: News[] = [];
   const run = makeRun((one) => news.push(one));
   /** Goes on for a while, in steps as long as a picture. */
-  const go = (seconds: number, landed = false, each: () => void = () => {}) => {
-    for (let i = 0; i < Math.round(seconds * 60); i++) {
-      run.step(1 / 60, landed);
-      each();
-    }
+  const go = (seconds: number, landed = false) => {
+    for (let i = 0; i < Math.round(seconds * 60); i++) run.step(1 / 60, landed);
   };
   return { run, news, go };
 };
 
 describe("the opening", () => {
-  it("waits for the dark, and then goes from the lamp to the card to the way back", () => {
+  it("waits for the dark, and then brings the lamp, the page and the card, in this order", () => {
     const { run, news, go } = start();
     go(3);
-    expect([run.phase, run.lamp, run.close]).toEqual(["wait", 0, 1]);
+    expect([run.phase, run.lamp, news.length]).toEqual(["wait", 0, 0]);
     run.begin();
     const phases: Phase[] = [];
-    let landed = false;
-    for (let i = 0; i < 360; i++) {
-      run.step(1 / 60, landed);
+    for (let i = 0; i < 240; i++) {
+      run.step(1 / 60, false);
       if (phases[phases.length - 1] !== run.phase) phases.push(run.phase);
-      if (run.phase === "fall" && news.includes("drop")) landed = true;
+      // The light is there before anything that it shines on.
+      if (!news.length) expect(run.phase).toBe("lamp");
     }
-    expect(phases).toEqual(["lamp", "fall", "look", "back", "there"]);
-    expect(news).toEqual(["drop", "words", "there"]);
-    expect([run.lamp, run.close]).toEqual([1, 0]);
+    expect(phases).toEqual(["lamp", "fall", "there"]);
+    expect(news).toEqual(["words", "drop", "there"]);
+    expect(run.lamp).toBe(1);
   });
 
-  it("needs no lamp by day", () => {
-    const { run, news } = start();
-    run.begin(false);
-    expect([run.phase, run.lamp]).toEqual(["fall", 1]);
-    expect(news).toEqual(["drop"]);
-  });
-
-  it("only ever moves away from the card, and gets there softly", () => {
-    const { run, go } = start();
+  it("is quick: the page comes within a third of a second, and the card within one", () => {
+    const { run, news, go } = start();
     run.begin();
-    const seen: number[] = [];
-    go(4, true, () => seen.push(run.close));
-    const steps = seen.slice(1).map((close, i) => seen[i] - close);
-    expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
-    // No sudden jump anywhere: the whole way takes more than eighty pictures.
-    expect(Math.max(...steps)).toBeLessThan(0.05);
-  });
-
-  it("does not wait forever for a card that never comes to rest", () => {
-    const { run, go } = start();
-    run.begin();
-    go(LONG.lamp + 1.5 + LONG.look + LONG.back + 0.2, false);
+    go(0.33);
+    expect(news).toEqual(["words"]);
+    go(0.67);
+    expect(news).toEqual(["words", "drop"]);
+    go(0.05, true);
     expect(run.phase).toBe("there");
   });
 
-  it.each([0, 0.3, 0.8, 1.3, 2.2])("can be hurried after %s seconds, and still ends the same", (after) => {
+  it("needs no lamp by day", () => {
     const { run, news, go } = start();
-    run.begin();
-    go(after, true);
-    const [before, lamp] = [run.close, run.lamp];
-    run.hurry();
-    // The rest of the page is there at once, and the picture does not jump.
-    expect(news).toContain("words");
-    expect(news).toContain("drop");
-    expect([run.close, run.lamp]).toEqual([before, lamp]);
-    go(LONG.hurry + 0.1);
-    expect([run.phase, run.close]).toEqual(["there", 0]);
-    expect(news.filter((one) => one === "drop")).toHaveLength(1);
-    expect(news.filter((one) => one === "words")).toHaveLength(1);
-    run.hurry();
-    go(1);
-    expect(news.filter((one) => one === "there")).toHaveLength(1);
+    run.begin(false);
+    expect([run.lamp, news]).toEqual([1, ["words"]]);
+    go(LONG.drop - LONG.words + 0.05);
+    expect(news).toEqual(["words", "drop"]);
   });
 
-  it("can be hurried before the scene is even ready", () => {
-    const tell = vi.fn();
-    const run = makeRun(tell);
+  it.each([0, 0.2, 0.5, 1.2, 3])("can be hurried after %s seconds, and still tells everything once", (after) => {
+    const { run, news, go } = start();
+    run.begin();
+    go(after);
     run.hurry();
-    expect(tell.mock.calls.flat()).toEqual(["words", "drop"]);
+    expect(news).toContain("words");
+    expect(news).toContain("drop");
+    go(2);
+    run.hurry();
+    go(2);
+    expect(news).toEqual(["words", "drop", "there"]);
+    expect([run.phase, run.lamp]).toEqual(["there", 1]);
   });
 });

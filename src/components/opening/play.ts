@@ -3,16 +3,16 @@ import { isNight } from "../../theme/night";
 import type { Opening } from "./scene";
 
 /** How long the page is blank, and how long the light takes to go, in milliseconds. */
-export const BLANK = 700;
-export const FADE = 380;
-/** On a slow connection the words do not wait longer than this for the card. */
-export const PATIENCE = 2600;
+export const BLANK = 400;
+export const FADE = 300;
+/** On a slow connection the page does not wait longer than this for the card. */
+export const PATIENCE = 700;
 
 const sleep = (long: number) => new Promise<void>((done) => setTimeout(done, long));
 
 /**
  * The order of things on a first visit: a blank page, the light goes out, and
- * then the scene plays. Any touch gets there at once. `load` brings the scene,
+ * then the scene plays, or the page comes without it. Any touch gets there at once. `load` brings the scene,
  * `onDark` is called when the light goes out, and `onBegin` when the scene plays.
  */
 export const playOpening = (load: () => Promise<Opening | null>, onDark = () => {}, onBegin = () => {}) => {
@@ -37,10 +37,9 @@ export const playOpening = (load: () => Promise<Opening | null>, onDark = () => 
     .then(() => sleep(BLANK))
     .then(dark)
     .then(() => sleep(FADE));
+  // The card may come later: it falls once it is there.
   void off.then(() => sleep(PATIENCE)).then(() => {
-    if (gone || begun) return;
-    touched = true;
-    openCurtain();
+    if (!gone && !begun) openCurtain();
   });
 
   const played = load()

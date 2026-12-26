@@ -84,8 +84,7 @@ const SiteLayout: React.FC<SiteLayoutProps> = ({ path, children }) => {
   const activeSection = useActiveSection(
     ids ?? (part < 0 ? NONE : partIds),
     part < 0 ? path : "home",
-    // The home page begins above its first part.
-    project ? 0 : part || -1
+    project ? 0 : part
   );
 
   // A project leads back to the part that it was opened from.

@@ -257,7 +257,7 @@ const Rail: React.FC<RailProps> = ({ project, cameFrom, activeSection, onSection
           <Pill data-pill="" />
           {project ? (
             <>
-              <BackLink to={cameFrom ? parts[cameFrom].path : "/#work"} state={BACK}>← {parts[cameFrom].label}</BackLink>
+              <BackLink to={parts[cameFrom].path} state={BACK}>← {parts[cameFrom].label}</BackLink>
               {project.sections.map((section, index) => (
                 <SectionButton
                   key={section.nav}
@@ -273,8 +273,7 @@ const Rail: React.FC<RailProps> = ({ project, cameFrom, activeSection, onSection
             parts.map(({ id, path, label }, index) => (
               <Link
                 key={id}
-                // The top of the page is the opening, so the work has a place of its own.
-                to={index ? path : `/#${id}`}
+                to={path}
                 aria-current={index === activeSection ? "page" : undefined}
               >
                 {label}

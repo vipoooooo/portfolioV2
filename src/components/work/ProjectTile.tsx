@@ -28,13 +28,20 @@ const Cover = styled.div`
   --light: 0.84;
 
   &[data-flight-box="smartnas"] {
-    --pad: 48px;
+    --pad: 44px;
   }
 
   [data-media="phone"] {
     top: var(--pad);
-    width: calc(100% - 2 * var(--pad));
+    width: 46%;
     translate: -50% 0;
+  }
+
+  /* In a narrow tile it is as far from the sides as from the top. */
+  ${TILE_SMALL} {
+    [data-media="phone"] {
+      width: calc(100% - 2 * var(--pad));
+    }
   }
 
   /* Taller than wide: the phone comes a little closer to the edges if it would
@@ -66,15 +73,6 @@ const Tile = styled(Link)`
   display: flex;
   flex-direction: column;
 
-  &[data-tall] {
-    grid-row: span 2;
-  }
-
-  &[data-tall] [data-flight-box] {
-    flex: 1;
-    aspect-ratio: auto;
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     &:active [data-flight-box] {
       transform: scale(0.985);
@@ -104,12 +102,8 @@ const Tile = styled(Link)`
   }
 
   ${TILE_SMALL} {
-    &[data-tall] {
-      grid-row: auto;
-    }
-
-    &[data-tall] [data-flight-box] {
-      flex: none;
+    [data-flight-box="smartnas"] {
+      aspect-ratio: auto;
       height: 620px;
     }
   }
@@ -119,7 +113,7 @@ const Tile = styled(Link)`
       border-radius: ${radius.tileSmall}px;
     }
 
-    &[data-tall] [data-flight-box] {
+    [data-flight-box="smartnas"] {
       height: 450px;
     }
   }
@@ -133,17 +127,11 @@ const Tile = styled(Link)`
   }
 `;
 
-interface ProjectTileProps {
-  project: Project;
-  tall?: boolean;
-}
-
-const ProjectTile: React.FC<ProjectTileProps> = ({ project, tall }) => {
+const ProjectTile: React.FC<{ project: Project }> = ({ project }) => {
   return (
     <Tile
       to={`/project/${project.id}`}
       data-tile=""
-      data-tall={tall ? "" : undefined}
     >
       <Cover data-flight-box={project.id} data-card="">
         <MediaSlot
