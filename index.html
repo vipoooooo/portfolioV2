@@ -27,13 +27,27 @@
             Number(sessionStorage.getItem("home-scroll")) > 120
           )
             opening = false;
+          // Once in every tab: whoever loads the page again has seen it.
+          if (sessionStorage.getItem("opened")) opening = false;
         } catch {
           // Without storage it is dark, too.
         }
         if (matchMedia("(prefers-reduced-motion: reduce)").matches)
           opening = false;
         // The opening starts with the light on, and turns it off itself.
-        if (opening) document.documentElement.dataset.opening = "";
+        if (opening) {
+          document.documentElement.dataset.opening = "";
+          try {
+            sessionStorage.setItem("opened", "yes");
+          } catch {
+            // Without storage it is played every time.
+          }
+          // The switch is the first thing to be seen.
+          document.head.insertAdjacentHTML(
+            "beforeend",
+            '<link rel="preload" as="image" href="/site/light-switch.webp" />'
+          );
+        }
         else if (!day) {
           document.documentElement.dataset.light = "off";
           // Dark from the start, before the styles have arrived.

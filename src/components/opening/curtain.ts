@@ -30,11 +30,15 @@ export const lightsOut = () => {
 const isShortcut = (event: Event) =>
   event instanceof KeyboardEvent && (event.metaKey || event.ctrlKey || event.altKey);
 
+/** On a phone the page moves a few pixels by itself, to where it rests. */
+const SETTLES = 24;
+const isSettling = (event: Event) => event.type === "scroll" && window.scrollY < SETTLES;
+
 /** Calls `go` once someone does anything at all. Returns a way to stop. */
 export const whenTouched = (go: () => void) => {
   const listeners = new AbortController();
   const act = (event: Event) => {
-    if (isShortcut(event)) return;
+    if (isShortcut(event) || isSettling(event)) return;
     listeners.abort();
     go();
   };

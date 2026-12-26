@@ -30,22 +30,16 @@ describe("SiteLayout", () => {
   });
 
   it.each(["/", "/about", "/project/smartnas"])(
-    "has a light switch right after the name on %s",
+    "has the name as its light switch on %s",
     (path) => {
       open(path);
-      const light = screen.getByRole("switch", { name: "Light" });
+      const light = screen.getByRole("switch", { name: "Viphou, light" });
       // Not in the list of links, where the pill would count it.
       expect(light.closest("nav")).toBeNull();
-      const home = screen.getByRole("link", { name: "Viphou" });
-      expect(home.nextElementSibling).toBe(light);
+      expect(light.textContent).toBe("Viphou");
+      expect(screen.queryByRole("link", { name: "Viphou" })).toBeNull();
     }
   );
-
-  it("still says whose site it is where only the face fits", () => {
-    open("/about");
-    const home = screen.getByRole("link", { name: "Viphou" });
-    expect(home.getAttribute("href")).toBe("/");
-  });
 
   it("does not send visitors to the old site", () => {
     const { container } = open("/about");
