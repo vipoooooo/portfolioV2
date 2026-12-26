@@ -15,10 +15,10 @@ afterEach(() => {
 });
 
 describe("PlayPage", () => {
-  it("has the statue, the records, the photo booth and the ID card, and nothing else", () => {
+  it("has the ID card, the statue, the records and the photo booth, and nothing else", () => {
     const names = [...document.querySelectorAll("section[aria-labelledby]")].map(
       (section) => section.getAttribute("aria-labelledby")
     );
-    expect(names).toEqual(["sculpture", "records", "photo-booth", "badge"]);
+    expect(names).toEqual(["badge", "sculpture", "records", "photo-booth"]);
   });
 });

@@ -38,10 +38,10 @@ const PlayPage: React.FC = () => {
         more="Things I built just for fun."
       />
       <Sections>
+        <Badge />
         <Sculpture />
         <RecordPlayer />
         <PhotoBooth />
-        <Badge />
       </Sections>
     </>
   );
