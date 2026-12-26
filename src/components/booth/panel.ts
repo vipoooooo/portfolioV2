@@ -26,8 +26,8 @@ export interface Meaning {
 export const makePanel = (layout: LayoutName, materials: Materials, alone: boolean) => {
   const kit = makeKit(materials);
   const { put, keep } = kit;
-  const { boards, sign: glass, dials, stop, save, keys, makers, again } = panelFor(layout, alone);
-  const { face } = SIZES[layout];
+  const { boards, sign: glass, trayGlass, dials, stop, save, keys, makers, again } = panelFor(layout, alone);
+  const { face, signFace } = SIZES[layout];
   const objects: Object3D[] = boards.flatMap(({ area, screws }) => kit.board(area, screws, FACE));
   /** What moves when a part is pushed, and how far it can. */
   const movers: { name: PartName; thing: Object3D; from: number; deep: number }[] = [];
@@ -36,9 +36,10 @@ export const makePanel = (layout: LayoutName, materials: Materials, alone: boole
     objects.push(thing);
   };
 
-  const sign = makeSign(kit, glass, FACE);
+  const glasses = [makeSign(kit, glass, FACE)];
+  if (trayGlass) glasses.push(makeSign(kit, trayGlass, signFace, true));
   const dial = makeDials(kit, dials);
-  objects.push(...sign.objects, ...dial.objects);
+  objects.push(...glasses.flatMap(({ objects }) => objects), ...dial.objects);
 
   // Stop: a small red lens, with a lamp in it for as long as it can be used.
   const red = keep(nearRoom(new MeshPhysicalMaterial({
@@ -97,7 +98,7 @@ export const makePanel = (layout: LayoutName, materials: Materials, alone: boole
 
   return {
     objects,
-    say: sign.say,
+    say: (text: string) => glasses.forEach(({ say }) => say(text)),
     mean,
     setFilm: dial.write,
     /** `dark` is how dark the room is. */

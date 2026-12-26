@@ -3,7 +3,7 @@ type Rgb = [number, number, number];
 export interface Film {
   id: string;
   name: string;
-  /** What the machine says about it. Short, or it does not fit on the sign. */
+  /** What it looks like, for screen readers. */
   text: string;
   /** How rough the paper looks. */
   grain: number;

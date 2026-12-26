@@ -26,6 +26,8 @@ interface Panel {
   boards: { area: Area; screws: 0 | 2 | 4 }[];
   /** The dark glass with letters that glow. */
   sign: Area;
+  /** The same above the tray, where phones do not see the other one. */
+  trayGlass: Area | null;
   dials: Dial[];
   stop: { x: number; y: number; r: number };
   save: { area: Area; word: string; size: number };
@@ -50,6 +52,7 @@ export const PANELS: Record<LayoutName, Panel> = {
       { area: [WIDE.tray[0], -4.785, 2.75, 0.72], screws: 2 },
     ],
     sign: [-2.63, -4.785, 5.47, 0.42],
+    trayGlass: null,
     dials: [{ x: 0.985, y: -3.065, r: 0.35, label: [0.985, -3.805, 1.1, 0.25], face: WIDE.face }],
     stop: { x: lampsOf("wide") - 0.3, y: -3.705, r: 0.115 },
     save: { area: [WIDE.tray[0], -4.785, 1.7, 0.4], word: "SAVE STRIP", size: 0.19 },
@@ -64,6 +67,7 @@ export const PANELS: Record<LayoutName, Panel> = {
       { area: [-1.93, TALL.sign[1], 1.24, 0.62], screws: 0 },
     ],
     sign: [-0.565, -5.5, 3.41, 0.46],
+    trayGlass: [TALL.sign[0], TALL.sign[1], 1.62, 0.86],
     dials: [
       { x: 1.68, y: -3.83, r: 0.33, label: [1.68, -4.52, 1.12, 0.25], face: TALL.face },
       { x: -1.72, y: -16.63, r: 0.33, label: [-1.72, -17.31, 1.12, 0.25], face: FACE },

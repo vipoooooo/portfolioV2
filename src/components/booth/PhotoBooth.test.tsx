@@ -193,7 +193,8 @@ describe("PhotoBooth", () => {
     expect(controls.setFilm).toHaveBeenCalledWith(0);
     act(() => parts().onFilm(0));
     expect(dial.getAttribute("aria-valuetext")).toContain("Mono");
-    expect(said().text).toBe(FILMS[0].text);
+    // The sign goes on saying what to do; the label below the dial has the name.
+    expect(said().text).toBe("Press the big button");
   });
 
   it("fills the screen with the tiny button, and lets go of it with the same one", async () => {

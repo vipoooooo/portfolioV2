@@ -63,6 +63,16 @@ it.each(["wide", "tall"] as const)("keeps the sign of the %s booth on its plate,
   }
 });
 
+it("tells people on a phone what to do at both stops", () => {
+  const [x, y, wide, high] = PANELS.tall.trayGlass!;
+  const plate = SIZES.tall.sign;
+  // It lies on the steel above the tray, between the screws.
+  expect([x, y]).toEqual(plate.slice(0, 2));
+  expect(wide).toBeLessThan(plate[2] - 0.3);
+  expect(high).toBeLessThan(plate[3] - 0.2);
+  expect(PANELS.wide.trayGlass).toBeNull();
+});
+
 it("has the name of the maker right below the camera", () => {
   for (const layout of ["wide", "tall"] as const) expect(PANELS[layout].makers[0].x).toBe(SIZES[layout].window[0]);
 });

@@ -3,8 +3,17 @@ import type { Kit } from "./solid";
 
 const SHARP = 380;
 
-/** Dark glass with letters that glow in it: this is how the machine speaks. */
-export const makeSign = (kit: Kit, [x, y, wide, high]: number[], face: number) => {
+/** Breaks a line at the space that is nearest to its middle. */
+export const inTwo = (text: string) => {
+  const spaces = [...text.matchAll(/ /g)].map(({ index }) => index);
+  if (!spaces.length) return [text];
+  const longest = (at: number) => Math.max(at, text.length - at - 1);
+  const at = spaces.reduce((best, one) => (longest(one) < longest(best) ? one : best));
+  return [text.slice(0, at), text.slice(at + 1)];
+};
+
+/** Dark glass with letters that glow in it: this is how the machine speaks. `two` gives it two lines. */
+export const makeSign = (kit: Kit, [x, y, wide, high]: number[], face: number, two = false) => {
   const sheet = document.createElement("canvas");
   [sheet.width, sheet.height] = [Math.round(wide * SHARP), Math.round(high * SHARP)];
   const picture = kit.keep(new CanvasTexture(sheet));
@@ -30,14 +39,17 @@ export const makeSign = (kit: Kit, [x, y, wide, high]: number[], face: number) =
     pen.textAlign = "center";
     pen.textBaseline = "middle";
     const setSize = (size: number) => (pen.font = `500 ${size}px "Funnel Display", Inter, sans-serif`);
-    setSize(H * 0.5);
+    const lines = two ? inTwo(text) : [text];
+    const size = H * (two ? 0.27 : 0.5);
+    setSize(size);
     // A long line gets smaller, so that all of it can be read.
-    setSize(H * 0.5 * Math.min((W * 0.92) / Math.max(pen.measureText(text).width, 1), 1));
+    const widest = Math.max(...lines.map((line) => pen.measureText(line).width), 1);
+    setSize(size * Math.min((W * 0.92) / widest, 1));
     pen.fillStyle = "#ffb066";
     pen.shadowColor = "rgba(255,110,20,.95)";
     for (const blur of [0.22, 0.06]) {
-      pen.shadowBlur = H * blur;
-      pen.fillText(text, W / 2, H * 0.53);
+      pen.shadowBlur = size * 2 * blur;
+      lines.forEach((line, i) => pen.fillText(line, W / 2, H * 0.53 + (i - (lines.length - 1) / 2) * size * 1.2));
     }
     pen.shadowBlur = 0;
     const shine = pen.createLinearGradient(0, 0, 0, H);
