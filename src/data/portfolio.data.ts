@@ -366,7 +366,7 @@ export const education: Milestone[] = [
     when: "Since Mar 2026",
     where: "National University of Management",
     role: "Master in Global Innovation Management",
-    site: { href: "https://num.edu.kh/", logo: "/company/num.webp", high: 84 },
+    site: { href: "https://num.edu.kh/", logo: "/company/num.webp", high: 42 },
   },
 ];
 
