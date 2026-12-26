@@ -92,9 +92,7 @@ export const watchHands = ({
     return Math.atan2(met.y - dial.y, met.x - dial.x);
   };
   const takeDial = (event: PointerEvent) => {
-    const met = meet(event);
-    const { x, y } = PANELS[layout].dials.reduce((best, one) =>
-      met && Math.hypot(one.x - met.x, one.y - met.y) < Math.hypot(best.x - met.x, best.y - met.y) ? one : best);
+    const { x, y } = PANELS[layout].dial;
     dial = { x, y, last: null, far: 0, steps: 0, from: [event.clientX, event.clientY], moved: false };
     dial.last = angleOn(event);
   };

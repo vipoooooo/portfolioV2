@@ -29,44 +29,38 @@ const toothed = (r: number) => {
 };
 
 /** The dial for the film: a knob, a mark for every film, and a lit label with its name. */
-export const makeDials = (kit: Kit, places: (typeof PANELS)["wide"]["dials"]) => {
+export const makeDial = (kit: Kit, { x, y, r, label, face }: (typeof PANELS)["wide"]["dial"]) => {
   const { put, keep } = kit;
   const cap = keep(nearRoom(new MeshStandardMaterial({ color: "#e6e0d8", metalness: 1, roughness: 0.4 }), 0.06));
   const red = keep(new MeshStandardMaterial({ color: "#d3160c", roughness: 0.4, emissive: "#d3160c", emissiveIntensity: 0.15 }));
-  // Every dial shows the same film, so they share one picture of its name.
   const sheet = document.createElement("canvas");
-  const [, , wide, high] = places[0].label;
+  const [, , wide, high] = label;
   [sheet.width, sheet.height] = [Math.round(wide * 420), Math.round(high * 420)];
   const picture = keep(new CanvasTexture(sheet));
   picture.colorSpace = SRGBColorSpace;
   picture.anisotropy = 16;
   const lit = keep(new MeshBasicMaterial({ map: picture, toneMapped: false }));
 
-  const knobs: Group[] = [];
-  const objects: Object3D[] = places.flatMap(({ x, y, r, label, face }) => {
-    const knob = new Group();
-    const mark = put(new PlaneGeometry(0.042, r * 0.46), red, 0, r * 0.52, 0.186);
-    knob.add(
-      put(new ExtrudeGeometry(toothed(r), { depth: 0.13, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 1 }), kit.rim, 0, 0, 0.02, true),
-      put(new ExtrudeGeometry(kit.disc(r * 0.8), { depth: 0.015, bevelSize: 0.018, bevelThickness: 0.018, bevelSegments: 4, curveSegments: 48 }), cap, 0, 0, 0.15, true),
-      mark
-    );
-    knob.position.set(x, y, face);
-    knobs.push(knob);
-    const marks = FILMS.map((_, i) => {
-      const turn = (-i / FILMS.length) * 2 * Math.PI;
-      const line = put(new PlaneGeometry(0.018, 0.055), kit.black, x - Math.sin(turn) * r * 1.24, y + Math.cos(turn) * r * 1.24, face + 0.0015);
-      line.rotation.z = turn;
-      return line;
-    });
-    return [
-      knob,
-      put(new CircleGeometry(r * 1.05, 64), kit.black, x, y, face + 0.003),
-      ...marks,
-      put(kit.window(wide, high, 0.05, 0.025), kit.rim, label[0], label[1], face, true),
-      put(new PlaneGeometry(wide, high), lit, label[0], label[1], face + 0.002),
-    ];
+  const knob = new Group();
+  knob.add(
+    put(new ExtrudeGeometry(toothed(r), { depth: 0.13, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 1 }), kit.rim, 0, 0, 0.02, true),
+    put(new ExtrudeGeometry(kit.disc(r * 0.8), { depth: 0.015, bevelSize: 0.018, bevelThickness: 0.018, bevelSegments: 4, curveSegments: 48 }), cap, 0, 0, 0.15, true),
+    put(new PlaneGeometry(0.042, r * 0.46), red, 0, r * 0.52, 0.186)
+  );
+  knob.position.set(x, y, face);
+  const marks = FILMS.map((_, i) => {
+    const turn = (-i / FILMS.length) * 2 * Math.PI;
+    const line = put(new PlaneGeometry(0.018, 0.055), kit.black, x - Math.sin(turn) * r * 1.24, y + Math.cos(turn) * r * 1.24, face + 0.0015);
+    line.rotation.z = turn;
+    return line;
   });
+  const objects: Object3D[] = [
+    knob,
+    put(new CircleGeometry(r * 1.05, 64), kit.black, x, y, face + 0.003),
+    ...marks,
+    put(kit.window(wide, high, 0.05, 0.025), kit.rim, label[0], label[1], face, true),
+    put(new PlaneGeometry(wide, high), lit, label[0], label[1], face + 0.002),
+  ];
 
   const write = (text: string) => {
     const pen = sheet.getContext("2d");
@@ -96,7 +90,7 @@ export const makeDials = (kit: Kit, places: (typeof PANELS)["wide"]["dials"]) =>
     write: (film: number) => write(FILMS[film].name),
     /** `turn` is how far the knob is turned, `dark` how dark the room is. */
     set: (turn: number, dark: number) => {
-      for (const knob of knobs) knob.rotation.z = turn;
+      knob.rotation.z = turn;
       lit.color.setScalar(0.9 - 0.12 * dark);
     },
   };

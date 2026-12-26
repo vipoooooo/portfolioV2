@@ -28,7 +28,7 @@ const start = (still = false, layout: "wide" | "tall" = "wide") => {
   const canvas = document.createElement("canvas");
   canvas.setPointerCapture = () => {};
   Object.defineProperties(canvas, { clientWidth: { value: 970 }, clientHeight: { value: 585 } });
-  const told = { onPhase: vi.fn(), onTrouble: vi.fn(), onPlaces: vi.fn(), onFilm: vi.fn(), onPrinted: vi.fn(), onView: vi.fn(), onPick: vi.fn(), onSave: vi.fn(), onMaker: vi.fn() };
+  const told = { onPhase: vi.fn(), onTrouble: vi.fn(), onPlaces: vi.fn(), onFilm: vi.fn(), onPrinted: vi.fn(), onView: vi.fn(), onLineup: vi.fn(), onSave: vi.fn(), onMaker: vi.fn() };
   const sound = { unlock: vi.fn(), play: vi.fn(), hush: vi.fn(), stop: vi.fn() } satisfies Sound;
   const scene = startScene({
     canvas, veil: document.createElement("div"), files: {} as Files, layout, still, sound, film: 2,
@@ -318,26 +318,42 @@ describe("several strips", () => {
     await pass(25);
   };
 
-  it("stay in the tray, each on its own film, and are saved one by one or all together", async () => {
-    const { scene, onSave, onPrinted, onView, onFilm, onPick } = start();
+  it("stay in the tray, each on its own film, and are saved all together or without some", async () => {
+    const { scene, onSave, onPrinted, onView, onFilm, onLineup } = start();
     look(true);
     await take(scene, 3);
     await take(scene, 6);
     expect(onView).toHaveBeenLastCalledWith(2, null);
+    // The key holds them up first, in the dark, and all of them are chosen.
+    scene.saveKey();
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onLineup).toHaveBeenLastCalledWith([{ slot: 0, chosen: true }, { slot: 1, chosen: true }]);
+    await pass(1);
+    expect(stage.draw.mock.lastCall![0].lineup.dark).toBe(1);
+    scene.save();
+    expect(onSave).toHaveBeenLastCalledWith([0, 1]);
+    expect(onLineup).toHaveBeenLastCalledWith(null);
+    await pass(1);
+    expect(stage.draw.mock.lastCall![0].lineup.dark).toBe(0);
+    scene.lift();
+    scene.toggle(0);
+    expect(onLineup).toHaveBeenLastCalledWith([{ slot: 0, chosen: false }, { slot: 1, chosen: true }]);
+    onSave.mockClear();
+    scene.toggle(1);
+    scene.save();
+    expect(onSave).not.toHaveBeenCalled();
+    scene.toggle(1);
     scene.save();
     expect(onSave).toHaveBeenLastCalledWith([1]);
-    scene.save(true);
-    expect(onSave).toHaveBeenLastCalledWith([0, 1]);
+    await pass(1);
     // The dial shows the film of the one in front, and only changes that one.
-    scene.pickNext();
-    expect(onPick).toHaveBeenCalledOnce();
+    scene.lift(0);
     expect(onFilm).toHaveBeenLastCalledWith(3);
+    scene.putBack();
     onPrinted.mockClear();
     scene.setFilm(5);
     await pass(3);
     expect(onPrinted.mock.calls.map(([slot]) => slot)).toEqual([0]);
-    scene.save();
-    expect(onSave).toHaveBeenLastCalledWith([0]);
     scene.stop();
   });
 
@@ -346,25 +362,29 @@ describe("several strips", () => {
     look(true);
     for (const film of [1, 2, 3, 4]) await take(scene, film);
     expect(onView).toHaveBeenLastCalledWith(3, null);
-    scene.save(true);
+    scene.save();
     expect(onSave).toHaveBeenLastCalledWith([1, 2, 0]);
     scene.stop();
   });
 
   it("are still there when the next photos are stopped", async () => {
-    const { scene, onSave, onView } = start();
+    const { scene, onSave, onView, onLineup } = start();
     look(true);
     await take(scene, 3);
     scene.begin();
     await pass(3);
+    // Nobody looks at strips while the camera counts.
+    scene.lift();
+    expect(onLineup).not.toHaveBeenCalledWith(expect.any(Array));
     scene.leave();
     expect(onView).toHaveBeenLastCalledWith(1, null);
-    scene.save();
+    // A single one needs no choice.
+    scene.saveKey();
     expect(onSave).toHaveBeenCalledOnce();
     scene.stop();
   });
 
-  it("have a dial of their own on phones, which leaves the film for the next photos alone", async () => {
+  it("keep their film on phones, where the dial is only for the next photos", async () => {
     const { scene, onFilm, onView, onPrinted } = start(false, "tall");
     look(true);
     await take(scene, 3);
@@ -376,10 +396,14 @@ describe("several strips", () => {
     scene.setFilm(7);
     await pass(2);
     expect(onPrinted).not.toHaveBeenCalled();
+    onFilm.mockClear();
     scene.lookAway();
-    expect(onFilm).toHaveBeenLastCalledWith(3);
+    await pass(1.5);
     scene.lookAway();
-    expect(onFilm).toHaveBeenLastCalledWith(7);
+    await pass(1.5);
+    // It stays where it was put, whatever the strips are.
+    expect(onFilm).not.toHaveBeenCalled();
+    expect(onPrinted).not.toHaveBeenCalled();
     scene.stop();
   });
 

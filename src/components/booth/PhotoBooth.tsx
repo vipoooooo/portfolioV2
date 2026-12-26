@@ -1,6 +1,7 @@
 import React from "react";
 import Arriving from "../shared/Arriving";
 import type { Spare } from "./gaze";
+import Choose from "./Choose";
 import { FILMS } from "./films";
 import { layoutFor, type LayoutName } from "./parts";
 import type { PartName } from "./places";
@@ -62,7 +63,7 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
     onSave: (slots) => void save(slots), onAnew: () => setSaved(null),
     onMaker: () => exitRef.current?.click(),
   });
-  const { boothRef, filesRef, strips, stop, phase, state, places, film, fit, say } = booth;
+  const { boothRef, filesRef, strips, stop, phase, state, places, held, film, fit, say } = booth;
   React.useEffect(() => {
     fitRef.current = fit;
   }, [fit]);
@@ -95,7 +96,7 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
   const over = (part: PartName | "strips", control: React.ReactNode, round = false) => {
     const place = places?.[part];
     return place && (
-      <Part key={part} data-round={round ? "" : undefined} style={{ left: place.x, top: place.y, width: place.width, height: place.height }}>
+      <Part key={part} inert={held !== null} data-round={round ? "" : undefined} style={{ left: place.x, top: place.y, width: place.width, height: place.height }}>
         {control}
       </Part>
     );
@@ -155,11 +156,12 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
               <Grip ref={claimTaps} onPointerDown={({ nativeEvent }) => boothRef.current?.grab(nativeEvent)} />
             </>
           ))}
-          {over("strips", <button type="button" onClick={() => boothRef.current?.pickNext()}>Show another strip</button>)}
-          {strips > 0 && state !== "printing" &&
-            over("save", <button type="button" onClick={() => boothRef.current?.save()}>Save the strip</button>)}
-          {strips > 1 && state !== "printing" &&
-            over("all", <button type="button" onClick={() => boothRef.current?.save(true)}>Save all {strips} strips</button>)}
+          {over("strips", <button type="button" onClick={() => boothRef.current?.lift()}>{strips > 1 ? "Look at your strips" : "Look at your strip"}</button>)}
+          {places?.strips && over("save", (
+            <button type="button" onClick={() => boothRef.current?.saveKey()}>
+              {strips > 1 ? "Choose which strips to save" : "Save the strip"}
+            </button>
+          ))}
           {over("look", (
             <button type="button" onClick={() => boothRef.current?.lookAway()}>
               {stop === 1 ? "Back to the camera" : "Look into the tray"}
@@ -169,7 +171,7 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
           {alone && over("maker", <a ref={exitRef} href="/">Manufactured by Viphou. See my portfolio</a>)}
           {/* The way out, for when there is no machine. */}
           {alone && ["asked", "lost", "never"].includes(phase) && <Tools><a href="/">See my portfolio</a></Tools>}
-          {!alone && (
+          {!alone && !held && (
             <Tools>
               <button type="button" data-expand="" aria-label={act} title={act} onClick={full ? leave : enter}>
                 <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -178,6 +180,12 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
               </button>
             </Tools>
           )}
+          <Choose
+            held={held}
+            onToggle={(slot) => boothRef.current?.toggle(slot)}
+            onSave={() => boothRef.current?.save()}
+            onClose={() => boothRef.current?.putBack()}
+          />
           <Spoken role="status">{words.spoken}</Spoken>
         </Card>
       </Slot>

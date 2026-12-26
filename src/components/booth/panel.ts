@@ -7,7 +7,7 @@ import {
 } from "three";
 import { paint } from "../player/looks";
 import type { Panel } from "./controls";
-import { makeDials } from "./dial";
+import { makeDial } from "./dial";
 import type { Materials } from "./model";
 import { SIZES, type LayoutName } from "./parts";
 import { FACE, PANELS, type PartName } from "./places";
@@ -19,7 +19,7 @@ import { makeKit, PUSH } from "./solid";
 export const makePanel = (layout: LayoutName, materials: Materials) => {
   const kit = makeKit(materials);
   const { put, keep } = kit;
-  const { boards, signs: glasses, dials, save, all, maker } = PANELS[layout];
+  const { boards, signs: glasses, dial: place, save, maker } = PANELS[layout];
   const { face } = SIZES[layout];
   const objects: Object3D[] = boards.flatMap(({ area, screws }) => kit.board(area, screws, FACE));
   /** What moves when a part is pushed, and how far it can. */
@@ -30,7 +30,7 @@ export const makePanel = (layout: LayoutName, materials: Materials) => {
   };
 
   const signs = glasses.map((glass) => makeSign(kit, glass, FACE));
-  const dial = makeDials(kit, dials);
+  const dial = makeDial(kit, place);
   objects.push(...signs.flatMap(({ objects }) => objects), ...dial.objects);
 
   // The big button also stops. For as long as it does, a red light burns around it.
@@ -49,20 +49,19 @@ export const makePanel = (layout: LayoutName, materials: Materials) => {
   const around = 2 * 1.5 * (r + 0.15);
   objects.push(put(new PlaneGeometry(around, around), shine, bx, by, face + 0.004));
 
-  // Wide keys of milky plastic, each with a lamp behind it.
-  const milk = [save, all].map(() => keep(nearRoom(new MeshPhysicalMaterial({
+  // A wide key of milky plastic with a lamp behind it.
+  const milk = keep(nearRoom(new MeshPhysicalMaterial({
     color: "#cfc3ae", roughness: 0.35, clearcoat: 0.7, clearcoatRoughness: 0.15, emissive: "#ffd9a0", emissiveIntensity: 0,
-  }), 0.02)));
-  [save, all].forEach(({ area: [x, y, wide, high], word, size }, i) => {
-    const plastic = new Group();
-    plastic.add(put(kit.slab(kit.box(wide, high, 0.06), 0.11, 0.035), milk[i], 0, 0, 0, true), kit.letters(word, size, 0, 0, 0.11));
-    plastic.position.set(x, y, FACE);
-    objects.push(
-      put(kit.window(wide + 0.03, high + 0.03, 0.07, 0.06), kit.rim, x, y, FACE, true),
-      put(new PlaneGeometry(wide + 0.03, high + 0.03), kit.black, x, y, FACE + 0.002)
-    );
-    moves(i ? "all" : "save", plastic, 0.06);
-  });
+  }), 0.02));
+  const [kx, ky, wide, high] = save.area;
+  const plastic = new Group();
+  plastic.add(put(kit.slab(kit.box(wide, high, 0.06), 0.11, 0.035), milk, 0, 0, 0, true), kit.letters(save.word, save.size, 0, 0, 0.11));
+  plastic.position.set(kx, ky, FACE);
+  objects.push(
+    put(kit.window(wide + 0.03, high + 0.03, 0.07, 0.06), kit.rim, kx, ky, FACE, true),
+    put(new PlaneGeometry(wide + 0.03, high + 0.03), kit.black, kx, ky, FACE + 0.002)
+  );
+  moves("save", plastic, 0.06);
 
   objects.push(kit.painted("Manufactured by Viphou", maker.size, maker.x, maker.y, maker.strong));
 
@@ -71,12 +70,12 @@ export const makePanel = (layout: LayoutName, materials: Materials) => {
     say: (text: string) => signs.forEach(({ say }) => say(text)),
     setFilm: dial.write,
     /** `dark` is how dark the room is. */
-    set: ({ knob, pushed, stop, save, all }: Panel, dark: number) => {
+    set: ({ knob, pushed, stop, save }: Panel, dark: number) => {
       dial.set(knob, dark);
       for (const { name, thing, from, deep } of movers) thing.position.z = from - deep * (pushed[name] ?? 0);
       kit.boards.emissiveIntensity = 0.13 * dark;
       shine.opacity = stop;
-      [save, all].forEach((lit, i) => (milk[i].emissiveIntensity = lit * (0.75 - 0.05 * dark)));
+      milk.emissiveIntensity = save * (0.75 - 0.05 * dark);
     },
     dispose: kit.dispose,
   };

@@ -30,7 +30,7 @@ it("makes room for a new one by letting go of the oldest", () => {
   const stack = new Stack();
   const [oldest, , newest] = [print(stack), print(stack), print(stack)];
   // Whatever was looked at last, age decides.
-  stack.pick(oldest);
+  stack.bring(oldest);
   rest(stack);
   expect(stack.add()).toBe(oldest);
   expect(stack.order).toHaveLength(HOLDS);
@@ -38,31 +38,14 @@ it("makes room for a new one by letting go of the oldest", () => {
   expect(stack.order).toContain(newest);
 });
 
-it("brings the one that was picked to the front, out of the others and back in", () => {
+it("puts one in front of the others", () => {
   const stack = new Stack();
   const [first, second] = [print(stack), print(stack)];
-  expect(stack.pick(second)).toBe(false);
-  expect(stack.pick(first)).toBe(true);
+  stack.bring(first);
   expect(stack.front).toBe(first);
-  let highest = 0;
-  for (let i = 0; i < 60; i++) {
-    stack.step(1 / 60);
-    highest = Math.max(highest, stack.papers[first].lift);
-  }
-  expect(highest).toBeGreaterThan(0.2);
   rest(stack);
-  expect(stack.papers[first]).toMatchObject({ lift: 0, depth: 0 });
+  expect(stack.papers[first].depth).toBe(0);
   expect(stack.papers[second].depth).toBe(1);
-});
-
-it("is simply there for people who asked for less motion", () => {
-  const stack = new Stack(true);
-  const first = print(stack);
-  print(stack);
-  stack.pick(first);
-  stack.step(1 / 60);
-  expect(stack.resting).toBe(true);
-  expect(stack.papers[first].lift).toBe(0);
 });
 
 it("pulls the oldest one out before the next one comes, but only when the tray is full", () => {
@@ -79,11 +62,11 @@ it("pulls the oldest one out before the next one comes, but only when the tray i
   expect(stack.add()).toBe(oldest);
 });
 
-it("always shows a part of each, whichever was picked", () => {
+it("always shows a part of each, whichever is in front", () => {
   const stack = new Stack();
   const all = [print(stack), print(stack), print(stack)];
   for (const slot of [all[0], all[1], all[0], all[2]]) {
-    stack.pick(slot);
+    stack.bring(slot);
     rest(stack);
     // What stands further back is further to the left, so nothing hides it.
     const xs = stack.order.map((one) => stack.papers[one].x);

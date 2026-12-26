@@ -19,13 +19,13 @@ it("turns on and on, and always knows its film", () => {
 
 it("only lights what can be used", () => {
   const controls = new Controls(0);
-  const seen = ([["idle", 0], ["asking", 0], ["ready", 0], ["posing", 2], ["printing", 0], ["done", 1], ["done", 2]] as const).map(([phase, strips]) => {
-    controls.light(phase, strips);
+  const seen = ([["idle", false], ["asking", false], ["ready", false], ["posing", false], ["printing", false], ["done", true]] as const).map(([phase, save]) => {
+    controls.light(phase, save);
     rest(controls);
-    return [controls.stop, controls.save, controls.all];
+    return [controls.stop, controls.save];
   });
   // While the glass is a mirror the big button takes photos, so it is not red.
-  expect(seen).toEqual([[0, 0, 0], [1, 0, 0], [0, 0, 0], [1, 1, 1], [0, 0, 0], [0, 1, 0], [0, 1, 1]]);
+  expect(seen).toEqual([[0, 0], [1, 0], [0, 0], [1, 0], [0, 0], [0, 1]]);
 });
 
 it("sinks in under a finger, and comes back", () => {

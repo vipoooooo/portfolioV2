@@ -47,10 +47,11 @@ it("has what belongs to each half of the machine on a phone", () => {
   const at = (stop: number, alone: boolean) =>
     new Set(spotsOf("tall", alone).filter(({ stops }) => stops.includes(stop)).map(({ name }) => name));
   expect(at(0, false)).toEqual(new Set(["button", "dial", "look"]));
-  expect(at(1, false)).toEqual(new Set(["dial", "save", "all", "look"]));
+  // A film is picked before the photos, so there is no dial at the tray.
+  expect(at(1, false)).toEqual(new Set(["save", "look"]));
   // A page of its own leads to the portfolio.
   expect(at(0, true)).toEqual(new Set(["button", "dial", "look", "maker"]));
-  expect(at(1, true)).toEqual(new Set(["dial", "save", "all", "look"]));
+  expect(at(1, true)).toEqual(new Set(["save", "look"]));
 });
 
 it.each(["wide", "tall"] as const)("keeps every sign of the %s booth in the middle of a plate, between its screws", (layout) => {
@@ -64,8 +65,8 @@ it.each(["wide", "tall"] as const)("keeps every sign of the %s booth in the midd
 
 const PHONES = [[343, 610], [320, 568], [360, 800], [390, 664], [390, 844], [430, 932], [600, 1000]];
 // On Play there is more room above it, for the arrow in the corner.
-describe.each(PHONES.flatMap(([width, height]) => [26, 40].map((above) => [width, height, above])))
-("a phone of %i by %i, with %i above the machine", (width, height, above) => {
+const ROOMS = PHONES.flatMap(([width, height]) => [26, 40].map((above) => [width, height, above]));
+describe.each(ROOMS)("a phone of %i by %i, with %i above the machine", (width, height, above) => {
   const { camera, look } = makeView("tall");
   /** How far down the picture something is, from 0 to 1. */
   const at = (stop: number, y: number) => {

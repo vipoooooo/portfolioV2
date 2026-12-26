@@ -6,7 +6,7 @@ import { FIRST } from "./films";
 import type { Spare } from "./gaze";
 import type { LayoutName } from "./parts";
 import { toFile } from "./save";
-import type { BoothScene, Places, Say } from "./scene";
+import type { BoothScene, Held, Places, Say } from "./scene";
 import type { Phase } from "./session";
 
 interface Moment {
@@ -29,7 +29,7 @@ interface Parts {
   onMaker: () => void;
   /** It is a page of its own, so nobody else has to wait. */
   alone?: boolean;
-  /** Something else is in front, or on its way, than what was saved. */
+  /** Something new begins, so what was saved is old news. */
   onAnew: () => void;
 }
 
@@ -42,6 +42,8 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
   const [places, setPlaces] = React.useState<Places | null>(null);
   /** How many strips there are, and what is seen; see `Moment` in `words`. */
   const [view, setView] = React.useState<{ strips: number; stop: 0 | 1 | null }>({ strips: 0, stop: null });
+  /** The strips that are held up to choose from. */
+  const [held, setHeld] = React.useState<Held[] | null>(null);
   const [film, setFilm] = React.useState(FIRST);
   /** What the machine has to say now, also for one that comes later. */
   const sayRef = React.useRef<Say | null>(null);
@@ -84,7 +86,10 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
         onTrouble: (trouble) => setMoment((was) => ({ ...was, trouble })),
         onPlaces: setPlaces,
         onView: (strips, stop) => setView((was) => (was.strips === strips && was.stop === stop ? was : { strips, stop })),
-        onPick: () => callsRef.current.onAnew(),
+        onLineup: (strips) => {
+          setHeld(strips);
+          if (strips) callsRef.current.onAnew();
+        },
         onPrinted: (slot, strip) => {
           const file = strip.then((sheet) => toFile(sheet));
           filesRef.current.set(slot, file);
@@ -105,6 +110,7 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
           setMoment(FRESH);
           setView({ strips: 0, stop: null });
           setPlaces(null);
+          setHeld(null);
         },
       };
     },
@@ -116,5 +122,5 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
     sayRef.current = now;
     boothRef.current?.say(now);
   }, []);
-  return { ...piece, ...moment, ...view, film, files, boothRef, filesRef, places, fit, say };
+  return { ...piece, ...moment, ...view, held, film, files, boothRef, filesRef, places, fit, say };
 };

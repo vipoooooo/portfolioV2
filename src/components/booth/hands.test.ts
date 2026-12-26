@@ -41,7 +41,7 @@ const arrive = () => {
   };
   return { ...told, drag, canvas, grip, hands, finger };
 };
-const { x, y } = PANELS.tall.dials[0];
+const { x, y } = PANELS.tall.dial;
 
 it("goes on to the next film with a tap, though Safari tells only the layer that the finger is gone", () => {
   const { hands, grip, finger, turn } = arrive();

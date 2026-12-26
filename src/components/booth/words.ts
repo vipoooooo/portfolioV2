@@ -66,8 +66,10 @@ export const wordsFor = ({ phase, taken, trouble, saved, strips, stop }: Moment)
     return { sign: [more, ...full, `Drag up for your strip${many ? "s" : ""}`], spoken: `Press the button for ${SHOTS} more.` };
   if (saved === "saved")
     return { sign: [many ? "Saved to downloads" : "It’s in your downloads", more], spoken: `It’s in your downloads. ${more}.` };
-  if (saved === "shared") return { sign: [more, "Try another film"], spoken: `Done. ${more}.` };
+  // At the tray of a phone there is no dial.
+  const film = stop === 1 ? [] : ["Try another film"];
+  if (saved === "shared") return { sign: [more, ...film], spoken: `Done. ${more}.` };
   if (many)
-    return { sign: ["Tap a strip to pick it", "Save it, or save all", more], spoken: `There you are: ${strips} strips. Save the one in front, or all of them.` };
-  return { sign: ["Save your strip", "Try another film", more], spoken: "There you are. Save the strip, or turn the dial for another film." };
+    return { sign: ["Tap your strips to save", more], spoken: `There you are: ${strips} strips. Choose which ones to save.` };
+  return { sign: ["Save your strip", ...film, more], spoken: `There you are. Save the strip${film.length ? ", or turn the dial for another film" : ""}.` };
 };

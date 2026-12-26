@@ -17,9 +17,10 @@ interface Parts {
   onPrinted: (slot: number, strip: Promise<HTMLCanvasElement>) => void;
   onView: (strips: number, stop: 0 | 1 | null) => void;
   onSave: (slots: number[]) => void;
+  onLineup: (strips: { slot: number; chosen: boolean }[] | null) => void;
 }
 const { startScene, controls, stopSound, loadFiles, saveStrip, toFile } = vi.hoisted(() => {
-  const controls = { press: vi.fn(), release: vi.fn(), begin: vi.fn(), leave: vi.fn(), fit: vi.fn(), stop: vi.fn(), save: vi.fn(), setFilm: vi.fn(), lookAway: vi.fn(), pickNext: vi.fn(), say: vi.fn(), grab: vi.fn() };
+  const controls = { press: vi.fn(), release: vi.fn(), begin: vi.fn(), leave: vi.fn(), fit: vi.fn(), stop: vi.fn(), save: vi.fn(), setFilm: vi.fn(), lookAway: vi.fn(), saveKey: vi.fn(), lift: vi.fn(), toggle: vi.fn(), putBack: vi.fn(), say: vi.fn(), grab: vi.fn() };
   return {
     controls, stopSound: vi.fn(), loadFiles: vi.fn(), saveStrip: vi.fn(), toFile: vi.fn(),
     startScene: vi.fn((parts: Parts) => (void parts, controls)),
@@ -39,7 +40,7 @@ const arrive = async (alone = false) => {
   render(<PhotoBooth alone={alone} />);
   act(() => near());
   await settle();
-  act(() => parts().onPlaces(Object.fromEntries(["button", "dial", "save", "all", "look", "strips", "maker"].map((name) => [name, spot]))));
+  act(() => parts().onPlaces(Object.fromEntries(["button", "dial", "save", "look", "strips", "maker"].map((name) => [name, spot]))));
 };
 const finish = () => {
   act(() => parts().onPhase("done", 4));
@@ -155,7 +156,9 @@ describe("PhotoBooth", () => {
 
   it("only has Stop and Save while they do something", async () => {
     await arrive();
-    expect(screen.queryByRole("button", { name: /Stop|Save/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+    act(() => parts().onPlaces({ button: spot, save: spot }));
+    expect(screen.queryByRole("button", { name: /Save/ })).toBeNull();
     act(() => parts().onPhase("posing", 0));
     expect(screen.queryByRole("button", { name: /Save/ })).toBeNull();
     finish();
@@ -166,7 +169,7 @@ describe("PhotoBooth", () => {
     await arrive();
     finish();
     fireEvent.click(screen.getByRole("button", { name: "Save the strip" }));
-    expect(controls.save).toHaveBeenCalledOnce();
+    expect(controls.saveKey).toHaveBeenCalledOnce();
     act(() => parts().onSave([0]));
     await waitFor(() => expect(saveStrip).toHaveBeenCalledOnce());
     expect(saveStrip.mock.lastCall![0].map(({ name }: File) => name)).toEqual(["strip.jpg"]);
@@ -178,17 +181,56 @@ describe("PhotoBooth", () => {
   it("has a way to each strip and to each half of the machine without a finger", async () => {
     await arrive();
     finish();
-    expect(screen.queryByRole("button", { name: /Save all/ })).toBeNull();
     act(() => parts().onView(2, 1));
     act(() => parts().onPrinted(1, Promise.resolve(document.createElement("canvas"))));
-    fireEvent.click(screen.getByRole("button", { name: "Save all 2 strips" }));
-    expect(controls.save).toHaveBeenCalledWith(true);
+    fireEvent.click(screen.getByRole("button", { name: "Choose which strips to save" }));
+    expect(controls.saveKey).toHaveBeenCalledOnce();
     act(() => parts().onSave([0, 1]));
     await waitFor(() => expect(saveStrip.mock.lastCall![0]).toHaveLength(2));
-    fireEvent.click(screen.getByRole("button", { name: "Show another strip" }));
-    expect(controls.pickNext).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Look at your strips" }));
+    expect(controls.lift).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "Back to the camera" }));
     expect(controls.lookAway).toHaveBeenCalledOnce();
+  });
+
+  it("has all strips selected at first, and one button that says what it saves", async () => {
+    await arrive();
+    finish();
+    act(() => parts().onView(2, 1));
+    const hold = (...chosen: boolean[]) => act(() => parts().onLineup(chosen.map((one, slot) => ({ slot, chosen: one }))));
+    hold(true, true);
+    const save = screen.getByRole("button", { name: "Save all" });
+    expect(document.activeElement).toBe(save);
+    // The machine and the arrow in the corner wait behind the dark.
+    expect(screen.queryByRole("button", { name: "Fill the screen" })).toBeNull();
+    const [first] = screen.getAllByRole("checkbox", { checked: true });
+    // The end of the tap that opened it leaves nothing out.
+    fireEvent.click(first);
+    expect(controls.toggle).not.toHaveBeenCalled();
+    await act(() => new Promise((done) => setTimeout(done, 460)));
+    fireEvent.click(first);
+    expect(controls.toggle).toHaveBeenCalledWith(0);
+    hold(false, true);
+    expect(screen.getByText("1 of 2 selected")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save selected" }));
+    expect(controls.save).toHaveBeenCalledOnce();
+    hold(false, false);
+    expect((screen.getByRole("button", { name: "Save selected" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.keyDown(first, { key: "Escape" });
+    expect(controls.putBack).toHaveBeenCalledOnce();
+    act(() => parts().onLineup(null));
+    expect(screen.getByRole("button", { name: "Fill the screen" })).toBeTruthy();
+  });
+
+  it("holds up a single strip without anything to select", async () => {
+    await arrive();
+    finish();
+    act(() => parts().onLineup([{ slot: 0, chosen: true }]));
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+    await act(() => new Promise((done) => setTimeout(done, 460)));
+    fireEvent.click(screen.getByRole("button", { name: "Put it back" }));
+    expect(controls.putBack).toHaveBeenCalledOnce();
   });
 
   it("keeps quick taps on the dial to itself, so that Safari does not zoom instead", async () => {

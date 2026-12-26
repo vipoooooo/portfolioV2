@@ -21,7 +21,7 @@ it.each([
   [{ phase: "posing", taken: 1 }, /^Photo 2 of 4/],
   [{ phase: "printing", taken: 4 }, /^Printing your photos$/],
   [{ phase: "done", strips: 1 }, /^Save your strip$/],
-  [{ phase: "done", strips: 2, stop: 1 }, /^Tap a strip to pick it$/],
+  [{ phase: "done", strips: 2, stop: 1 }, /^Tap your strips to save$/],
   [{ phase: "done", strips: 1, saved: "saved" }, /downloads/],
   [{ phase: "done", strips: 1, saved: "shared" }, /^Press for 4 more$/],
   [{ phase: "done", strips: 1, saved: "shared", stop: 1 }, /^Drag down for 4 more$/],
@@ -36,6 +36,14 @@ it("says that photos stay private while the browser asks for the camera", () => 
   const { sign, spoken } = wordsFor({ ...still, phase: "asking" });
   expect(sign.join()).toMatch(/Only you see the photos/);
   expect(spoken).toMatch(/stay on your device/);
+});
+
+it("only speaks of another film where there is a dial", () => {
+  const said = (stop: 1 | null, saved: "shared" | null) => JSON.stringify(wordsFor({ ...still, phase: "done", strips: 1, stop, saved }));
+  for (const saved of [null, "shared"] as const) {
+    expect(said(null, saved)).toMatch(/another film/i);
+    expect(said(1, saved)).not.toMatch(/film|dial/i);
+  }
 });
 
 it("tells how to get to the other half of a phone, and what goes when the tray is full", () => {

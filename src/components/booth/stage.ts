@@ -11,12 +11,15 @@ import {
 } from "three";
 import { throwShadows } from "../shared/shadows";
 import { warmUp } from "../shared/warmUp";
+import { makeVeil } from "../player/veil";
 import { makeLetters } from "./letters";
 import type { Panel } from "./controls";
 import { FIRST } from "./films";
 import { makeMirror } from "./mirror";
 import { makeModel, type Files } from "./model";
 import { makePanel } from "./panel";
+import { Lineup, placeInRow } from "./lineup";
+import { lineupFor } from "./lineupSize";
 import { Stack, type Paper } from "./stack";
 import { SHOTS, SIZES, type LayoutName } from "./parts";
 import { makeStudio } from "./studio";
@@ -39,6 +42,8 @@ export interface Show {
   live: number;
   /** The strips in the tray. */
   papers: Paper[];
+  /** Those that are held up in the dark. */
+  lineup: Pick<Lineup, "at" | "dark" | "slots">;
   /** The number that is counted, or 0. */
   count: number;
   /** The dial, and the buttons beside the big one. */
@@ -47,7 +52,7 @@ export interface Show {
 
 export const AT_REST: Show = {
   focus: 0, lean: [0, 0], pressed: 0, flash: 0, lamps: Array(SHOTS).fill(0), live: 0, papers: new Stack().papers, count: 0,
-  panel: { knob: 0, pushed: {}, stop: 0, save: 0, all: 0 },
+  lineup: new Lineup(), panel: { knob: 0, pushed: {}, stop: 0, save: 0 },
 };
 
 /** The light in the room; see `Evening`. */
@@ -59,7 +64,7 @@ const DAY: Light = { dark: 0, lamp: 0 };
 /** All that can be seen at some time, to get it ready before. */
 const EVERYTHING: Show = { ...AT_REST, lamps: Array(SHOTS).fill(1), count: 3,
   papers: AT_REST.papers.map((paper, depth) => ({ ...paper, drop: 1, depth })),
-  panel: { ...AT_REST.panel, stop: 1, save: 1, all: 1 } };
+  panel: { ...AT_REST.panel, stop: 1, save: 1 }, lineup: { slots: [], at: () => null, dark: 1 } };
 
 const TRAVEL = 0.075;
 
@@ -99,13 +104,16 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
   // The strip comes through the top of the tray, and what is higher is cut off.
   const tray = makeTray(renderer, materials.photo, sizes);
 
+  // Dark over everything while the strips are held up.
+  const veil = makeVeil();
+
   // The light of the flash itself, on the wall and in the tray.
   const burst = new PointLight("#fff3df", 0, 0, 1.2);
   // Above the glass, where the eye does not find it as a white dot.
   burst.position.set(pane[0], pane[1] + pane[3] * 0.75, 3.6);
   const { key } = studio;
   scene.add(
-    model.mesh, model.booth, model.flash, button, ...lamps, ...letters.objects, ...panel.objects, glass, ...tray.objects, burst, ...studio.lights
+    model.mesh, model.booth, model.flash, button, ...lamps, ...letters.objects, ...panel.objects, glass, ...tray.objects, veil, burst, ...studio.lights
   );
   key.shadow.camera.near = 6;
   key.shadow.camera.far = 40;
@@ -118,7 +126,8 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
 
   /** Puts everything in its place, and the light on it. */
   const set = (show: Show, { dark, lamp }: Light) => {
-    const { x, y, wide, high } = view.look(size[0], size[1], spare, show.focus, show.lean);
+    const frame = view.look(size[0], size[1], spare, show.focus, show.lean);
+    const { x, y, wide, high } = frame;
     model.seen.set(x, y, wide, high);
     const day = 1 - dark;
     /** At night a little is left of everything, or it would be a hole. */
@@ -144,7 +153,13 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
 
     mirror.set(show);
     panel.set({ ...show.panel, pushed: { ...show.panel.pushed, button: show.pressed } }, dark);
-    tray.place(show.papers);
+    const { lineup } = show;
+    veil.visible = lineup.dark > 0;
+    veil.material.uniforms.strong.value = lineup.dark;
+    tray.place(show.papers, show.papers.map((_, slot) => {
+      const held = lineup.at(slot);
+      return held && { ...held, row: placeInRow(view.camera, frame, size[0], size[1], lineup.slots.length, held.place) };
+    }));
     const now = [x, y, wide, show.pressed, lamp > 0, show.panel.knob, ...Object.values(show.panel.pushed)].join();
     if (now !== shadows) renderer.shadowMap.needsUpdate = true;
     shadows = now;
@@ -161,6 +176,8 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
       if (now === fitted) return;
       fitted = now;
       size = [width, height];
+      veil.material.uniforms.aspect.value = width / height;
+      veil.material.uniforms.middle.value = 1 - (2 * lineupFor(width, height, 1).middle) / height;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setSize(width, height, false);
     },
@@ -198,7 +215,7 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
     },
     dispose: () => {
       gone = true;
-      for (const thing of [model, mirror, letters, panel, tray, glass.geometry, model.mesh.geometry, model.mesh.material, studio, renderer])
+      for (const thing of [model, mirror, letters, panel, tray, veil.geometry, veil.material, glass.geometry, model.mesh.geometry, model.mesh.material, studio, renderer])
         thing.dispose();
     },
   };
