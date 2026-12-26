@@ -31,9 +31,6 @@ export interface Show {
 const DAY = { around: 1.1, key: 5.4, fill: 0.35, shadow: 0.2 };
 /** What is left of the light in the room at night. */
 const NIGHT = 0.05;
-/** How far behind the clock the wall is. */
-const WALL = -1.7;
-
 /** Everything that is seen. It keeps no state of its own but the picture. */
 export const makeStage = (canvas: HTMLCanvasElement, files: Files) => {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -56,13 +53,11 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files) => {
   const ground = new Mesh(new PlaneGeometry(60, 40), new ShadowMaterial({ depthWrite: false }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
-  const spot = makeSpotlight(
-    {
-      from: new Vector3(2.6, 9.2, 8.4), to: new Vector3(0, sizes.middle, 0),
-      radius: 3.7, bright: 6.4, haze: 0.9, room: "#4d453d", tint: "#fff0dc", soft: 1,
-    },
-    WALL
-  );
+  // It stands on the page, which has no wall and no edge for a beam to end at.
+  const spot = makeSpotlight({
+    from: new Vector3(2.6, 9.2, 8.4), to: new Vector3(0, sizes.middle, 0),
+    radius: 3.7, bright: 6.4, haze: 0, room: "#4d453d", tint: "#fff0dc", soft: 1,
+  });
   // The hands are so close to the dial that a lamp draws them sharply. The dial
   // is bright, and throws some light back into their shadow.
   spot.light.shadow.radius = 1.6;
@@ -88,6 +83,8 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files) => {
       camera = makeView(width, height, spare);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setSize(width, height, false);
+      const dots = renderer.getPixelRatio();
+      spot.fadeSides(width * dots, spare.aside * dots);
     },
     /** Gets the graphics card ready for day and night, without holding up the page. */
     warm: (night: boolean, show: () => void) =>

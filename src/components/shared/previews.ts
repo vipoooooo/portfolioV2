@@ -2,8 +2,8 @@ export type PieceName = "booth" | "player" | "statue" | "clock" | "badge";
 
 type Look = "--day" | "--night" | "--day-phone" | "--night-phone" | "--day-short" | "--night-short";
 
-/** Tiny pictures of the pieces, made with tools/previews. */
-export const previews: Record<PieceName, Record<Look, string>> = {
+/** Tiny pictures of the pieces, made with tools/previews. The clock has no room of its own to show. */
+export const previews: Partial<Record<PieceName, Record<Look, string>>> = {
   booth: {
     "--day": "url(data:image/webp;base64,UklGRugAAABXRUJQVlA4INwAAABQBgCdASooABYAPqlEnEmmI6KhNVQMAMAVCWoAsRuqAxCqr2jfjPJ4G/WRx+uqxBmPs0lq6o+QtUIqkAD++epTByknLFwAfteWreOlGgwPFpPLHT58qlMF0P/iV5SJxW2kPqSeZeIWaazB4nEAwErMdpihTJ+aKRKm7ZG0y0LVwoi/CRTarErSTsu6MDbz3qnJQWgjHBZ9hZXhjMHatLpif11Cagr6qUeBAh2Tg8x3c2rpXKAegcaf6Ys1POAEpcjPDgp9vCwF+ifoM+krX3HArPA8w4v6jZqXbYAA)",
     "--night": "url(data:image/webp;base64,UklGRtQAAABXRUJQVlA4IMgAAACQBgCdASooABYAPq1CnUmmI6MhNVQMAMAViWQAnTKEgphGw+9KCnTWuJZ7QgDSanEJSgtpr7joeUZpiPwAAP79BRR0AQu/Jg+MMb9mwBato4jqXFhAUVkfcGdSda5+TRfHEukuWooae1iplXmqUIyP0mb5H0fAH985lkajFN8oGu8c1mujL+sfjxq4cHt5+ktaJSD//hKoImQptpDJHqKd0M+y6DLtHkdrXUbM2H1ckxnwrjJUGUfwyCvFe/rIoMgESoht3rQAAA==)",
@@ -27,14 +27,6 @@ export const previews: Record<PieceName, Record<Look, string>> = {
     "--night-phone": "url(data:image/webp;base64,UklGRr4AAABXRUJQVlA4ILIAAAAwBgCdASoYAC0APqlCmkmmI6IhNVgMAMAVCWUAuGMYCk/MpiWKHGmmtM3Mg2sbPkIS95OZ04gIvd4AAP78/zIjG7z9u/GcR9/bbcLMQdSzTKQScxHJam+TJo/yQ6e53H4nV6QK+qEGB4NeEJz4UzWJLgBUkt73krvJoD8W9NBaIwVEmBqCAMz+0oFudjiqKzf1UctLa6tTsb3uwb1dMkNZWmQ9Hntcl5vZGHxFu4rmcW4A)",
     "--day-short": "url(data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAAAwBQCdASoYACMAPqVGmkmmJCKhNVv4AMAUiWkA0MwhX8CNQaKRrgRJ2C4/f1aAgSQMAAD++Kyo1WoF6s56kLbNarK+2uS3DnosWzuCZ1dC4vO6Gm1rrvjKIgL050QLr+ZL6o9rdA84VfLJJclCqyf8OgOjGiVDbjQAAAAA)",
     "--night-short": "url(data:image/webp;base64,UklGRqYAAABXRUJQVlA4IJoAAAAwBQCdASoYACMAPrFGnkonI6KhtVQIAOAWCWUAw3A5X8BCt/F1jwb3Pycn2oRVqn6JsAD++cAm2Zmfk1NebQRX+GO3pmDuyE86Y4aKvwoNKMjB8q79smy/eCJ6eoY2Nbyk+JIv2FmP0GlgS69ePgF6djqhOZUF5h+DKJ2zFYVAnEie/6IAenFfNo/ox701ns4D8ocBhPSYAAAA)",
-  },
-  clock: {
-    "--day": "url(data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAADQBACdASooABYAPqlGnUmmJCMhNVv4AMAVCWkA0nBRfWbm4ZK6aYRwxJYKeGJCkAD++yiFbQXY8mDWf2j09IlbmNWb9+KiuSSoU1dgLLF5pLS/G0Y4ajpYUNx0Wt++PFwDRqdGHJHxn9df6K0pEMAA)",
-    "--night": "url(data:image/webp;base64,UklGRp4AAABXRUJQVlA4IJIAAAAwBgCdASooABYAPpk+mkmlo6KhNUwAsBMJZQDE2Cza3/spVeR9o2116CbxzOcmwdzU6tcHWWbn2AwAAP74TPLeZpYtq7ukBXJzJftEXSHCeL1qaxcVoZTx+CX4F6YILC7uA3DfgXd6PqirYLbANGgJhF6KbWkk7Xa2dBQ1YCPRk/LIzslLo9foHmx4uwtEuAAAAA==)",
-    "--day-phone": "url(data:image/webp;base64,UklGRoQAAABXRUJQVlA4IHgAAAAQBACdASoYAC0APqlCm0mmI6KhOrM4AMAVCWkAAPlkmBfH7eNtWZ5ngAD++FC+81fCQyurYvaHywtYJb/25yE7DitWwnQQQp2RHc9DAtXP5CioNN9OTW+knUzrsvQDLV4jNRHSJ/LYzKveSVHf/ONusEz1CUAAAAA=)",
-    "--night-phone": "url(data:image/webp;base64,UklGRqIAAABXRUJQVlA4IJYAAADQBQCdASoYAC0APrFKoEsnJCMhqrgMAOAWCWcAvOBF7WXpko18AtSzjS60oKGGslgYa6+/Ld+sAP765sMC/aktxrO7tHS5No7+uhveMvGxvDdS5srlwWFSGsTauHQlFCvRIwgEORnYsK/O5AzAuk5w6DDtgloiVyvrKy036jx/xBtydstzIOgl0PU2cIso7TMNOoV4AAA=)",
-    "--day-short": "url(data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAADwBACdASoYACMAPrFMoEsnJCMhsBVYAOAWCWkAxvQ15EFBOONoCIfxznRYzCq8oAAA/vYur6Li8L+t1L6kk9IVY7oHkwo+dHkUCDESABUEuiDdE3HKr0iislc6suqSS+3RJbHFOoLgwng93knSDwyXZgRbrcaPzoAAAA==)",
-    "--night-short": "url(data:image/webp;base64,UklGRqAAAABXRUJQVlA4IJQAAAAQBgCdASoYACMAPq1InEmmJCKhNVQIAMAViWcAwNw5X8Eokg8DWK9oRofb/7a/Fuu/01Ir8iJgUAAA/vkOl6kK6yrDzoUuF2CjsF4axHm41tQRr5gj98bN3f2ZFClOKtOpaEvDLq2mQ1/At7nBFdcxghPs7zPvNNgIPlVKE+sqWEeZihIdTMusdaTIYRCqcEYTAAAA)",
   },
   badge: {
     "--day": "url(data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAABwBACdASooABYAPpFAlUmlpKIhOrzIALASCWcA0Mxu4vuo1udN1tdyZY9dgAD++MKhMxJMKJcjwZc0Pfba05J/cTu9DiBwjptDYfCkk0bd7x++a1HAeey4FVAAAA==)",

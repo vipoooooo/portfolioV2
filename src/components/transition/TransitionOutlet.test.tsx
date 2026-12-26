@@ -104,14 +104,14 @@ describe("TransitionOutlet", () => {
 
   it("scrolls from tab to tab, on one and the same page", async () => {
     const { go, back } = start("/");
-    const table = screen.getByRole("group", { name: /Loose pieces/ });
+    const wall = screen.getByRole("heading", { name: "Go on, hit me" });
     vi.stubGlobal("scrollY", 300);
     await go("/play");
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 300 - ROOM, behavior: "smooth" });
     expect(document.activeElement?.id).toBe("play");
     expect(document.title).toBe("Play | Viphou Chhun");
     expect(document.querySelector("[data-ghost]")).toBeNull();
-    expect(screen.getByRole("group", { name: /Loose pieces/ })).toBe(table);
+    expect(screen.getByRole("heading", { name: "Go on, hit me" })).toBe(wall);
     await go("/");
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: "smooth" });
     await back();

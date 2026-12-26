@@ -10,7 +10,7 @@ import io
 import sys
 from PIL import Image, ImageFilter
 
-PIECES = ("booth", "player", "statue", "clock", "badge")
+PIECES = ("booth", "player", "statue", "badge")
 LOOKS = {
     "--day": "wide-day",
     "--night": "wide-night",
@@ -40,5 +40,5 @@ for piece in PIECES:
 with open(OUT, "w") as out:
     out.write('export type PieceName = "booth" | "player" | "statue" | "clock" | "badge";\n\n')
     out.write('type Look = "--day" | "--night" | "--day-phone" | "--night-phone" | "--day-short" | "--night-short";\n\n')
-    out.write("/** Tiny pictures of the pieces, made with tools/previews. */\n")
-    out.write("export const previews: Record<PieceName, Record<Look, string>> = {\n" + "\n".join(lines) + "\n};\n")
+    out.write("/** Tiny pictures of the pieces, made with tools/previews. The clock has no room of its own to show. */\n")
+    out.write("export const previews: Partial<Record<PieceName, Record<Look, string>>> = {\n" + "\n".join(lines) + "\n};\n")

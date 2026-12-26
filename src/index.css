@@ -189,29 +189,17 @@ html[data-site="legacy"] body {
   initial-value: #ffffff;
 }
 
-@property --table {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #f6f4ef;
-}
-
 @property --cast {
   syntax: "<color>";
   inherits: true;
   initial-value: rgba(12, 9, 5, 0);
 }
 
-@property --table-mark {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #ece8df;
-}
-
 /* Not on paper: that stays white. */
 @media screen {
   html[data-site="new"] {
     transition: 0.35s ease;
-    transition-property: --page, --ink, --headline, --subhead, --body, --muted, --base, --base-hover, --wash, --line, --dark, --dark-hover, --focus, --green, --wall, --edge, --shade, --raised, --table, --table-mark, --cast;
+    transition-property: --page, --ink, --headline, --subhead, --body, --muted, --base, --base-hover, --wash, --line, --dark, --dark-hover, --focus, --green, --wall, --edge, --shade, --raised, --cast;
   }
 
   html[data-site="new"][data-light="off"] {
@@ -233,8 +221,6 @@ html[data-site="legacy"] body {
     --edge: #38322a;
     --shade: rgba(0, 0, 0, 0.55);
     --raised: #25211b;
-    --table: #4c4539;
-    --table-mark: #433c31;
     --cast: rgba(12, 9, 5, 0.42);
     color-scheme: dark;
   }

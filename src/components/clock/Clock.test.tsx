@@ -40,13 +40,9 @@ describe("Clock", () => {
   it("says the time in Phnom Penh, and keeps up with it", async () => {
     vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(300);
     render(<Clock />);
-    expect(screen.getByRole("heading", { name: "Phnom Penh" })).toBeTruthy();
     const time = screen.getByText("7:41 pm, Thursday");
     expect(time.getAttribute("datetime")).toBe("2026-12-24T19:41+07:00");
-    expect(time.parentElement!.textContent).toContain("Where I live, 12 hours ahead of you.");
-    // The words are on the wall, so the clock stands before them.
-    expect(time.closest("div")!.querySelector("h2")!.textContent).toBe("Phnom Penh");
-    expect(time.closest("div")!.querySelector("canvas")).toBeNull();
+    expect(time.parentElement!.textContent).toContain("Phnom Penh, 12 hours ahead of you");
     await act(async () => void (await vi.advanceTimersByTimeAsync(31_000)));
     expect(time.textContent).toBe("7:42 pm, Thursday");
   });

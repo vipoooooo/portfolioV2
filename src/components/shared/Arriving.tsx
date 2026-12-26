@@ -243,7 +243,7 @@ const Arriving: React.FC<Props> = ({ piece, files, phase, again }) => {
   return (
     <>
       <Stage data-phase={phase} aria-hidden="true">
-        <Preview style={previews[piece] as React.CSSProperties} />
+        {previews[piece] && <Preview style={previews[piece] as React.CSSProperties} />}
       </Stage>
       {(phase === "coming" || phase === "asked" || words) && (
         <Say data-large={words || phase === "asked" ? "" : undefined}>

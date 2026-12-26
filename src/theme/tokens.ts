@@ -29,9 +29,6 @@ export const color = {
   shade: "var(--shade)",
   /** Something that lies on the wash: white by day, a little lighter at night. */
   raised: "var(--raised)",
-  /** The table on Play. At night its lamp makes it dark again at the edges. */
-  table: "var(--table)",
-  tableMark: "var(--table-mark)",
   /** What a lamp casts beside a thing. Daylight comes from all sides: nothing. */
   cast: "var(--cast)",
 };

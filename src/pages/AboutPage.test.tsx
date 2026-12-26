@@ -1,10 +1,15 @@
 import { existsSync } from "node:fs";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { education, jobs } from "../data/portfolio.data";
+import { restoreBrowser, stubBrowser } from "../test/browser";
 import AboutPage from "./AboutPage";
 
-afterEach(cleanup);
+beforeEach(() => stubBrowser());
+afterEach(() => {
+  cleanup();
+  restoreBrowser();
+});
 
 const rows = (name: string) =>
   within(screen.getByRole("list", { name }))
@@ -37,6 +42,14 @@ describe("AboutPage", () => {
       expect(link.target).toBe("_blank");
       expect(existsSync(`public${site?.logo}`)).toBe(true);
     }
+  });
+
+  it("ends with the clock beside the ways to say hi", () => {
+    render(<AboutPage />);
+    const foot = screen.getByRole("heading", { name: "Say hi" }).parentElement!.parentElement!;
+    expect(within(foot).getByRole("link", { name: "Email me" })).toBeTruthy();
+    expect(within(foot).getByRole("img", { name: /table clock/ })).toBeTruthy();
+    expect(foot.textContent).toContain("Phnom Penh");
   });
 
   it("turns the mouse into the logo of the row it is over", () => {

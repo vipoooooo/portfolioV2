@@ -1,23 +1,19 @@
 import React from "react";
 import styled from "@emotion/styled";
-import { wallText } from "../shared/wallText";
 import Arriving from "../shared/Arriving";
 import { loadLetters } from "../shared/letters";
 import { usePiece } from "../shared/usePiece";
-import { color, font, media, radius } from "../../theme/tokens";
+import { color, media } from "../../theme/tokens";
 import { sayGap, sayTime, stampTime } from "./time";
 
-const Card = styled.div`
-  position: relative;
-  container-type: inline-size;
-  height: clamp(500px, 68vh, 720px);
-  overflow: hidden;
-  border-radius: ${radius.tile}px;
-  background: ${color.base};
+/** It stands on the page itself, with room around it for its shadow and to turn. */
+const Stand = styled.figure`
+  margin: 0;
+  text-align: center;
 
-  /* The clock is wide and low, so a phone needs no tall room for it. */
-  @media (max-width: 620px) {
-    height: 400px;
+  > div {
+    position: relative;
+    aspect-ratio: 5 / 3;
   }
 
   canvas {
@@ -42,32 +38,12 @@ const Card = styled.div`
       cursor: auto;
     }
   }
-`;
 
-/** Lettering on the back wall, as in the other rooms. */
-const Wall = styled.div`
-  position: absolute;
-  inset: 0 0 auto;
-  padding: clamp(20px, 3cqw, 32px) clamp(20px, 3.4cqw, 40px);
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-select: none;
-
-  h2 {
-    font: 600 clamp(40px, 13.4cqw, 160px) / 1 ${font.text};
-    letter-spacing: -0.05em;
-    white-space: nowrap;
-    color: ${color.wall};
-  }
-
-  @container (max-width: 620px) {
-    h2 {
-      font-size: 15.4cqw;
-    }
-  }
-
-  p {
-    ${wallText}
+  figcaption {
+    font-size: 15px;
+    line-height: 22px;
+    text-wrap: balance;
+    color: ${color.muted};
   }
 
   time {
@@ -80,11 +56,8 @@ const Wall = styled.div`
 
 const FILES = ["clock.glb", "clock-floor.webp", "clock-shade.webp", "clock-window.webp"];
 
-/** Room for the wall with its words above the clock, in pixels. */
-const spare = (width: number) =>
-  width <= 620
-    ? { above: width * 0.154 + 104, below: 40, aside: 22 }
-    : { above: Math.min(width * 0.134, 160) + 104, below: 52, aside: width * 0.16 };
+/** Free around the clock, in pixels. */
+const spare = (width: number) => ({ above: width * 0.04, below: width * 0.09, aside: width * 0.13 });
 
 /** The time now, and again at the start of every minute. */
 const useMinute = () => {
@@ -111,12 +84,12 @@ const useMinute = () => {
 
 /** What time it is where Viphou lives. */
 const Clock: React.FC = () => {
-  const sectionRef = React.useRef<HTMLElement | null>(null);
+  const standRef = React.useRef<HTMLElement | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const now = useMinute();
 
   const piece = usePiece({
-    ref: sectionRef,
+    ref: standRef,
     files: FILES,
     code: () => Promise.all([import("./scene"), import("./model")]),
     start: async ([{ startScene }, { loadFiles }], gone) => {
@@ -130,19 +103,16 @@ const Clock: React.FC = () => {
   });
 
   return (
-    <section ref={sectionRef} aria-labelledby="clock">
-      <Card data-card="">
+    <Stand ref={standRef}>
+      <div>
         <Arriving piece="clock" files={FILES} phase={piece.phase} again={piece.again} />
-        <Wall>
-          <h2 id="clock">Phnom Penh</h2>
-          <p>
-            <time dateTime={stampTime(now)}>{sayTime(now)}</time>
-            Where I live, {sayGap(new Date(now).getTimezoneOffset())}.
-          </p>
-        </Wall>
         <canvas key={piece.turn} ref={canvasRef} role="img" aria-label="A black table clock with a cream dial, showing the time in Phnom Penh" />
-      </Card>
-    </section>
+      </div>
+      <figcaption>
+        <time dateTime={stampTime(now)}>{sayTime(now)}</time>
+        Phnom Penh, {sayGap(new Date(now).getTimezoneOffset())}
+      </figcaption>
+    </Stand>
   );
 };
 

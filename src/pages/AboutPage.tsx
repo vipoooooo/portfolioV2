@@ -2,6 +2,7 @@ import React from "react";
 import styled from "@emotion/styled";
 import LogoPointer from "../components/about/LogoPointer";
 import { usePointerLogo } from "../components/about/usePointerLogo";
+import Clock from "../components/clock/Clock";
 import {
   PageTitle,
   PillLink,
@@ -132,6 +133,28 @@ const Milestones = styled.ul`
   }
 `;
 
+/** The end of the page: how to reach me on the left, and what time it is here on the right. */
+const Foot = styled.div`
+  display: grid;
+  gap: 40px;
+
+  > figure {
+    width: 100%;
+    max-width: 420px;
+    margin-inline: auto;
+  }
+
+  @container (min-width: 520px) {
+    grid-template-columns: minmax(0, 1fr) clamp(230px, 42cqw, 480px);
+    gap: 32px;
+    align-items: center;
+
+    > figure {
+      max-width: none;
+    }
+  }
+`;
+
 const Timeline: React.FC<{ title: string; items: typeof jobs }> = ({
   title,
   items,
@@ -176,15 +199,20 @@ const AboutPage: React.FC = () => {
       </Words>
       <Timeline title="Work" items={jobs} />
       <Timeline title="Education" items={education} />
-      <SectionTitle>Say hi</SectionTitle>
-      <p>Have a role or a project in mind? I’d like to hear about it.</p>
-      <PillRow>
-        <PillLink tone="dark" href={`mailto:${contact.email}`}>
-          Email me
-        </PillLink>
-        <PillLink href={contact.telegram}>Telegram</PillLink>
-        <PillLink href={contact.linkedin}>LinkedIn</PillLink>
-      </PillRow>
+      <Foot>
+        <div>
+          <SectionTitle>Say hi</SectionTitle>
+          <p>Have a role or a project in mind? I’d like to hear about it.</p>
+          <PillRow>
+            <PillLink tone="dark" href={`mailto:${contact.email}`}>
+              Email me
+            </PillLink>
+            <PillLink href={contact.telegram}>Telegram</PillLink>
+            <PillLink href={contact.linkedin}>LinkedIn</PillLink>
+          </PillRow>
+        </div>
+        <Clock />
+      </Foot>
     </Page>
   );
 };
