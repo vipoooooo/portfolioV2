@@ -43,7 +43,7 @@ describe("portfolio content", () => {
 
   it("calls the present job the same everywhere", () => {
     expect(jobs[0].role).toBe("UXUI designer");
-    expect(hello.title).toMatch(/UXUI designer/i);
+    expect(hello.title).toMatch(/UXUI\sdesigner/i);
     expect(about.text[0]).toContain("UXUI designer");
   });
 

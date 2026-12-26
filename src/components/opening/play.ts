@@ -1,7 +1,7 @@
 import { isNight } from "../../theme/night";
 import { isClosed, lightsOut, openCurtain, whenSeen, whenTouched } from "./curtain";
 
-/** How long the page is blank, and how long it is dark before the lamp goes on, in milliseconds. */
+/** How long the page is blank, and how long it is dark before the page comes, in milliseconds. */
 export const BLANK = 400;
 export const FADE = 300;
 
@@ -9,8 +9,7 @@ const sleep = (long: number) => new Promise<void>((done) => setTimeout(done, lon
 
 /**
  * The order of things on a first visit: a blank page, the light goes out, and
- * then the lamp goes on and the page comes, one thing after the other: see
- * `Lamp` and `late`. Any touch gets there at once. `onDark` is called when the
+ * then the page comes, one thing after the other: see `useOpening` and `late`. Any touch gets there at once. `onDark` is called when the
  * light goes out. Returns a way to stop, for when the page is left before the end.
  */
 export const playOpening = (onDark = () => {}) => {

@@ -1,5 +1,7 @@
 import React from "react";
 import styled from "@emotion/styled";
+import LogoPointer from "../components/about/LogoPointer";
+import { usePointerLogo } from "../components/about/usePointerLogo";
 import {
   PageTitle,
   PillLink,
@@ -42,6 +44,7 @@ const Milestones = styled.ul`
   margin: 20px 0 52px;
 
   li {
+    position: relative;
     display: grid;
     grid-template-columns: 184px 1fr;
     gap: 0 16px;
@@ -62,6 +65,37 @@ const Milestones = styled.ul`
   b {
     font-weight: 600;
     color: ${color.ink};
+  }
+
+  /* The whole row is the link. */
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+    }
+
+    /* A finger has no pointer that could turn into a logo. */
+    i {
+      margin-left: 6px;
+      font-style: normal;
+      font-weight: 400;
+      color: ${color.muted};
+    }
+  }
+
+  ${media.hover} {
+    a i {
+      display: none;
+    }
+
+    /* The logo is the pointer now. */
+    &[data-logo] a {
+      cursor: none;
+    }
   }
 
   ${media.narrow} {
@@ -92,20 +126,35 @@ const Milestones = styled.ul`
 const Timeline: React.FC<{ title: string; items: typeof jobs }> = ({
   title,
   items,
-}) => (
-  <>
-    <SectionTitle>{title}</SectionTitle>
-    <Milestones aria-label={title}>
-      {items.map(({ when, where, role }) => (
-        <li key={where}>
-          <small>{when}</small>
-          <b>{where}</b>
-          <span>{role}</span>
-        </li>
-      ))}
-    </Milestones>
-  </>
-);
+}) => {
+  const { logo, spot, follow, leave } = usePointerLogo();
+  const logos = items.flatMap(({ site }) => site?.logo ?? []);
+
+  return (
+    <>
+      <SectionTitle>{title}</SectionTitle>
+      <Milestones aria-label={title} data-logo={logo} onPointerLeave={leave}>
+        {items.map(({ when, where, role, site }) => (
+          <li key={where} onPointerMove={follow(site?.logo)} onPointerEnter={follow(site?.logo)}>
+            <small>{when}</small>
+            <b>
+              {site ? (
+                <a href={site.href} target="_blank" rel="noreferrer">
+                  {where}
+                  <i aria-hidden="true">↗</i>
+                </a>
+              ) : (
+                where
+              )}
+            </b>
+            <span>{role}</span>
+          </li>
+        ))}
+      </Milestones>
+      {logos.length > 0 && <LogoPointer logos={logos} logo={logo} spot={spot} />}
+    </>
+  );
+};
 
 const AboutPage: React.FC = () => {
   return (

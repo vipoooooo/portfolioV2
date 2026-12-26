@@ -2,7 +2,7 @@ import React from "react";
 import styled from "@emotion/styled";
 import { Link } from "react-router-dom";
 import { contact, hello } from "../../data/portfolio.data";
-import { atNight, late, media } from "../../theme/tokens";
+import { late, media } from "../../theme/tokens";
 import { stop } from "../site/paged";
 import { PageTitle, PillLink, PillRow } from "../site/ui";
 
@@ -15,13 +15,6 @@ const Words = styled.div`
     font-size: clamp(34px, 5.2cqw, 44px);
     line-height: 1.09;
     ${late(0.2)}
-  }
-
-  /* The lamp shines on the wall behind them. */
-  ${atNight} {
-    h1 span {
-      color: #bdb2a1;
-    }
   }
 
   > :last-child {

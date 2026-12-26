@@ -1,5 +1,7 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { existsSync } from "node:fs";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { jobs } from "../data/portfolio.data";
 import AboutPage from "./AboutPage";
 
 afterEach(cleanup);
@@ -25,5 +27,29 @@ describe("AboutPage", () => {
         /Since Mar 2026.*National University of Management.*Global Innovation Management/
       ),
     ]);
+  });
+
+  it("links every job to its website, in a new tab", () => {
+    render(<AboutPage />);
+    for (const { where, site } of jobs) {
+      const link = screen.getByRole<HTMLAnchorElement>("link", { name: where });
+      expect(link.href).toBe(site?.href);
+      expect(link.target).toBe("_blank");
+      expect(existsSync(`public${site?.logo}`)).toBe(true);
+    }
+  });
+
+  it("turns the mouse into the logo of the row it is over", () => {
+    render(<AboutPage />);
+    const shown = () => document.querySelector("[data-on] img")?.getAttribute("src");
+    const list = screen.getByRole("list", { name: "Work" });
+    const [aba, smart] = within(list).getAllByRole("listitem");
+    expect(shown()).toBeUndefined();
+    fireEvent.pointerMove(aba, { pointerType: "mouse" });
+    expect(shown()).toBe("/company/aba.svg");
+    fireEvent.pointerMove(smart, { pointerType: "mouse" });
+    expect(shown()).toBe("/company/smart.svg");
+    fireEvent.pointerLeave(list);
+    expect(shown()).toBeUndefined();
   });
 });

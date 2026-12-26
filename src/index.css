@@ -183,12 +183,6 @@ html[data-site="legacy"] body {
   initial-value: rgba(20, 18, 14, 0.18);
 }
 
-@property --lamp {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(255, 214, 160, 0);
-}
-
 @property --raised {
   syntax: "<color>";
   inherits: true;
@@ -217,7 +211,7 @@ html[data-site="legacy"] body {
 @media screen {
   html[data-site="new"] {
     transition: 0.35s ease;
-    transition-property: --page, --ink, --headline, --subhead, --body, --muted, --base, --base-hover, --wash, --line, --dark, --dark-hover, --focus, --green, --wall, --edge, --shade, --lamp, --raised, --table, --table-mark, --cast;
+    transition-property: --page, --ink, --headline, --subhead, --body, --muted, --base, --base-hover, --wash, --line, --dark, --dark-hover, --focus, --green, --wall, --edge, --shade, --raised, --table, --table-mark, --cast;
   }
 
   html[data-site="new"][data-light="off"] {
@@ -238,7 +232,6 @@ html[data-site="legacy"] body {
     --wall: #39332b;
     --edge: #38322a;
     --shade: rgba(0, 0, 0, 0.55);
-    --lamp: rgba(255, 214, 160, 0.09);
     --raised: #25211b;
     --table: #4c4539;
     --table-mark: #433c31;
@@ -250,17 +243,6 @@ html[data-site="legacy"] body {
 html[data-site="new"] body {
   background-color: var(--page);
   color: var(--body);
-
-  /* At night there is one lamp, somewhere above the page. Not on phones, where
-     the bar on top has one flat colour. */
-  @media (min-width: 861px) {
-    background-image: radial-gradient(
-      1100px 620px at 62% -60px,
-      var(--lamp),
-      transparent
-    );
-    background-repeat: no-repeat;
-  }
 }
 
 /* While the light changes, these keep up with the rest of the page. Their own

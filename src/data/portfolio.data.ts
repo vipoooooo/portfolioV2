@@ -305,7 +305,8 @@ export const getProject = (id?: string) =>
 
 /** For people in a hurry, between the work and Play. */
 export const hello = {
-  title: "Viphou is a UXUI Designer",
+  // Hard spaces, so a phone breaks the line between the parts and not inside one.
+  title: "Viphou is a UXUI\u00a0Designer based\u00a0in\u00a0Cambodia",
   more: "who also builds things",
 };
 
@@ -322,29 +323,41 @@ interface Milestone {
   when: string;
   where: string;
   role: string;
+  /** Their website, and their logo in light grey, for the pointer. */
+  site?: { href: string; logo: string };
 }
 
 export const jobs: Milestone[] = [
-  { when: "Now", where: "ABA Bank", role: "UXUI designer" },
+  {
+    when: "Now",
+    where: "ABA Bank",
+    role: "UXUI designer",
+    site: { href: "https://www.ababank.com/", logo: "/company/aba.svg" },
+  },
   {
     when: "Dec 2023 to Apr 2025",
     where: "Smart Axiata",
     role: "Product designer",
+    site: { href: "https://www.smart.com.kh/", logo: "/company/smart.svg" },
   },
   {
     when: "Jul to Nov 2023",
     where: "Melon Rouge Agency",
     role: "Web designer",
+    site: { href: "https://melonrouge.asia/", logo: "/company/mra.svg" },
   },
   {
     when: "Jan to Jun 2023",
     where: "Ministry of Economy and Finance",
     role: "Designer and developer, internship",
+    site: { href: "https://mef.gov.kh/", logo: "/company/mef.webp" },
   },
   {
     when: "Jan to Sep 2021",
     where: "Edemy",
     role: "UX/UI designer on Tesdopi, a learning app",
+    // The site of the app: Edemy seems to have none of its own.
+    site: { href: "https://tesdopi.com/", logo: "/company/edemy.svg" },
   },
 ];
 
