@@ -54,7 +54,7 @@ export const PANELS: Record<LayoutName, Panel> = {
     stop: { x: lampsOf("wide") - 0.3, y: -3.705, r: 0.115 },
     save: { area: [WIDE.tray[0], -4.785, 1.7, 0.4], word: "SAVE STRIP", size: 0.19 },
     keys: [{ x: 0.36, y: -4.785, r: 0.095, words: ["FULL SCREEN", "CLOSE"], size: 0.125 }],
-    makers: [{ x: 0, y: -5.43, size: 0.16 }],
+    makers: [{ x: WIDE.window[0], y: -5.43, size: 0.16 }],
     again: null,
   },
   tall: {

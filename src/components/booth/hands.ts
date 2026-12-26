@@ -57,6 +57,8 @@ export const watchHands = ({
   };
 
   let holding: PartName | "strip" | null = null;
+  /** The finger that holds it. Others do not count. */
+  let finger = -1;
   /** The dial under the finger: its middle, where the finger was, and how far it went. */
   let dial = { x: 0, y: 0, last: null as number | null, far: 0, steps: 0, from: [0, 0], moved: false };
   const angleOn = (event: PointerEvent) => {
@@ -93,6 +95,7 @@ export const watchHands = ({
     unlock();
     holding = find(event);
     if (!holding) return;
+    finger = event.pointerId;
     canvas.setPointerCapture(event.pointerId);
     if (holding === "strip") return;
     press(holding);
@@ -100,6 +103,8 @@ export const watchHands = ({
   };
   canvas.addEventListener("pointerdown", grab, { signal });
   const letGo = (event: PointerEvent, meant: boolean) => {
+    if (event.pointerId !== finger) return;
+    finger = -1;
     // Phones only allow sound once a finger lifts, not when it lands.
     if (meant) unlock();
     const held = holding;
@@ -114,11 +119,15 @@ export const watchHands = ({
     if (held !== "strip") release(held, on);
     else if (on) onSave();
   };
-  canvas.addEventListener("pointerup", (event) => letGo(event, true), { signal });
-  canvas.addEventListener("pointercancel", (event) => letGo(event, false), { signal });
+  // A finger that landed on something over the picture stays with that in Safari,
+  // even though the picture asked for it. The window hears of it either way.
+  window.addEventListener("pointerup", (event) => letGo(event, true), { signal });
+  window.addEventListener("pointercancel", (event) => letGo(event, false), { signal });
+  window.addEventListener("pointermove", (event) => {
+    if (holding === "dial" && event.pointerId === finger) followDial(event);
+  }, { signal });
 
   canvas.addEventListener("pointermove", (event) => {
-    if (holding === "dial") followDial(event);
     if (event.pointerType !== "mouse") return;
     const over = holding ?? find(event);
     canvas.dataset.over = over && (over === "strip" || works(over)) ? over : "";
