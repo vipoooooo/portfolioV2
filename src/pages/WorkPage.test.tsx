@@ -33,7 +33,7 @@ describe("WorkPage", () => {
   });
 
   it("begins with words, then the card, and then the projects", () => {
-    const heading = screen.getByRole("heading", { level: 1, name: /Take a look around/ });
+    const heading = screen.getByRole("heading", { level: 1, name: /UXUI Designer/ });
     const order = [heading, document.querySelector("#work canvas")!, projectLinks()[0]];
     for (const [i, one] of order.slice(1).entries())
       expect(order[i].compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -45,7 +45,7 @@ describe("WorkPage", () => {
 
   it("says who this is and how to reach them right at the top", () => {
     const words = document.querySelector("#work [data-intro]")!;
-    expect(words.textContent).toMatch(/I’m Viphou, a UXUI designer.*ABA Bank/);
+    expect(words.textContent).toMatch(/Viphou is a UXUI Designer.*builds things/);
     const links = [...words.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     expect(links).toEqual([expect.stringMatching(/^mailto:/), "/about"]);
   });

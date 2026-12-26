@@ -26,7 +26,8 @@ export interface Spots {
  */
 export const spotsIn = ([width, height]: [number, number], place: Box, free: Free): Spots => {
   const unit = Math.max(Math.min(place.width / WIDE, place.height / (TALL + ABOVE)), 1);
-  const hang = { x: place.x + place.width / 2, y: place.y + place.height - (TALL * unit) / 2, unit };
+  // The clip is level with the top of its place, and so with the work beside it.
+  const hang = { x: place.x + place.width / 2, y: place.y + (ABOVE + TALL / 2) * unit, unit };
 
   const fits = Math.min(unit * LARGER, (width - free.right - 2 * ROOM) / WIDE, (height - free.top - free.bottom - 2 * ROOM) / TALL);
   // A smaller card would be further away, and there is the wall.

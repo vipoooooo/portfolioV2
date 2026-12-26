@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ABOVE } from "../badge/view";
 import { edgesOf, spotsIn } from "./spots";
 
 const SCREENS = [
@@ -21,9 +22,9 @@ describe.each(SCREENS)("the card in a window of $size", ({ size, place, free }) 
     const card = edgesOf(hang);
     expect(card.x).toBeGreaterThanOrEqual(place.x - 0.01);
     expect(card.x + card.width).toBeLessThanOrEqual(place.x + place.width + 0.01);
-    expect(card.y + card.height).toBeCloseTo(place.y + place.height);
-    // The strap above it has room, too.
-    expect(card.y).toBeGreaterThan(place.y + hang.unit);
+    expect(card.y + card.height).toBeLessThanOrEqual(place.y + place.height + 0.01);
+    // The clip above it is level with the top of its place, however high that is.
+    expect(card.y - ABOVE * hang.unit).toBeCloseTo(place.y);
   });
 
   it("is whole in the hand, and nothing covers it", () => {

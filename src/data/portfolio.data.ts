@@ -305,9 +305,8 @@ export const getProject = (id?: string) =>
 
 /** For people in a hurry, between the work and Play. */
 export const hello = {
-  title: "Take a look around.",
-  more: "An app, an archive and a desk full of paper.",
-  text: "I’m Viphou, a UXUI designer in Phnom Penh who also builds. Currently at ABA Bank.",
+  title: "Viphou is a UXUI Designer",
+  more: "who also builds things",
 };
 
 export const about = {

@@ -17,39 +17,27 @@ const Words = styled.div`
   }
 
   > h1 {
-    /* The second line fits beside an open panel, too. */
+    /* Each line stays whole beside an open panel, too. */
     font-size: clamp(34px, 5.2cqw, 44px);
     line-height: 1.09;
     ${late(0)}
   }
 
-  p {
-    max-width: 700px;
-    margin-top: 14px;
-    text-wrap: pretty;
-    ${late(0.07)}
-  }
-
   /* The lamp shines on the wall behind them. */
   ${atNight} {
-    h1 span,
-    p {
+    h1 span {
       color: #bdb2a1;
     }
   }
 
   > :last-child {
-    margin-top: 20px;
-    ${late(0.14)}
+    margin-top: 24px;
+    ${late(0.1)}
   }
 
   ${media.narrow} {
-    p {
-      margin-top: 10px;
-    }
-
     > :last-child {
-      margin-top: 16px;
+      margin-top: 18px;
     }
   }
 `;
@@ -64,7 +52,6 @@ const Hello: React.FC = () => (
       <br />
       <span>{hello.more}</span>
     </PageTitle>
-    <p>{hello.text}</p>
     <PillRow>
       <PillLink tone="dark" href={`mailto:${contact.email}`}>
         Get in touch
