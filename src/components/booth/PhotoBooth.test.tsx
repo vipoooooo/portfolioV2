@@ -176,6 +176,14 @@ describe("PhotoBooth", () => {
     expect(screen.queryByRole("button", { name: "Save the strip" })).toBeNull();
   });
 
+  it("keeps quick taps on the dial to itself, so that Safari does not zoom instead", async () => {
+    await arrive();
+    const grip = screen.getByRole("slider", { name: "Film" }).nextElementSibling!;
+    const touch = new Event("touchstart", { bubbles: true, cancelable: true });
+    grip.dispatchEvent(touch);
+    expect(touch.defaultPrevented).toBe(true);
+  });
+
   it("has a dial for the film that says its name", async () => {
     await arrive();
     const dial = screen.getByRole("slider", { name: "Film" });
