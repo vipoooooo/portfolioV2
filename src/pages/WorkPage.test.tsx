@@ -32,11 +32,10 @@ describe("WorkPage", () => {
     ]);
   });
 
-  it("begins with words, then the card, and then the projects", () => {
+  it("begins with words above the first project, and no card in between", () => {
     const heading = screen.getByRole("heading", { level: 1, name: /UXUI Designer/ });
-    const order = [heading, document.querySelector("#work canvas")!, projectLinks()[0]];
-    for (const [i, one] of order.slice(1).entries())
-      expect(order[i].compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(heading.compareDocumentPosition(projectLinks()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelector("#work canvas")).toBeNull();
   });
 
   it("has no block for work that cannot be shown", () => {

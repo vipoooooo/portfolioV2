@@ -24,7 +24,7 @@ const Button = styled.button`
     background-color 0.2s ease;
 
   /* After the words and the work: see late() in tokens.ts. */
-  animation: ask-comes 0.4s ease 0.45s backwards;
+  animation: ask-comes 0.4s ease 0.6s backwards;
 
   html[data-opening] & {
     opacity: 0;

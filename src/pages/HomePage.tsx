@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "@emotion/styled";
+import Lamp from "../components/opening/Lamp";
 import { stop } from "../components/site/paged";
 import { parts } from "../components/site/parts";
 import { useCards } from "../components/site/useCards";
@@ -11,7 +12,7 @@ import WorkPage from "./WorkPage";
 
 /** Far more room than between the cards inside a part, so it reads as a new one. */
 const Part = styled.section`
-  /* The wall behind the work reaches down behind the next part, which lies above it. */
+  /* Above the light on the wall. */
   position: relative;
   z-index: 1;
   /* As far from the top of the window as the first part. */
@@ -47,7 +48,7 @@ const HomePage: React.FC<{ part: number }> = ({ part }) => {
   usePageTitle(part > 0 ? parts[part].label : undefined);
   useCards();
 
-  return parts.map(({ id, label }) => {
+  const all = parts.map(({ id, label }) => {
     const Page = pages[id];
     return (
       <Part key={id} id={id} data-part="" tabIndex={-1} aria-label={label}>
@@ -55,6 +56,13 @@ const HomePage: React.FC<{ part: number }> = ({ part }) => {
       </Part>
     );
   });
+
+  return (
+    <>
+      <Lamp />
+      {all}
+    </>
+  );
 };
 
 export default HomePage;

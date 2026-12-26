@@ -10,15 +10,14 @@ import Dock from "./Dock";
 import ScrollHandle from "./ScrollHandle";
 import SiteLayout from "./SiteLayout";
 import SiteRoutes from "./SiteRoutes";
-import { dropSpareCord } from "../opening/cord";
+import { dropCord } from "../opening/cord";
 import { useLight } from "./useLight";
 
 const NewSite: React.FC = () => {
   useSite("new");
   useLight();
   usePageSound();
-  // The first screen has taken it by now, if this page has one.
-  React.useEffect(dropSpareCord, []);
+  React.useEffect(dropCord, []);
 
   return (
     <AskProvider>

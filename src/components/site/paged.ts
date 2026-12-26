@@ -2,8 +2,6 @@ import { media } from "../../theme/tokens";
 
 /** Where a card rests: below the bar with the menu. */
 const TOP = 72;
-/** The bar with the menu: the first screen begins right below it. */
-export const BAR = 74;
 /** Free below a card: the next one shows here, and the Ask button fits. */
 const BELOW = 76;
 /** How far a card reaches past the words of the page, on either side. */

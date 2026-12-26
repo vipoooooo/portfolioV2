@@ -3,24 +3,18 @@ import styled from "@emotion/styled";
 import { Link } from "react-router-dom";
 import { contact, hello } from "../../data/portfolio.data";
 import { atNight, late, media } from "../../theme/tokens";
+import { stop } from "../site/paged";
 import { PageTitle, PillLink, PillRow } from "../site/ui";
 
 const Words = styled.div`
-  position: relative;
-  z-index: 1;
-  /* The cord of the card runs down behind the words, and can be pulled there. */
-  pointer-events: none;
-
-  > * {
-    pointer-events: auto;
-    width: fit-content;
-  }
+  padding-bottom: 36px;
+  ${stop(80)}
 
   > h1 {
     /* Each line stays whole beside an open panel, too. */
     font-size: clamp(34px, 5.2cqw, 44px);
     line-height: 1.09;
-    ${late(0)}
+    ${late(0.2)}
   }
 
   /* The lamp shines on the wall behind them. */
@@ -32,10 +26,12 @@ const Words = styled.div`
 
   > :last-child {
     margin-top: 24px;
-    ${late(0.1)}
+    ${late(0.3)}
   }
 
   ${media.narrow} {
+    padding-bottom: 28px;
+
     > :last-child {
       margin-top: 18px;
     }

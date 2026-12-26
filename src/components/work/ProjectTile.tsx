@@ -28,19 +28,21 @@ const Cover = styled.div`
   --light: 0.84;
 
   &[data-flight-box="smartnas"] {
-    --pad: 44px;
+    --pad: 48px;
   }
 
+  /* As far from the sides as from the top, and in a wide box as large as on its
+     own page: see ProjectHero. */
   [data-media="phone"] {
     top: var(--pad);
-    width: 46%;
+    width: calc(100% - 2 * var(--pad));
     translate: -50% 0;
   }
 
-  /* In a narrow tile it is as far from the sides as from the top. */
   ${TILE_SMALL} {
     [data-media="phone"] {
-      width: calc(100% - 2 * var(--pad));
+      top: 44px;
+      width: 44%;
     }
   }
 
@@ -54,6 +56,11 @@ const Cover = styled.div`
         (205cqw + 41px - ${PAGE_HEIGHT} + 16px) / 3.1,
         48px
       );
+    }
+
+    [data-media="phone"] {
+      top: var(--pad);
+      width: calc(100% - 2 * var(--pad));
     }
 
     [data-media="devices"] {
@@ -72,6 +79,17 @@ const Cover = styled.div`
 const Tile = styled(Link)`
   display: flex;
   flex-direction: column;
+
+  @container (min-width: 681px) {
+    &[data-tall] {
+      grid-row: span 2;
+    }
+
+    &[data-tall] [data-flight-box] {
+      flex: 1;
+      aspect-ratio: auto;
+    }
+  }
 
   @media (prefers-reduced-motion: no-preference) {
     &:active [data-flight-box] {
@@ -101,20 +119,9 @@ const Tile = styled(Link)`
     outline-offset: 4px;
   }
 
-  ${TILE_SMALL} {
-    [data-flight-box="smartnas"] {
-      aspect-ratio: auto;
-      height: 620px;
-    }
-  }
-
   @container (max-width: 460px) {
     [data-flight-box] {
       border-radius: ${radius.tileSmall}px;
-    }
-
-    [data-flight-box="smartnas"] {
-      height: 450px;
     }
   }
 
@@ -127,11 +134,12 @@ const Tile = styled(Link)`
   }
 `;
 
-const ProjectTile: React.FC<{ project: Project }> = ({ project }) => {
+const ProjectTile: React.FC<{ project: Project; tall?: boolean }> = ({ project, tall }) => {
   return (
     <Tile
       to={`/project/${project.id}`}
       data-tile=""
+      data-tall={tall ? "" : undefined}
     >
       <Cover data-flight-box={project.id} data-card="">
         <MediaSlot

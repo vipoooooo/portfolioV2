@@ -1,6 +1,6 @@
 import React from "react";
 import PhotoBooth from "../components/booth/PhotoBooth";
-import { dropSpareCord } from "../components/opening/cord";
+import { dropCord } from "../components/opening/cord";
 import { useLight } from "../components/site/useLight";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { useSite } from "../hooks/useSite";
@@ -10,7 +10,7 @@ const BoothPage: React.FC = () => {
   useSite("new");
   useLight();
   usePageTitle("Photo booth");
-  React.useEffect(dropSpareCord, []);
+  React.useEffect(dropCord, []);
 
   return (
     <main>
