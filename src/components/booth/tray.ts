@@ -16,6 +16,7 @@ import { VEIL } from "../player/veil";
 import { between, straighten, type Lifted } from "./lineup";
 import type { Sizes } from "./parts";
 import { HOLDS, type Paper } from "./stack";
+import { HELD, type Carry } from "./carry";
 import { BOW, drawStrip, makeStrip, STRIP, STRIP_PICTURE } from "./strip";
 
 /** How far in the front strip stands on the floor of the tray, and how much further the next ones. */
@@ -53,6 +54,10 @@ export const makeTray = (
   });
   const larger = makeStrip(FOOT, head, [1.25, 1.05]);
   const soft = new MeshBasicMaterial({ map: blur, transparent: true, depthWrite: false, clippingPlanes: cut });
+
+  // The light around the one that is pointed at. Those in front of it hide their part of that.
+  const edge = makeStrip(FOOT, head, [1.09, 1.017]);
+  const white = new MeshBasicMaterial({ color: "#fff4e2", transparent: true, depthWrite: false, toneMapped: false, clippingPlanes: cut });
 
   // And the soft shade on the steel, where the foot touches the floor.
   const dark = paint(128, 128, (pen) => {
@@ -119,8 +124,12 @@ export const makeTray = (
     const under = new Mesh(larger, soft.clone());
     under.material.clippingPlanes = cut;
     under.position.z = -0.016;
-    strip.add(under);
-    return { strip, under, shade, contact, sheet, photos };
+    const light = new Mesh(edge, white.clone());
+    light.material.clippingPlanes = cut;
+    light.position.z = -0.008;
+    light.renderOrder = 1;
+    strip.add(under, light);
+    return { strip, under, light, shade, contact, sheet, photos };
   };
   const papers = Array.from({ length: HOLDS }, makePaper);
   const [ink, gloss] = [material.color.clone(), "clearcoat" in material ? Number(material.clearcoat) : 0];
@@ -132,10 +141,10 @@ export const makeTray = (
     objects: papers.flatMap(({ strip, shade, contact }) => [shade, contact, strip]),
     strips: papers.map(({ strip }) => strip),
     /** `lifted` says which of them are held up, and where to; see `Lineup`. */
-    place: (all: Paper[], lifted: ((Lifted & { row: Vector3 }) | null)[] = []) => {
+    place: (all: Paper[], lifted: ((Lifted & { row: Vector3 }) | null)[] = [], carry?: Pick<Carry, "slot" | "x" | "y" | "lean" | "way" | "glow">) => {
       // Those that are held up may be higher than the tray.
-      plane.constant = lifted.some(Boolean) ? 1000 : top;
-      papers.forEach(({ strip, under, shade, contact }, i) => {
+      plane.constant = lifted.some(Boolean) || carry?.slot != null ? 1000 : top;
+      papers.forEach(({ strip, under, light, shade, contact }, i) => {
         const { drop, x, lean, depth } = all[i];
         const up = (1 - drop) * (STRIP.length + 0.9);
         strip.visible = shade.visible = contact.visible = drop > 0;
@@ -147,11 +156,17 @@ export const makeTray = (
           slope * up - BEHIND * depth + (depth ? -1 : 1) * BOW * Math.min(up, 1)
         );
         const held = lifted[i];
-        const way = held ? straighten(held.way) : 0;
+        /** Out of the tray, in someone's hand. */
+        const out = carry?.slot === i ? carry : null;
+        const glow = carry?.glow[i] ?? 0;
+        const way = held ? straighten(held.way) : (out?.way ?? 0);
         const here = 1 - way;
         // The last one has nothing but steel behind it.
-        under.visible = depth < all.filter((one) => one.drop > 0).length - 1 && way < 0.25;
-        under.material.opacity = 1 - 4 * way;
+        under.visible = depth < all.filter((one) => one.drop > 0).length - 1 && (way < 0.25 || out !== null);
+        if (out) under.visible = true;
+        under.material.opacity = out ? 1 - 0.45 * way : 1 - 4 * way;
+        light.visible = glow > 0;
+        light.material.opacity = 0.95 * glow;
         shade.material.uniforms.middle.value.set(strip.position.x - tray[0] + 0.05, strip.position.y - tray[1] - 0.09);
         shade.material.uniforms.turn.value = lean;
         shade.material.uniforms.strong.value = (1 - 0.3 * depth) * here;
@@ -159,13 +174,23 @@ export const makeTray = (
         contact.material.opacity = drop ** 6 * here;
 
         if (held) strip.position.copy(between(strip.position, held.row.clone().sub(middle), held.way));
-        strip.rotation.set(upright * way, 0, lean * here);
+        if (out) {
+          // Towards us first, so that it does not cut through the steel.
+          const z = 1 - (1 - way) ** 3;
+          strip.position.set(
+            strip.position.x + (out.x - strip.position.x) * way,
+            strip.position.y + (out.y - middle.y - strip.position.y) * way,
+            strip.position.z + (HELD - middle.z - strip.position.z) * z
+          );
+        }
+        strip.rotation.set(upright * way, 0, lean * here + (out ? out.lean * way : 0));
         // Whatever is see-through is drawn last, after the darkness; this only claims to be.
         strip.renderOrder = held ? VEIL + 1 : 0;
         const { material } = strip;
         material.transparent = Boolean(held);
-        material.color.copy(ink).multiplyScalar(1 - 0.97 * way);
-        material.emissive.setScalar(way * (held?.bright ?? 1));
+        // What is held up in the dark shines by itself. In a hand it only has the light of the room.
+        material.color.copy(ink).multiplyScalar(1 - (held ? 0.97 * way : 0));
+        material.emissive.setScalar(held ? way * held.bright : 0.16 * glow);
         if ("clearcoat" in material) material.clearcoat = Math.max(gloss * here, 0.02);
       });
     },
@@ -177,11 +202,11 @@ export const makeTray = (
       photos.needsUpdate = true;
     },
     dispose: () => {
-      for (const { strip, under, shade, contact, photos } of papers) {
+      for (const { strip, under, light, shade, contact, photos } of papers) {
         for (const mesh of [shade, contact]) mesh.geometry.dispose();
-        for (const one of [shade.material, contact.material, strip.material, under.material, photos]) one.dispose();
+        for (const one of [shade.material, contact.material, strip.material, under.material, light.material, photos]) one.dispose();
       }
-      for (const one of [shape, larger, soft, blur, dark]) one.dispose();
+      for (const one of [shape, larger, edge, soft, white, blur, dark]) one.dispose();
     },
   };
 };

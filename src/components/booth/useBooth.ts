@@ -45,6 +45,9 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
   const [view, setView] = React.useState<{ strips: number; stop: 0 | 1 | null }>({ strips: 0, stop: null });
   /** The strips that are held up to choose from. */
   const [held, setHeld] = React.useState<Held[] | null>(null);
+  /** Whether the mouse is over the big button, and what a hand does with a strip. */
+  const [over, setOver] = React.useState(false);
+  const [carried, setCarried] = React.useState<"hand" | "over" | null>(null);
   const [film, setFilm] = React.useState(FIRST);
   /** What the machine has to say now, also for one that comes later. */
   const sayRef = React.useRef<Say | null>(null);
@@ -79,6 +82,12 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
         },
         onSave: (slots) => callsRef.current.onSave(slots),
         onMaker: () => callsRef.current.onMaker(),
+        onHover: setOver,
+        onHeld: setCarried,
+        onThrown: (slot) => {
+          filesRef.current.delete(slot);
+          callsRef.current.onAnew();
+        },
         onPhase: (phase, taken) => {
           setMoment((was) => ({ state: phase, taken, trouble: phase === "asking" ? null : was.trouble }));
           if (phase !== "asking") return;
@@ -112,6 +121,8 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
           setView({ strips: 0, stop: null });
           setPlaces(null);
           setHeld(null);
+          setOver(false);
+          setCarried(null);
         },
       };
     },
@@ -123,5 +134,5 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
     sayRef.current = now;
     boothRef.current?.say(now);
   }, []);
-  return { ...piece, ...moment, ...view, held, film, files, boothRef, filesRef, places, fit, say };
+  return { ...piece, ...moment, ...view, held, over, carried, film, files, boothRef, filesRef, places, fit, say };
 };

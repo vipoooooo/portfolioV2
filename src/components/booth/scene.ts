@@ -1,11 +1,12 @@
-import { Vector3 } from "three";
+import { Vector3, type Vector2 } from "three";
 import { isNight, onNight } from "../../theme/night";
 import { Evening } from "../shared/evening";
 import { openCamera, troubleOf, type Picture, type Sitter, type Trouble } from "./camera";
+import { Carry, type Spot } from "./carry";
 import { Controls } from "./controls";
 import { makeExposure, makeKeepsake, printOn, takePhoto, type Light } from "./develop";
 import { cubeOf, FILMS } from "./films";
-import { watchHands } from "./hands";
+import { watchHands, type Take } from "./hands";
 import type { Files } from "./model";
 import { SHOTS, SIZES, type LayoutName } from "./parts";
 import { Lineup } from "./lineup";
@@ -16,6 +17,7 @@ import type { Sound } from "./sound";
 import { makeStage } from "./stage";
 import { frames, LARGE } from "./strip";
 import { Trial } from "./trial";
+import { NOTES, type Note } from "./words";
 import type { Spare } from "./gaze";
 import type { Room } from "./useFull";
 
@@ -69,6 +71,11 @@ interface Parts {
   onLineup: (strips: Held[] | null) => void;
   /** Someone wants to keep these, from old to new. */
   onSave: (slots: number[]) => void;
+  /** One strip was thrown away. */
+  onThrown: (slot: number) => void;
+  /** The mouse is over the big button; and a strip is in a hand, maybe over the trash. */
+  onHover: (button: boolean) => void;
+  onHeld: (held: "hand" | "over" | null) => void;
   /** Someone pressed the tiny button, or the name of the maker. */
   onMaker: () => void;
 }
@@ -102,6 +109,8 @@ const PATIENCE = 90;
 const SETTLED = 0.35;
 /** Between two films that are made ready ahead, in milliseconds. */
 const REST = 60;
+/** So long a camera may take before the glass says what it waits for, in seconds. */
+const SLOW = 0.6;
 /** The big button does not stop what it has only just begun, in milliseconds. */
 const TWICE = 500;
 /** How far ahead a push of the finger counts, in seconds. */
@@ -114,7 +123,7 @@ const STIFF = 0.22;
 const VEIL = { quick: 0.6, still: 0.35 };
 
 export const startScene = ({
-  canvas, veil, files, layout, alone = false, still, sound, room, onPhase, onTrouble, onPlaces, onFilm, onPrinted, onView, onLineup, onSave, onMaker, film,
+  canvas, veil, files, layout, alone = false, still, sound, room, onPhase, onTrouble, onPlaces, onFilm, onPrinted, onView, onLineup, onSave, onThrown, onHover, onHeld, onMaker, film,
 }: Parts) => {
   const session = new Session(still);
   const controls = new Controls(film, still);
@@ -124,6 +133,7 @@ export const startScene = ({
   const { signal } = listeners;
   const stack = new Stack(still);
   const lineup = new Lineup(still);
+  const carry = new Carry(still);
   const rolls: Roll[] = [];
   const tall = layout === "tall";
   let warm = false;
@@ -271,6 +281,65 @@ export const startScene = ({
     tellLineup();
     wake();
   };
+  // --- With a mouse a strip comes out of the tray, and may go in the trash.
+  /** From the finger to the middle of the strip. */
+  let grip: Spot = { x: 0, y: 0 };
+  let heldNow: "hand" | "over" | null = null;
+  const tellHeld = () => {
+    const now = carry.held ? (carry.over ? "over" : "hand") : null;
+    if (now !== heldNow) onHeld((heldNow = now));
+  };
+  const inHand = (at: Vector2) => {
+    const { x, y } = stage.inHand(at);
+    return { x: x + grip.x, y: y + grip.y };
+  };
+  const letGo = (meant: boolean) => {
+    if (!carry.held) return;
+    carry.drop(stage.mouth(), meant);
+    if (!carry.over) sound.play("slide");
+    tellHeld();
+    wake();
+  };
+  const take: Take = {
+    start: (slot, at, point) => {
+      if (!canLift() || !stack.resting || carry.slot !== null) return;
+      const { x, y } = stage.strips[slot].position;
+      grip = { x: x - point.x, y: y - point.y };
+      carry.take(slot, inHand(at));
+      sound.play("slide");
+      tellHeld();
+      wake();
+    },
+    move: (at) => {
+      carry.move(inHand(at), stage.mouth());
+      tellHeld();
+      wake();
+    },
+    end: letGo,
+  };
+  /** For the keyboard, which cannot drag. */
+  const toss = (slot: number) => {
+    if (tall || !canLift() || !stack.resting || carry.slot !== null || !stack.order.includes(slot)) return;
+    const { x, y } = stage.strips[slot].position;
+    carry.toss(slot, { x, y });
+    wake();
+  };
+  const point = (slot: number | null) => {
+    carry.pointed = canLift() ? slot : null;
+    wake();
+  };
+  /** It is gone, and so are its photos. */
+  const thrown = (slot: number) => {
+    stack.remove(slot);
+    delete rolls[slot];
+    sound.play("land");
+    onThrown(slot);
+    if (!stack.order.length) session.empty();
+    const next = front();
+    if (next && !isSitting()) dialTo(next.film);
+    tell([]);
+  };
+
   let stop = 0;
   /** The eye went to the other half of the machine. */
   const arrive = () => {
@@ -329,6 +398,21 @@ export const startScene = ({
     wake();
   };
 
+  /** What stands on the empty glass, and how brightly. */
+  let note: Note | null = null;
+  let noted = 0;
+  let asked = 0;
+  const follow = (seconds: number) => {
+    if (session.phase === "asking" && (asked += seconds) > SLOW) note = NOTES.asking;
+    else if (session.phase !== "asking" && note === NOTES.asking) note = null;
+    noted = note ? (still ? 1 : Math.min(noted + seconds * 4, 1)) : 0;
+  };
+  const fail = (trouble: Trouble) => {
+    note = NOTES[trouble];
+    onTrouble(trouble);
+    wake();
+  };
+
   let pressed = 0;
   const begin = async () => {
     // The same button stops it, but not with the second half of a double tap.
@@ -344,25 +428,26 @@ export const startScene = ({
       return wake();
     }
     if (session.phase !== "idle" && session.phase !== "done") return;
-    /** Whoever wants four more knows all that. */
-    const again = session.phase === "done";
     const turn = ++turns;
     putBack();
+    letGo(false);
     prepare();
     photos = [];
     session.ask();
+    note = null;
+    asked = 0;
     tell([]);
     wake();
     let next: Sitter;
     try {
       next = await openCamera(() => {
         leave();
-        onTrouble("busy");
+        fail("busy");
       });
     } catch (error) {
       if (turn !== turns) return;
       leave();
-      onTrouble(troubleOf(error));
+      fail(troubleOf(error));
       return;
     }
     if (turn !== turns) {
@@ -370,11 +455,11 @@ export const startScene = ({
       return;
     }
     sitter = next;
+    note = null;
     exposure.restart();
     trial.stop();
     stage.showLive(sitter);
-    if (again) session.start();
-    else session.sit();
+    session.sit();
     waited = 0;
     tell([]);
     wake();
@@ -421,7 +506,7 @@ export const startScene = ({
     const now = [session.phase, session.taken, session.stop, ...stack.order].join();
     if (now === told) return;
     told = now;
-    controls.light(session.phase, canLift());
+    controls.light(canLift());
     place();
     onView(stack.order.length, tall ? (session.stop as 0 | 1) : null);
     onPhase(session.phase, session.taken);
@@ -431,7 +516,7 @@ export const startScene = ({
     if (!warm) return;
     veil.style.opacity = String(session.flash * (still ? VEIL.still : VEIL.quick));
     const { pressed, flash, focus, live, lamps, count } = session;
-    stage.draw({ pressed, flash, focus, live: Math.max(live, trial.shown), papers: stack.papers, lineup, lamps, count, lean: hands.lean, panel: controls }, evening);
+    stage.draw({ pressed, flash, focus, live: Math.max(live, trial.shown), note, noted, papers: stack.papers, lineup, carry, lamps, count, lean: hands.lean, panel: controls }, evening);
   };
 
   let frame = 0;
@@ -444,7 +529,10 @@ export const startScene = ({
     tell(news);
     stack.step(seconds);
     lineup.step(seconds);
+    const gone = carry.step(seconds, stage.mouth());
+    if (gone !== null) thrown(gone);
     evening.step(seconds);
+    follow(seconds);
     hands.follow(seconds);
     controls.step(seconds);
     redevelop(seconds);
@@ -452,7 +540,7 @@ export const startScene = ({
     if (sitter) stage.setLight(exposure.follow(sitter, seconds, time));
     if (session.phase === "ready" && (waited += seconds) > PATIENCE) leave();
     if (seen && !moving) draw();
-    const resting = session.resting && evening.resting && hands.resting && controls.resting && trial.resting && stack.resting && lineup.resting &&
+    const resting = session.resting && evening.resting && hands.resting && controls.resting && trial.resting && noted === (note ? 1 : 0) && (session.phase !== "asking" || note !== null) && stack.resting && lineup.resting && carry.resting &&
       !stack.order.some((slot) => rolls[slot].changed !== null) && !stale();
     frame = resting ? 0 : requestAnimationFrame(tick);
   };
@@ -521,11 +609,9 @@ export const startScene = ({
     if (session.phase === "idle" || session.phase === "done") trial.start(front()?.photos.at(-1));
     wake();
   };
-  /** One strip needs no choice. */
-  const saveKey = () => (stack.order.length > 1 ? lift() : save());
   const act = (part: PartName) => {
     if (!works(part)) return;
-    if (part === "save") saveKey();
+    if (part === "save") save();
     if (part === "look") lookAway();
     if (part === "maker") onMaker();
   };
@@ -548,8 +634,14 @@ export const startScene = ({
       wake();
     },
     strips: () => (canLift() ? stack.order.map((slot) => ({ slot, thing: stage.strips[slot] })) : []),
-    onStrip: lift,
+    // With a mouse a strip is taken out; a finger on a phone holds them all up.
+    onStrip: (slot) => tall && lift(slot),
     drag,
+    take: tall ? undefined : take,
+    onOver: (over, slot) => {
+      onHover(over === "button");
+      if (!tall) point(slot);
+    },
   });
 
   // Whoever has a wheel and a narrow window can use that, where no page scrolls.
@@ -613,11 +705,9 @@ export const startScene = ({
     },
     leave,
     save,
-    /** What the key on the machine does. */
-    saveKey: () => {
-      sound.unlock();
-      if (canLift()) saveKey();
-    },
+    /** Without a mouse: shines on one of them, counted from the oldest, and throws it away. */
+    point: (i: number | null) => point(i === null ? null : (stack.byAge[i] ?? null)),
+    toss: (i: number) => toss(stack.byAge[i]),
     /** Holds the strips up, leaves one out or takes it back, and puts them all back. */
     lift,
     toggle,

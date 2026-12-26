@@ -83,6 +83,15 @@ export class Stack {
     this.sort();
   }
 
+  /** Someone took it out for good. */
+  remove(slot: number) {
+    if (!this.order.includes(slot) || this.falling === slot) return;
+    const others = (list: number[]) => list.filter((one) => one !== slot);
+    [this.order, this.age] = [others(this.order), others(this.age)];
+    this.papers[slot].drop = 0;
+    this.sort();
+  }
+
   get resting() {
     return this.falling === null && !this.leaving && this.order.every((slot) => {
       const [x, lean] = this.placeOf(slot);

@@ -17,10 +17,13 @@ interface Parts {
   onPrinted: (slot: number, strip: Promise<HTMLCanvasElement>) => void;
   onView: (strips: number, stop: 0 | 1 | null) => void;
   onSave: (slots: number[]) => void;
+  onHover: (button: boolean) => void;
+  onHeld: (held: "hand" | "over" | null) => void;
+  onThrown: (slot: number) => void;
   onLineup: (strips: { slot: number; chosen: boolean }[] | null) => void;
 }
 const { startScene, controls, stopSound, loadFiles, saveStrip, toFile } = vi.hoisted(() => {
-  const controls = { press: vi.fn(), release: vi.fn(), begin: vi.fn(), leave: vi.fn(), fit: vi.fn(), stop: vi.fn(), save: vi.fn(), setFilm: vi.fn(), lookAway: vi.fn(), saveKey: vi.fn(), lift: vi.fn(), toggle: vi.fn(), putBack: vi.fn(), say: vi.fn(), grab: vi.fn() };
+  const controls = { press: vi.fn(), release: vi.fn(), begin: vi.fn(), leave: vi.fn(), fit: vi.fn(), stop: vi.fn(), save: vi.fn(), setFilm: vi.fn(), lookAway: vi.fn(), point: vi.fn(), toss: vi.fn(), lift: vi.fn(), toggle: vi.fn(), putBack: vi.fn(), say: vi.fn(), grab: vi.fn() };
   return {
     controls, stopSound: vi.fn(), loadFiles: vi.fn(), saveStrip: vi.fn(), toFile: vi.fn(),
     startScene: vi.fn((parts: Parts) => (void parts, controls)),
@@ -124,6 +127,18 @@ describe("PhotoBooth", () => {
     expect(controls.begin).toHaveBeenCalledOnce();
   });
 
+  it("does not lose the first click of a mouse when the button has the focus, as it does in full screen", async () => {
+    await arrive();
+    const button = screen.getByRole("button", { name: "Take four photos" });
+    // The mouse presses the machine itself, and that takes the focus away from here.
+    fireEvent.blur(button);
+    expect(controls.release).not.toHaveBeenCalled();
+    // A key that is still down is let go of.
+    fireEvent.keyDown(button, { key: "Enter" });
+    fireEvent.blur(button);
+    expect(controls.release).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
   it("asks for a film while the glass is a mirror", async () => {
     await arrive();
     act(() => parts().onPhase("ready", 0));
@@ -132,10 +147,15 @@ describe("PhotoBooth", () => {
     expect(controls.begin).toHaveBeenCalledOnce();
   });
 
-  it("says which photo is next, and can be stopped", async () => {
+  it("counts the photos, and says how to stop only to whoever reaches for the button", async () => {
     await arrive();
     act(() => parts().onPhase("posing", 1));
-    expect(screen.getByRole("status").textContent).toMatch(/Photo 2 of 4/);
+    expect(screen.getByRole("status").textContent).toMatch(/1 of 4 photos taken/);
+    expect(said().text).toBe("1 of 4 photos taken");
+    act(() => parts().onHover(true));
+    expect(said().text).toBe("Click again to stop");
+    act(() => parts().onHover(false));
+    expect(said().text).toBe("1 of 4 photos taken");
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
     expect(controls.begin).toHaveBeenCalledOnce();
   });
@@ -169,11 +189,11 @@ describe("PhotoBooth", () => {
     await arrive();
     finish();
     fireEvent.click(screen.getByRole("button", { name: "Save the strip" }));
-    expect(controls.saveKey).toHaveBeenCalledOnce();
+    expect(controls.save).toHaveBeenCalledOnce();
     act(() => parts().onSave([0]));
     await waitFor(() => expect(saveStrip).toHaveBeenCalledOnce());
     expect(saveStrip.mock.lastCall![0].map(({ name }: File) => name)).toEqual(["strip.jpg"]);
-    await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/in your downloads/));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/to your downloads/));
     fireEvent.click(screen.getByRole("button", { name: "Take four more" }));
     expect(controls.begin).toHaveBeenCalledOnce();
   });
@@ -183,12 +203,15 @@ describe("PhotoBooth", () => {
     finish();
     act(() => parts().onView(2, 1));
     act(() => parts().onPrinted(1, Promise.resolve(document.createElement("canvas"))));
-    fireEvent.click(screen.getByRole("button", { name: "Choose which strips to save" }));
-    expect(controls.saveKey).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Save all strips" }));
+    expect(controls.save).toHaveBeenCalledOnce();
     act(() => parts().onSave([0, 1]));
     await waitFor(() => expect(saveStrip.mock.lastCall![0]).toHaveLength(2));
-    fireEvent.click(screen.getByRole("button", { name: "Look at your strips" }));
-    expect(controls.lift).toHaveBeenCalledOnce();
+    const second = screen.getByRole("button", { name: "Throw away strip 2 of 2" });
+    act(() => second.focus());
+    expect(controls.point).toHaveBeenLastCalledWith(1);
+    fireEvent.click(second);
+    expect(controls.toss).toHaveBeenCalledExactlyOnceWith(1);
     fireEvent.click(screen.getByRole("button", { name: "Back to the camera" }));
     expect(controls.lookAway).toHaveBeenCalledOnce();
   });

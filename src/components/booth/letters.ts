@@ -52,11 +52,11 @@ export const makeLetters = (layout: LayoutName, sizes: Sizes) => {
   // Light that a burning lamp throws on the steel around it.
   const halo = paint(128, 128, (pen) => {
     const glow = pen.createRadialGradient(64, 64, 8, 64, 64, 64);
-    glow.addColorStop(0, "rgba(255,150,60,0)");
-    glow.addColorStop(0.16, "rgba(255,140,50,.12)");
-    glow.addColorStop(0.24, "rgba(255,130,40,.5)");
-    glow.addColorStop(0.45, "rgba(255,115,28,.17)");
-    glow.addColorStop(1, "rgba(255,110,20,0)");
+    glow.addColorStop(0, "rgba(255,222,176,0)");
+    glow.addColorStop(0.16, "rgba(255,222,176,.12)");
+    glow.addColorStop(0.24, "rgba(255,222,176,.5)");
+    glow.addColorStop(0.45, "rgba(255,222,176,.17)");
+    glow.addColorStop(1, "rgba(255,222,176,0)");
     pen.fillStyle = glow;
     pen.fillRect(0, 0, 128, 128);
   });

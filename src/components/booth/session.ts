@@ -114,6 +114,12 @@ export class Session {
     this.clock = this.taken = this.count = this.flash = 0;
   }
 
+  /** The last strip was thrown away, so it is as on the first day. */
+  empty() {
+    if (this.phase === "done") this.phase = "idle";
+    this.taken = 0;
+  }
+
   get resting() {
     return (
       this.phase !== "ready" && this.phase !== "posing" && this.phase !== "printing" && !this.news.length && !this.flash &&

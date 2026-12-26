@@ -146,8 +146,8 @@ const makeWall = ({ grain, wall }: Files, [x, y, wide, high]: number[]) => {
 };
 
 /** The glow of the wire inside, seen through the middle of the glass. */
-const HOT = "outgoingLight += emissive * vec3(0.5, 2.6, 4.0) * pow(max(normal.z, 0.0), 7.0) * 0.75;";
-const [LAMP_OFF, LAMP_ON] = [new Color("#2c0d03"), new Color("#ff6f0c")];
+const HOT = "outgoingLight += emissive * vec3(0.6, 0.8, 1.1) * pow(max(normal.z, 0.0), 7.0) * 0.75;";
+const [LAMP_OFF, LAMP_ON] = [new Color("#2a2522"), new Color("#ffd9a0")];
 
 export const makeModel = (files: Files, rooms: Rooms, sizes: Sizes) => {
   const { made: materials, day, behind } = makeMaterials(files, rooms, sizes);

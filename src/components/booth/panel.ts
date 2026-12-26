@@ -1,15 +1,13 @@
 import {
   Group,
-  MeshBasicMaterial,
   MeshPhysicalMaterial,
   PlaneGeometry,
   type Object3D,
 } from "three";
-import { paint } from "../player/looks";
 import type { Panel } from "./controls";
 import { makeDial } from "./dial";
 import type { Materials } from "./model";
-import { SIZES, type LayoutName } from "./parts";
+import type { LayoutName } from "./parts";
 import { FACE, PANELS, type PartName } from "./places";
 import { nearRoom } from "./shaders";
 import { makeSign } from "./sign";
@@ -20,7 +18,6 @@ export const makePanel = (layout: LayoutName, materials: Materials) => {
   const kit = makeKit(materials);
   const { put, keep } = kit;
   const { boards, signs: glasses, dial: place, save, maker } = PANELS[layout];
-  const { face } = SIZES[layout];
   const objects: Object3D[] = boards.flatMap(({ area, screws }) => kit.board(area, screws, FACE));
   /** What moves when a part is pushed, and how far it can. */
   const movers: { name: PartName; thing: Object3D; from: number; deep: number }[] = [];
@@ -32,22 +29,6 @@ export const makePanel = (layout: LayoutName, materials: Materials) => {
   const signs = glasses.map((glass) => makeSign(kit, glass, FACE));
   const dial = makeDial(kit, place);
   objects.push(...signs.flatMap(({ objects }) => objects), ...dial.objects);
-
-  // The big button also stops. For as long as it does, a red light burns around it.
-  const [bx, by, r] = SIZES[layout].button;
-  const halo = keep(paint(256, 256, (pen) => {
-    // Its ring of teeth ends at 128 / 1.5 dots.
-    const glow = pen.createRadialGradient(128, 128, 82, 128, 128, 128);
-    glow.addColorStop(0, "rgba(214,20,6,0)");
-    glow.addColorStop(0.06, "rgba(226,26,8,.95)");
-    glow.addColorStop(0.34, "rgba(214,20,6,.42)");
-    glow.addColorStop(1, "rgba(200,14,4,0)");
-    pen.fillStyle = glow;
-    pen.fillRect(0, 0, 256, 256);
-  }));
-  const shine = keep(new MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, toneMapped: false }));
-  const around = 2 * 1.5 * (r + 0.15);
-  objects.push(put(new PlaneGeometry(around, around), shine, bx, by, face + 0.004));
 
   // A wide key of milky plastic with a lamp behind it.
   const milk = keep(nearRoom(new MeshPhysicalMaterial({
@@ -70,11 +51,10 @@ export const makePanel = (layout: LayoutName, materials: Materials) => {
     say: (text: string) => signs.forEach(({ say }) => say(text)),
     setFilm: dial.write,
     /** `dark` is how dark the room is. */
-    set: ({ knob, pushed, stop, save }: Panel, dark: number) => {
+    set: ({ knob, pushed, save }: Panel, dark: number) => {
       dial.set(knob, dark);
       for (const { name, thing, from, deep } of movers) thing.position.z = from - deep * (pushed[name] ?? 0);
       kit.boards.emissiveIntensity = 0.13 * dark;
-      shine.opacity = stop;
       milk.emissiveIntensity = save * (0.75 - 0.05 * dark);
     },
     dispose: kit.dispose,

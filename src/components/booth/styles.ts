@@ -64,8 +64,12 @@ export const Card = styled.dialog`
     cursor: pointer;
   }
 
-  canvas[data-over="dial"] {
+  canvas:is([data-over="dial"], [data-over="strip"]) {
     cursor: grab;
+  }
+
+  canvas[data-over="held"] {
+    cursor: grabbing;
   }
 `;
 

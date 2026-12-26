@@ -4,6 +4,7 @@ import { EVEN, levelsFor } from "./develop";
 import { cubeOf, FILMS, FIRST } from "./films";
 import { makeMark } from "./mark";
 import type { makeModel } from "./model";
+import type { Note } from "./words";
 
 type Behind = ReturnType<typeof makeModel>["behind"];
 
@@ -66,16 +67,19 @@ export const makeMirror = (behind: Behind, opening: number[]) => {
       light = next;
       setLevels();
     },
-    set: ({ live, count }: { live: number; count: number }) => {
-      behind.shown.value = behind.live.value ? live : 0;
+    set: ({ live, count, note, noted }: { live: number; count: number; note: Note | null; noted: number }) => {
+      // Without anybody there, the glass is dark behind the words.
+      const alone = !behind.live.value && note !== null;
+      behind.shown.value = alone ? noted : behind.live.value ? live : 0;
       if (seen && live) {
         const all = seen.size();
         const part = cover(all, opening);
         behind.part.value.set(part.x / all[0], part.y / all[1], part.width / all[0], part.height / all[1]);
         behind.moment.value = (behind.moment.value + 17) % 401;
       }
-      behind.marked.value = count ? 1 : 0;
-      if (count) mark.draw(count);
+      behind.marked.value = count || alone ? 1 : 0;
+      if (alone) mark.draw(note);
+      else if (count) mark.draw(count);
     },
     dispose: () => {
       forget();

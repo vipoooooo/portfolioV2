@@ -43,6 +43,8 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const veilRef = React.useRef<HTMLDivElement | null>(null);
   const exitRef = React.useRef<HTMLAnchorElement | null>(null);
+  /** A key holds the big button down. */
+  const keyRef = React.useRef(false);
   const [layout, setLayout] = React.useState<LayoutName | null>(null);
   const [saved, setSaved] = React.useState<Saved | null>(null);
 
@@ -125,14 +127,21 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
               onKeyDown={(event) => {
                 if (!isKey(event)) return;
                 event.preventDefault();
-                if (!event.repeat) boothRef.current?.press();
+                if (event.repeat) return;
+                keyRef.current = true;
+                boothRef.current?.press();
               }}
               onKeyUp={(event) => {
                 if (!isKey(event)) return;
                 event.preventDefault();
+                keyRef.current = false;
                 boothRef.current?.release();
               }}
-              onBlur={() => boothRef.current?.release(false)}
+              // A mouse that presses the machine takes the focus away too, and that press counts.
+              onBlur={() => {
+                if (keyRef.current) boothRef.current?.release(false);
+                keyRef.current = false;
+              }}
               // Screen readers click without any key.
               onClick={() => boothRef.current?.begin()}
             >
@@ -153,10 +162,23 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
               <Grip ref={claimTaps} onPointerDown={({ nativeEvent }) => boothRef.current?.grab(nativeEvent)} />
             </>
           ))}
-          {over("strips", <button type="button" onClick={() => boothRef.current?.lift()}>{strips > 1 ? "Look at your strips" : "Look at your strip"}</button>)}
+          {over("strips", layout === "tall"
+            ? <button type="button" onClick={() => boothRef.current?.lift()}>{strips > 1 ? "Look at your strips" : "Look at your strip"}</button>
+            // A mouse drags them to the trash. This is the same for the keyboard.
+            : Array.from({ length: strips }, (_, i) => (
+              <button
+                key={i}
+                type="button"
+                onFocus={() => boothRef.current?.point(i)}
+                onBlur={() => boothRef.current?.point(null)}
+                onClick={() => boothRef.current?.toss(i)}
+              >
+                {strips > 1 ? `Throw away strip ${i + 1} of ${strips}` : "Throw away your strip"}
+              </button>
+            )))}
           {places?.strips && over("save", (
-            <button type="button" onClick={() => boothRef.current?.saveKey()}>
-              {strips > 1 ? "Choose which strips to save" : "Save the strip"}
+            <button type="button" onClick={() => boothRef.current?.save()}>
+              {strips > 1 ? "Save all strips" : "Save the strip"}
             </button>
           ))}
           {over("look", (

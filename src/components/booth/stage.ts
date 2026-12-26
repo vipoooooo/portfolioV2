@@ -4,7 +4,9 @@ import {
   NeutralToneMapping,
   PlaneGeometry,
   PointLight,
+  Raycaster,
   Scene,
+  type Vector2,
   Vector3,
   WebGLRenderer,
   type Object3D,
@@ -12,6 +14,8 @@ import {
 import { throwShadows } from "../shared/shadows";
 import { warmUp } from "../shared/warmUp";
 import { makeVeil } from "../player/veil";
+import { makeBin } from "./bin";
+import { CAN, Carry, HELD, type Mouth, type Spot } from "./carry";
 import { makeLetters } from "./letters";
 import type { Panel } from "./controls";
 import { FIRST } from "./films";
@@ -26,6 +30,7 @@ import { makeStudio } from "./studio";
 import { makeTray } from "./tray";
 import { NONE, type Spare } from "./gaze";
 import { makeView } from "./view";
+import type { Note } from "./words";
 
 /** How the booth looks at one moment. Parts go from 0 to 1. */
 export interface Show {
@@ -40,10 +45,15 @@ export interface Show {
   lamps: number[];
   /** How bright the picture behind the glass is. */
   live: number;
+  /** Why nobody is in it, if so, and how brightly that is written there. */
+  note: Note | null;
+  noted: number;
   /** The strips in the tray. */
   papers: Paper[];
   /** Those that are held up in the dark. */
   lineup: Pick<Lineup, "at" | "dark" | "slots">;
+  /** The one that someone took out of the tray, and the trash can. */
+  carry: Pick<Carry, "slot" | "x" | "y" | "lean" | "way" | "glow" | "up" | "lid">;
   /** The number that is counted, or 0. */
   count: number;
   /** The dial, and the buttons beside the big one. */
@@ -51,8 +61,8 @@ export interface Show {
 }
 
 export const AT_REST: Show = {
-  focus: 0, lean: [0, 0], pressed: 0, flash: 0, lamps: Array(SHOTS).fill(0), live: 0, papers: new Stack().papers, count: 0,
-  lineup: new Lineup(), panel: { knob: 0, pushed: {}, stop: 0, save: 0 },
+  focus: 0, lean: [0, 0], pressed: 0, flash: 0, lamps: Array(SHOTS).fill(0), live: 0, note: null, noted: 0, papers: new Stack().papers, count: 0,
+  lineup: new Lineup(), carry: new Carry(), panel: { knob: 0, pushed: {}, save: 0 },
 };
 
 /** The light in the room; see `Evening`. */
@@ -64,7 +74,8 @@ const DAY: Light = { dark: 0, lamp: 0 };
 /** All that can be seen at some time, to get it ready before. */
 const EVERYTHING: Show = { ...AT_REST, lamps: Array(SHOTS).fill(1), count: 3,
   papers: AT_REST.papers.map((paper, depth) => ({ ...paper, drop: 1, depth })),
-  panel: { ...AT_REST.panel, stop: 1, save: 1 }, lineup: { slots: [], at: () => null, dark: 1 } };
+  panel: { ...AT_REST.panel, save: 1 }, lineup: { slots: [], at: () => null, dark: 1 },
+  carry: { ...new Carry(), glow: [1, 1, 1], up: 1 } };
 
 const TRAVEL = 0.075;
 
@@ -104,6 +115,9 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
   // The strip comes through the top of the tray, and what is higher is cut off.
   const tray = makeTray(renderer, materials.photo, sizes);
 
+  // Only where strips are dragged.
+  const bin = layout === "wide" ? makeBin(materials) : null;
+
   // Dark over everything while the strips are held up.
   const veil = makeVeil();
 
@@ -113,24 +127,35 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
   burst.position.set(pane[0], pane[1] + pane[3] * 0.75, 3.6);
   const { key } = studio;
   scene.add(
-    model.mesh, model.booth, model.flash, button, ...lamps, ...letters.objects, ...panel.objects, glass, ...tray.objects, veil, burst, ...studio.lights
+    model.mesh, model.booth, model.flash, button, ...lamps, ...letters.objects, ...panel.objects, glass, ...tray.objects, ...(bin?.objects ?? []), veil, burst, ...studio.lights
   );
   key.shadow.camera.near = 6;
   key.shadow.camera.far = 40;
 
   panel.setFilm(FIRST);
   const view = makeView(layout);
+  const rays = new Raycaster();
   /** Of the picture, and of the canvas, which is larger while the card grows. */
   let size = [1, 1];
   let whole = size;
   let sides = NONE;
   let fitted = "";
   let spare: Spare = { above: 16, below: 16, aside: 16 };
+  /** What is seen of the wall. */
+  let seen = { x: 0, y: 0, wide: 1, high: 1 };
+  /** Bottom left in the picture, wherever the eye is. */
+  const mouth = (): Mouth => {
+    const { x, y, z } = view.camera.position;
+    const part = HELD / z;
+    const [left, low] = [seen.x - seen.wide / 2, seen.y - seen.high / 2];
+    return { x: left + (x - left) * part + CAN.r + 0.82, y: low + (y - low) * part + CAN.high - 0.06 };
+  };
 
   /** Puts everything in its place, and the light on it. */
   const set = (show: Show, { dark, lamp }: Light) => {
     const frame = view.look(size[0], size[1], spare, show.focus, show.lean, sides);
     const { x, y, wide, high } = frame;
+    seen = frame;
     model.seen.set(x, y, wide, high);
     const day = 1 - dark;
     /** At night a little is left of everything, or it would be a hole. */
@@ -162,7 +187,8 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
     tray.place(show.papers, show.papers.map((_, slot) => {
       const held = lineup.at(slot);
       return held && { ...held, row: placeInRow(view.camera, frame, size[0], size[1], lineup.slots.length, held.place) };
-    }));
+    }), show.carry);
+    bin?.place(mouth(), show.carry.up, show.carry.lid, dark);
     const now = [x, y, wide, show.pressed, lamp > 0, show.panel.knob, ...Object.values(show.panel.pushed)].join();
     if (now !== shadows) renderer.shadowMap.needsUpdate = true;
     shadows = now;
@@ -204,6 +230,14 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
       const at = point.clone().project(view.camera);
       return { x: ((at.x + 1) / 2) * whole[0], y: ((1 - at.y) / 2) * whole[1] };
     },
+    mouth,
+    /** Where a finger is in the plane that strips are held in. `at` goes from -1 to 1. */
+    inHand: (at: Vector2): Spot => {
+      rays.setFromCamera(at, view.camera);
+      const { origin, direction } = rays.ray;
+      const far = (HELD - origin.z) / direction.z;
+      return { x: origin.x + direction.x * far, y: origin.y + direction.y * far };
+    },
     /** Loads another film: for the glass, and for the label below the dial. */
     setFilm: (film: number) => {
       mirror.setFilm(film);
@@ -220,6 +254,7 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
     },
     dispose: () => {
       gone = true;
+      bin?.dispose();
       for (const thing of [model, mirror, letters, panel, tray, veil.geometry, veil.material, glass.geometry, model.mesh.geometry, model.mesh.material, studio, renderer])
         thing.dispose();
     },
