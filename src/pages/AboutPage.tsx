@@ -136,6 +136,7 @@ const Milestones = styled.ul`
 /**
  * The end of the page. The clock stands in the free corner on the right and takes
  * no room from the words: beside the title, or beside all of it where that fits.
+ * It keeps off the edge, so that the light around it ends before the window does.
  */
 const Foot = styled.div`
   position: relative;
@@ -146,8 +147,6 @@ const Corner = styled.div`
   top: -18px;
   right: 0;
   width: 116px;
-  /* The clock ends where the page does, not the free room around it. */
-  translate: 13% 0;
 
   @container (min-width: 640px) {
     top: auto;

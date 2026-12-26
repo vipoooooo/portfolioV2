@@ -6,11 +6,15 @@ import { media } from "../../theme/tokens";
 
 /** It stands on the page itself, with room around it for its shadow and to turn. */
 const Stand = styled.div`
+  position: relative;
   aspect-ratio: 5 / 3;
 
+  /* Wider than its place, so that the light around it can fade out by itself. */
   canvas {
+    position: absolute;
+    left: -30%;
     display: block;
-    width: 100%;
+    width: 160%;
     height: 100%;
     cursor: grab;
     touch-action: pan-y;
@@ -43,7 +47,7 @@ const Stand = styled.div`
 const FILES = ["clock.glb", "clock-floor.webp", "clock-shade.webp", "clock-window.webp"];
 
 /** Free around the clock, in pixels. */
-const spare = (width: number) => ({ above: width * 0.04, below: width * 0.09, aside: width * 0.13 });
+const spare = (width: number) => ({ above: width * 0.025, below: width * 0.056, aside: width * 0.269 });
 
 /** What time it is where Viphou lives. A small thing: when it does not come, nothing is said about it. */
 const Clock: React.FC = () => {

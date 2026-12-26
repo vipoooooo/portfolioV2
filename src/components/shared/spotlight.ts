@@ -11,7 +11,6 @@ import {
   ShaderChunk,
   ShaderMaterial,
   SpotLight,
-  Vector2,
   Vector3,
   type Material,
 } from "three";
@@ -74,19 +73,15 @@ export const makeSpotlight = (spot: Spot, wall?: number) => {
   const hem = { value: 0 };
   const fading = "(hem > 0.0 ? smoothstep(0.0, 1.0, gl_FragCoord.y / hem) : 1.0)";
 
-  /** At both sides, too: how wide the picture is, and how much of that fades, in its own dots. */
-  const sides = { value: new Vector2() };
-  const narrowing = "(sides.y > 0.0 ? smoothstep(0.0, 1.0, min(gl_FragCoord.x, sides.x - gl_FragCoord.x) / sides.y) : 1.0)";
-
   // Only the lamp reaches these, so they are not there outside its circle. The
   // colours of film, which some scenes use, would turn so dim a light yellow.
   const lit = new MeshLambertMaterial({
     color: room, opacity: HARDLY, toneMapped: false, dithering: true, ...adding,
   });
   lit.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { hem, sides });
-    shader.fragmentShader = `uniform float hem;\nuniform vec2 sides;\n${shader.fragmentShader}`
-      .replace("#include <dithering_fragment>", `gl_FragColor.rgb *= ${fading} * ${narrowing};\n#include <dithering_fragment>`)
+    shader.uniforms.hem = hem;
+    shader.fragmentShader = `uniform float hem;\n${shader.fragmentShader}`
+      .replace("#include <dithering_fragment>", `gl_FragColor.rgb *= ${fading};\n#include <dithering_fragment>`)
       .replace(
         "#include <lights_fragment_begin>",
         ShaderChunk.lights_fragment_begin.replace(/NUM_DIR_LIGHTS > 0/g, "0 > 1")
@@ -165,10 +160,6 @@ export const makeSpotlight = (spot: Spot, wall?: number) => {
      */
     fadeOut: (dots: number) => {
       hem.value = dots;
-    },
-    /** The same for the light on the floor at the left and right edge. */
-    fadeSides: (width: number, dots: number) => {
-      sides.value.set(width, dots);
     },
     dispose: () => {
       for (const mesh of [floor, back, beam]) {

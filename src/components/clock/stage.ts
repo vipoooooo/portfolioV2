@@ -14,7 +14,6 @@ import { makeStudio } from "../player/studio";
 import { makeSpotlight } from "../shared/spotlight";
 import { warmUp } from "../shared/warmUp";
 import { throwShadows } from "../shared/shadows";
-import sizes from "./clock.json";
 import { makeModel, type Files } from "./model";
 import type { Hands } from "./time";
 import { makeView, type Spare } from "./view";
@@ -55,8 +54,8 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files) => {
   ground.receiveShadow = true;
   // Dim, so that it does not stand out. It stands on the page, which has no wall and no edge for a beam to end at.
   const spot = makeSpotlight({
-    from: new Vector3(2.6, 9.2, 8.4), to: new Vector3(0, sizes.middle, 0),
-    radius: 3.7, bright: 3.8, haze: 0, room: "#4d453d", tint: "#fff0dc", soft: 1,
+    from: new Vector3(2.6, 9.2, 8.4), to: new Vector3(0, 0, 0.5),
+    radius: 4, bright: 4.6, haze: 0, room: "#4d453d", tint: "#fff0dc", soft: 1,
   });
   // The hands are so close to the dial that a lamp draws them sharply. The dial
   // is bright, and throws some light back into their shadow.
@@ -83,8 +82,6 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files) => {
       camera = makeView(width, height, spare);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setSize(width, height, false);
-      const dots = renderer.getPixelRatio();
-      spot.fadeSides(width * dots, spare.aside * dots);
     },
     /** Gets the graphics card ready for day and night, without holding up the page. */
     warm: (night: boolean, show: () => void) =>
