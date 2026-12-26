@@ -4,7 +4,7 @@ import type { Spare } from "./gaze";
 import { FILMS } from "./films";
 import { layoutFor, type LayoutName } from "./parts";
 import type { PartName } from "./places";
-import { saveStrip, type Saved } from "./save";
+import { nameFor, saveStrips, type Saved } from "./save";
 import { Card, Grip, Part, Slot, Spoken, Tools, Veil } from "./styles";
 import { useFull } from "./useFull";
 import { useBooth } from "./useBooth";
@@ -52,17 +52,18 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
     const [room, extra] = [roomFor(width), extraRef.current];
     return { above: room.above + extra.above, below: room.below + extra.below, aside: room.aside + extra.aside };
   };
-  const save = async () => {
-    const file = await fileRef.current?.catch(() => null);
-    if (file) setSaved(await saveStrip(file));
+  const save = async (slots: number[]) => {
+    const made = await Promise.all(slots.map((slot) => filesRef.current.get(slot)?.catch(() => null)));
+    const files = made.flatMap((file) => file ?? []).map((file, i, { length }) => new File([file], nameFor(i, length), { type: file.type }));
+    if (files.length) setSaved(await saveStrips(files));
   };
   const pressKey = () => (full ? leave() : enter());
   const booth = useBooth({
     sectionRef, canvasRef, veilRef, spare, layout, alone,
-    onSave: () => void save(), onAnew: () => setSaved(null), onKey: pressKey,
+    onSave: (slots) => void save(slots), onAnew: () => setSaved(null), onKey: pressKey,
     onMaker: () => exitRef.current?.click(),
   });
-  const { boothRef, fileRef, phase, state, places, film, fit, say } = booth;
+  const { boothRef, filesRef, strips, stop, phase, state, places, film, fit, say } = booth;
   React.useEffect(() => {
     fitRef.current = fit;
   }, [fit]);
@@ -91,7 +92,7 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
 
   const isKey = ({ key }: React.KeyboardEvent) => key === "Enter" || key === " ";
   /** What the keyboard uses lies over the part that it stands for. */
-  const over = (part: PartName, control: React.ReactNode, round = false) => {
+  const over = (part: PartName | "strips", control: React.ReactNode, round = false) => {
     const place = places?.[part];
     return place && (
       <Part key={part} data-round={round ? "" : undefined} style={{ left: place.x, top: place.y, width: place.width, height: place.height }}>
@@ -122,7 +123,7 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
           {over("button", (
             <button
               type="button"
-              aria-disabled={!["idle", "ready", "done"].includes(state)}
+              aria-disabled={state === "printing"}
               onKeyDown={(event) => {
                 if (!isKey(event)) return;
                 event.preventDefault();
@@ -137,7 +138,7 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
               // Screen readers click without any key.
               onClick={() => boothRef.current?.begin()}
             >
-              {state === "done" ? "Take four more" : state === "ready" ? "Take them now" : "Take four photos"}
+              {state === "asking" || state === "posing" ? "Stop" : state === "ready" ? "Take them now" : strips ? "Take four more" : "Take four photos"}
             </button>
           ), true)}
           {over("dial", (
@@ -154,10 +155,16 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
               <Grip ref={claimTaps} onPointerDown={({ nativeEvent }) => boothRef.current?.grab(nativeEvent)} />
             </>
           ))}
-          {["asking", "ready", "posing"].includes(state) &&
-            over("stop", <button type="button" onClick={() => boothRef.current?.leave()}>Stop</button>)}
-          {state === "done" &&
+          {over("strips", <button type="button" onClick={() => boothRef.current?.pickNext()}>Show another strip</button>)}
+          {strips > 0 && state !== "printing" &&
             over("save", <button type="button" onClick={() => boothRef.current?.save()}>Save the strip</button>)}
+          {strips > 1 && state !== "printing" &&
+            over("all", <button type="button" onClick={() => boothRef.current?.save(true)}>Save all {strips} strips</button>)}
+          {over("look", (
+            <button type="button" onClick={() => boothRef.current?.lookAway()}>
+              {stop === 1 ? "Back to the camera" : "Look into the tray"}
+            </button>
+          ))}
           {!alone && over("key", (
             <button type="button" data-expand="" onClick={pressKey}>
               {full ? "Close, back to the page" : "Fill the screen"}

@@ -24,7 +24,7 @@ const { startScene, controls, stopSound, loadFiles, saveStrip, toFile } = vi.hoi
 vi.mock("./scene", () => ({ startScene }));
 vi.mock("./files", () => ({ loadFiles }));
 vi.mock("./sound", () => ({ makeSound: () => ({ stop: stopSound }) }));
-vi.mock("../booth/save", () => ({ saveStrip, toFile }));
+vi.mock("../booth/save", () => ({ saveStrips: saveStrip, toFile }));
 
 let near: (() => void) | null = null;
 /** So much of the section is on screen. */

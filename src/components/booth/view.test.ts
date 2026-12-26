@@ -1,7 +1,6 @@
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { layoutFor, SIZES } from "./parts";
-import { LEAN, STRIP } from "./strip";
 import { makeView, stopsFor } from "./view";
 
 const SPARE = { above: 16, below: 16, aside: 14 };
@@ -38,12 +37,4 @@ describe.each([
     const [x, y, r] = SIZES[layout].button;
     expect(at(x + r, y)[0] - at(x - r, y)[0]).toBeGreaterThanOrEqual(44);
   });
-});
-
-it("lets the leaning strip fit in the mouth of the tray", () => {
-  const [cos, sin] = [Math.cos(LEAN), Math.abs(Math.sin(LEAN))];
-  for (const { mouth } of Object.values(SIZES)) {
-    expect(STRIP.width * cos + STRIP.length * sin).toBeLessThan(mouth[0]);
-    expect(STRIP.length * cos + STRIP.width * sin).toBeLessThan(mouth[1]);
-  }
 });

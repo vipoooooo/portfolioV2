@@ -8,10 +8,10 @@ import type { Sound } from "./sound";
 
 const stage = vi.hoisted(() => ({
   fit: vi.fn(), warm: vi.fn(async (_: boolean, show: () => void) => show()), draw: vi.fn(), look: vi.fn(), dispose: vi.fn(), showLive: vi.fn(),
-  setLight: vi.fn(), printStrip: vi.fn(), setFilm: vi.fn(), say: vi.fn(), mean: vi.fn(), onPicture: () => ({ x: 1, y: 1 }),
+  setLight: vi.fn(), printStrip: vi.fn(), setFilm: vi.fn(), say: vi.fn(), mean: vi.fn(), onPicture: () => ({ x: 1, y: 1 }), travel: () => 700,
 }));
 vi.mock("./stage", () => ({
-  makeStage: () => ({ ...stage, camera: new PerspectiveCamera(), strip: new Object3D(), sheet: document.createElement("canvas") }),
+  makeStage: () => ({ ...stage, camera: new PerspectiveCamera(), strips: [0, 1, 2].map(() => new Object3D()) }),
 }));
 
 const makeTrack = () => Object.assign(new EventTarget(), { stop: vi.fn() });
@@ -24,16 +24,17 @@ let look: (seen: boolean) => void;
 const flush = () => vi.advanceTimersByTimeAsync(20);
 const pass = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1000);
 const off = () => tracks.every((track) => track.stop.mock.calls.length > 0);
-const start = (still = false) => {
+const start = (still = false, layout: "wide" | "tall" = "wide") => {
   const canvas = document.createElement("canvas");
+  canvas.setPointerCapture = () => {};
   Object.defineProperties(canvas, { clientWidth: { value: 970 }, clientHeight: { value: 585 } });
-  const told = { onPhase: vi.fn(), onTrouble: vi.fn(), onPlaces: vi.fn(), onFilm: vi.fn(), onPrinted: vi.fn(), onSave: vi.fn(), onKey: vi.fn(), onMaker: vi.fn() };
+  const told = { onPhase: vi.fn(), onTrouble: vi.fn(), onPlaces: vi.fn(), onFilm: vi.fn(), onPrinted: vi.fn(), onView: vi.fn(), onPick: vi.fn(), onSave: vi.fn(), onKey: vi.fn(), onMaker: vi.fn() };
   const sound = { unlock: vi.fn(), play: vi.fn(), hush: vi.fn(), stop: vi.fn() } satisfies Sound;
   const scene = startScene({
-    canvas, veil: document.createElement("div"), files: {} as Files, layout: "wide", still, sound, film: 2,
+    canvas, veil: document.createElement("div"), files: {} as Files, layout, still, sound, film: 2,
     spare: () => ({ above: 0, below: 0, aside: 0 }), ...told,
   });
-  return { scene, sound, ...told };
+  return { canvas, scene, sound, ...told };
 };
 /** Presses for the camera, and once more for the photos. */
 const pose = async (scene: ReturnType<typeof startScene>) => {
@@ -286,6 +287,130 @@ describe("the film", () => {
     scene.save();
     await pass(1);
     expect(onSave).not.toHaveBeenCalled();
+    scene.stop();
+  });
+});
+
+describe("the big button", () => {
+  it.each(["asking", "posing"])("also stops while it is %s, but not with a double tap", async (phase) => {
+    if (phase === "asking") answer = () => new Promise(() => {});
+    const { scene, onPhase } = start();
+    look(true);
+    if (phase === "asking") scene.begin();
+    else await pose(scene);
+    scene.begin();
+    expect(onPhase.mock.lastCall![0]).toBe(phase);
+    await pass(1);
+    scene.begin();
+    expect(onPhase).toHaveBeenLastCalledWith("idle", 0);
+    if (phase === "posing") expect(off()).toBe(true);
+    scene.stop();
+  });
+});
+
+describe("several strips", () => {
+  const take = async (scene: ReturnType<typeof startScene>, film: number) => {
+    scene.begin();
+    await flush();
+    // While someone sits there, the dial is for the next photos.
+    scene.setFilm(film);
+    if (stage.draw.mock.lastCall![0].papers.every(({ drop }: { drop: number }) => !drop)) scene.begin();
+    await pass(25);
+  };
+
+  it("stay in the tray, each on its own film, and are saved one by one or all together", async () => {
+    const { scene, onSave, onPrinted, onView, onFilm, onPick } = start();
+    look(true);
+    await take(scene, 3);
+    await take(scene, 6);
+    expect(onView).toHaveBeenLastCalledWith(2, null);
+    scene.save();
+    expect(onSave).toHaveBeenLastCalledWith([1]);
+    scene.save(true);
+    expect(onSave).toHaveBeenLastCalledWith([0, 1]);
+    // The dial shows the film of the one in front, and only changes that one.
+    scene.pickNext();
+    expect(onPick).toHaveBeenCalledOnce();
+    expect(onFilm).toHaveBeenLastCalledWith(3);
+    onPrinted.mockClear();
+    scene.setFilm(5);
+    await pass(3);
+    expect(onPrinted.mock.calls.map(([slot]) => slot)).toEqual([0]);
+    scene.save();
+    expect(onSave).toHaveBeenLastCalledWith([0]);
+    scene.stop();
+  });
+
+  it("are never more than three: the oldest one goes", async () => {
+    const { scene, onView, onSave } = start();
+    look(true);
+    for (const film of [1, 2, 3, 4]) await take(scene, film);
+    expect(onView).toHaveBeenLastCalledWith(3, null);
+    scene.save(true);
+    expect(onSave).toHaveBeenLastCalledWith([1, 2, 0]);
+    scene.stop();
+  });
+
+  it("are still there when the next photos are stopped", async () => {
+    const { scene, onSave, onView } = start();
+    look(true);
+    await take(scene, 3);
+    scene.begin();
+    await pass(3);
+    scene.leave();
+    expect(onView).toHaveBeenLastCalledWith(1, null);
+    scene.save();
+    expect(onSave).toHaveBeenCalledOnce();
+    scene.stop();
+  });
+
+  it("have a dial of their own on phones, which leaves the film for the next photos alone", async () => {
+    const { scene, onFilm, onView, onPrinted } = start(false, "tall");
+    look(true);
+    await take(scene, 3);
+    expect(onView).toHaveBeenLastCalledWith(1, 1);
+    scene.lookAway();
+    await pass(1.5);
+    expect(onView).toHaveBeenLastCalledWith(1, 0);
+    onPrinted.mockClear();
+    scene.setFilm(7);
+    await pass(2);
+    expect(onPrinted).not.toHaveBeenCalled();
+    scene.lookAway();
+    expect(onFilm).toHaveBeenLastCalledWith(3);
+    scene.lookAway();
+    expect(onFilm).toHaveBeenLastCalledWith(7);
+    scene.stop();
+  });
+
+  it("can be dragged to on phones, but only once there is one", async () => {
+    const { canvas, scene, onView } = start(false, "tall");
+    look(true);
+    const swipe = async (dy: number) => {
+      const event = (kind: string, clientY: number) =>
+        Object.defineProperties(new MouseEvent(kind, { bubbles: true, button: 0, clientX: 5, clientY }), {
+          pointerId: { value: 1 }, pointerType: { value: "touch" }, timeStamp: { value: performance.now() },
+        });
+      canvas.dispatchEvent(event("pointerdown", 400));
+      for (const part of [0.5, 1]) window.dispatchEvent(event("pointermove", 400 + dy * part));
+      // It rests before it lets go, so only the way counts.
+      await pass(0.2);
+      window.dispatchEvent(event("pointerup", 400 + dy));
+      await pass(1.5);
+    };
+    await swipe(-500);
+    expect(onView.mock.lastCall?.[1] ?? 0).toBe(0);
+    await take(scene, 3);
+    await swipe(500);
+    expect(onView).toHaveBeenLastCalledWith(1, 0);
+    expect(stage.draw.mock.lastCall![0].focus).toBe(0);
+    await swipe(-500);
+    expect(onView).toHaveBeenLastCalledWith(1, 1);
+    // A short pull is enough, but not a twitch.
+    await swipe(40);
+    expect(onView).toHaveBeenLastCalledWith(1, 1);
+    await swipe(120);
+    expect(onView).toHaveBeenLastCalledWith(1, 0);
     scene.stop();
   });
 });

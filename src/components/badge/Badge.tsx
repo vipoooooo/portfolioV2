@@ -1,5 +1,5 @@
 import React from "react";
-import { saveStrip, toFile, type Saved } from "../booth/save";
+import { saveStrips, toFile, type Saved } from "../booth/save";
 import Arriving from "../shared/Arriving";
 import { usePiece } from "../shared/usePiece";
 import { INKS, LONGEST, type Ink } from "./print";
@@ -98,7 +98,7 @@ const Badge: React.FC = () => {
   const scene = () => sceneRef.current;
   const save = async () => {
     const file = await fileRef.current?.catch(() => null);
-    if (file) setSaved(await saveStrip(file));
+    if (file) setSaved(await saveStrips([file]));
   };
   const pick = (event: React.ChangeEvent<HTMLInputElement>) => {
     const [file] = event.target.files ?? [];

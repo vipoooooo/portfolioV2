@@ -108,7 +108,7 @@ export const makeKit = ({ plate: from, chrome, screw: screws }: Materials) => {
       return put(new PlaneGeometry(wide, size * 2), material, left ? x + wide / 2 : x, y, z + 0.0014);
     },
     /** Quiet letters on the red wall itself, as if they had faded there. */
-    painted: (text: string, size: number, x: number, y: number) => {
+    painted: (text: string, size: number, x: number, y: number, strong: number) => {
       const [wide, high, sharp] = [text.length * size * 0.7, size * 2, 480];
       const picture = keep(paint(wide * sharp, high * sharp, (pen) => {
         pen.textAlign = "center";
@@ -118,7 +118,7 @@ export const makeKit = ({ plate: from, chrome, screw: screws }: Materials) => {
         pen.fillStyle = "#ffc9b0";
         pen.fillText(text, (wide * sharp) / 2, (high * sharp) / 2);
       }));
-      const faded = keep(new MeshBasicMaterial({ map: picture, transparent: true, depthWrite: false, opacity: 0.5 }));
+      const faded = keep(new MeshBasicMaterial({ map: picture, transparent: true, depthWrite: false, opacity: strong }));
       return put(new PlaneGeometry(wide, high), faded, x, y, 0.004);
     },
     /** A small round button in a ring. `top` is the part that moves. */

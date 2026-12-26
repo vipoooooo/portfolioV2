@@ -43,28 +43,60 @@ describe.each([
   });
 });
 
-it("lets everyone do everything at both stops of a phone", () => {
+it("has what belongs to each half of the machine on a phone", () => {
   const at = (stop: number, alone: boolean) =>
     new Set(spotsOf("tall", alone).filter(({ stops }) => stops.includes(stop)).map(({ name }) => name));
-  expect(at(0, false)).toEqual(new Set(["button", "dial", "stop", "key"]));
-  expect(at(1, false)).toEqual(new Set(["button", "dial", "save", "key"]));
+  expect(at(0, false)).toEqual(new Set(["button", "dial", "look", "key"]));
+  expect(at(1, false)).toEqual(new Set(["dial", "save", "all", "look", "key"]));
   // A page of its own has nothing to fill, but it leads to the portfolio.
-  expect(at(0, true)).toEqual(new Set(["button", "dial", "stop", "maker"]));
-  expect(at(1, true)).toEqual(new Set(["button", "dial", "save", "maker"]));
+  expect(at(0, true)).toEqual(new Set(["button", "dial", "look", "maker"]));
+  expect(at(1, true)).toEqual(new Set(["dial", "save", "all", "look"]));
 });
 
-it.each(["wide", "tall"] as const)("keeps the sign of the %s booth on its plate, next to the tiny button", (layout) => {
+it.each(["wide", "tall"] as const)("keeps every sign of the %s booth on a plate, next to the tiny button", (layout) => {
   for (const alone of [false, true]) {
-    const { sign, boards, keys } = panelFor(layout, alone);
-    const [middle, , wide] = boards[0].area;
-    const right = keys.length ? keys[0].x - 0.15 : middle + wide / 2 - 0.3;
-    expect(sign[0] - sign[2] / 2).toBeGreaterThan(middle - wide / 2 + 0.3);
-    expect(sign[0] + sign[2] / 2).toBeLessThan(right);
+    const { signs, boards, keys } = panelFor(layout, alone);
+    signs.forEach(([x, y, wide], i) => {
+      const [middle, , long] = boards.find(({ area }) => area[1] === y)!.area;
+      const right = keys.length ? keys[i].x - 0.15 : middle + long / 2 - 0.3;
+      expect(x - wide / 2).toBeGreaterThan(middle - long / 2 + 0.3);
+      expect(x + wide / 2).toBeLessThan(right);
+    });
   }
 });
 
-it("has the name of the maker right below the camera", () => {
-  for (const layout of ["wide", "tall"] as const) expect(PANELS[layout].makers[0].x).toBe(SIZES[layout].window[0]);
+describe.each([
+  [343, 610], [320, 568], [360, 800], [390, 664], [390, 844], [430, 932], [600, 1000],
+])("a phone of %i by %i", (width, height) => {
+  const { camera, look } = makeView("tall");
+  /** How far down the picture something is, from 0 to 1. */
+  const at = (stop: number, y: number) => {
+    look(width, height, { above: 26, below: 26, aside: 16 }, stop, [0, 0]);
+    return (1 - new Vector3(0, y, 0.05).project(camera).y) / 2;
+  };
+  const { signs } = PANELS.tall;
+
+  it("only shows the camera or the tray, and never both", () => {
+    const { sign, plate } = SIZES.tall;
+    expect(at(0, sign[1] + sign[3] / 2)).toBeGreaterThan(1);
+    expect(at(1, signs[0][1] - 0.4)).toBeLessThan(0);
+    expect(at(1, plate[1] - plate[3] / 2)).toBeLessThan(0);
+  });
+
+  it("has a sign at the same height at both stops, though both hang still", () => {
+    expect(Math.abs(at(0, signs[0][1]) - at(1, signs[1][1]))).toBeLessThan(0.012);
+  });
+});
+
+it("has the name of the maker right below the camera on large screens, and above it on phones", () => {
+  const { wide, tall } = PANELS;
+  expect(wide.maker.x).toBe(SIZES.wide.window[0]);
+  expect(wide.maker.y).toBeLessThan(wide.boards[0].area[1]);
+  const [x, y, , high] = SIZES.tall.flashes[0];
+  expect(tall.maker.x).toBe(x);
+  expect(tall.maker.y).toBeGreaterThan(y + high / 2);
+  // Quieter there.
+  expect(tall.maker.strong).toBeLessThan(wide.maker.strong);
 });
 
 it("has room for the new plates below the old ones", () => {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { restoreBrowser, stubBrowser } from "../../test/browser";
 import { cover, openCamera, troubleOf } from "./camera";
-import { NAME, saveStrip } from "./save";
+import { NAME, saveStrips } from "./save";
 
 const askFor = (answer: () => Promise<unknown>) => {
   const getUserMedia = vi.fn(answer);
@@ -65,7 +65,7 @@ it("cuts the middle out of a picture, wide or high", () => {
   expect(cover([600, 1200], [300, 400])).toEqual({ x: 0, y: 200, width: 600, height: 800 });
 });
 
-describe("saveStrip", () => {
+describe("saveStrips", () => {
   const file = new File(["x"], NAME, { type: "image/jpeg" });
   const onPhone = (phone: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: phone }));
   const share = vi.fn();
@@ -79,21 +79,21 @@ describe("saveStrip", () => {
 
   it("opens the share sheet on phones, and downloads elsewhere", async () => {
     onPhone(true);
-    expect(await saveStrip(file)).toBe("shared");
+    expect(await saveStrips([file])).toBe("shared");
     expect(share).toHaveBeenCalledWith({ files: [file] });
     expect(clicked).not.toHaveBeenCalled();
     onPhone(false);
-    expect(await saveStrip(file)).toBe("saved");
+    expect(await saveStrips([file])).toBe("saved");
     expect(clicked).toHaveBeenCalledOnce();
   });
 
   it("leaves it when someone closes the sheet, and downloads when it fails", async () => {
     onPhone(true);
     share.mockRejectedValueOnce(new DOMException("", "AbortError"));
-    expect(await saveStrip(file)).toBe("cancelled");
+    expect(await saveStrips([file])).toBe("cancelled");
     expect(clicked).not.toHaveBeenCalled();
     share.mockRejectedValueOnce(new DOMException("", "NotAllowedError"));
-    expect(await saveStrip(file)).toBe("saved");
+    expect(await saveStrips([file])).toBe("saved");
     expect(clicked).toHaveBeenCalledOnce();
   });
 });

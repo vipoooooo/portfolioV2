@@ -13,7 +13,7 @@ import type { LayoutName, Sizes } from "./parts";
 /** What lies on the steel: the letters, and the glow around the four lamps. */
 export const makeLetters = (layout: LayoutName, sizes: Sizes) => {
   const { sign, plate } = sizes;
-  // Black letters in the sign and in the plate.
+  // Black letters in the sign, and numbers in the plate.
   const print = (picture: Texture, [x, y, wide, high]: number[], z: number) => {
     const mesh = new Mesh(
       new PlaneGeometry(wide, high),
@@ -44,8 +44,6 @@ export const makeLetters = (layout: LayoutName, sizes: Sizes) => {
       stamp(plate.slice(2), layout === "wide" ? 260 : 340, [
         ...sizes.lamps.map(([x, y], i): [string, number, number, number] =>
           [String(i + 1), 0.15, x - plate[0], y - plate[1] + 0.3]),
-        // On phones the dial is there.
-        ...(layout === "tall" ? [] : [["PRESS FOR", 0.16, 1.42, 0.12], ["4 PHOTOS", 0.16, 1.42, -0.12]] as [string, number, number, number][]),
       ]),
       plate, sizes.face
     ),

@@ -17,6 +17,7 @@ import { FIRST } from "./films";
 import { makeMirror } from "./mirror";
 import { makeModel, type Files } from "./model";
 import { makePanel } from "./panel";
+import { Stack, type Paper } from "./stack";
 import { SHOTS, SIZES, type LayoutName } from "./parts";
 import { makeStudio } from "./studio";
 import { makeTray } from "./tray";
@@ -36,10 +37,8 @@ export interface Show {
   lamps: number[];
   /** How bright the picture behind the glass is. */
   live: number;
-  /** How far the strip has fallen into the tray. 0 hides it. */
-  strip: number;
-  /** How far it leans over, as it does once it stands there. */
-  tilt: number;
+  /** The strips in the tray. */
+  papers: Paper[];
   /** The number that is counted, or 0. */
   count: number;
   /** The dial, and the buttons beside the big one. */
@@ -47,8 +46,8 @@ export interface Show {
 }
 
 export const AT_REST: Show = {
-  focus: 0, lean: [0, 0], pressed: 0, flash: 0, lamps: Array(SHOTS).fill(0), live: 0, strip: 0, tilt: 0, count: 0,
-  panel: { knob: 0, pushed: {}, stop: 0, save: 0 },
+  focus: 0, lean: [0, 0], pressed: 0, flash: 0, lamps: Array(SHOTS).fill(0), live: 0, papers: new Stack().papers, count: 0,
+  panel: { knob: 0, pushed: {}, stop: 0, save: 0, all: 0 },
 };
 
 /** The light in the room; see `Evening`. */
@@ -58,7 +57,9 @@ export interface Light {
 }
 const DAY: Light = { dark: 0, lamp: 0 };
 /** All that can be seen at some time, to get it ready before. */
-const EVERYTHING: Show = { ...AT_REST, lamps: Array(SHOTS).fill(1), strip: 1, tilt: 1, count: 3, panel: { ...AT_REST.panel, stop: 1, save: 1 } };
+const EVERYTHING: Show = { ...AT_REST, lamps: Array(SHOTS).fill(1), count: 3,
+  papers: AT_REST.papers.map((paper, depth) => ({ ...paper, drop: 1, depth })),
+  panel: { ...AT_REST.panel, stop: 1, save: 1, all: 1 } };
 
 const TRAVEL = 0.075;
 
@@ -143,7 +144,7 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
 
     mirror.set(show);
     panel.set({ ...show.panel, pushed: { ...show.panel.pushed, button: show.pressed } }, dark);
-    tray.place(show.strip, show.tilt);
+    tray.place(show.papers);
     const now = [x, y, wide, show.pressed, lamp > 0, show.panel.knob, ...Object.values(show.panel.pushed)].join();
     if (now !== shadows) renderer.shadowMap.needsUpdate = true;
     shadows = now;
@@ -153,7 +154,7 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
     camera: view.camera,
     /** What can be touched, for finding it under a finger. */
     button: button as Object3D,
-    strip: tray.strip as Object3D,
+    strips: tray.strips as Object3D[],
     fit: (width: number, height: number, room: Spare) => {
       spare = room;
       const now = [width, height, window.devicePixelRatio].join();
@@ -174,6 +175,8 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
     look: (focus: number) => {
       view.look(size[0], size[1], spare, focus, [0, 0]);
     },
+    /** So many pixels it is from the camera to the tray. */
+    travel: () => view.travel(size[0], size[1], spare),
     /** Where a point is in the picture, in pixels. */
     onPicture: (point: Vector3) => {
       const at = point.clone().project(view.camera);
@@ -190,7 +193,6 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
     showLive: mirror.show,
     setLight: mirror.setLight,
     printStrip: tray.print,
-    sheet: tray.sheet,
     draw: (show: Show, light: Light = DAY) => {
       set(show, light);
       renderer.render(scene, view.camera);
