@@ -4,6 +4,7 @@ import {
   ExtrudeGeometry,
   Group,
   Mesh,
+  MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
@@ -13,6 +14,7 @@ import {
   type Material,
   type Object3D,
 } from "three";
+import { paint } from "../player/looks";
 import { stamp } from "./looks";
 import type { Materials } from "./model";
 import { nearRoom } from "./shaders";
@@ -46,9 +48,6 @@ export const makeKit = ({ plate: from, chrome, screw: screws }: Materials) => {
     boards: keep(nearRoom(new MeshPhysicalMaterial({
       color: "#aaa59e", metalness: 1, roughness: 0.52, anisotropy: 0.6, anisotropyRotation: Math.PI / 2, ...brushed, ...glow,
     }), 0.03)),
-    badge: keep(nearRoom(new MeshPhysicalMaterial({
-      color: "#efe9e0", metalness: 0.92, roughness: 0.42, anisotropy: 0.5, anisotropyRotation: Math.PI / 2, envMapIntensity: 1.25, ...brushed, ...glow,
-    }), 0.02)),
     rim: keep(nearRoom(new MeshStandardMaterial({ color: "#d9d4cc", metalness: 1, roughness: 0.22, envMap: chrome.envMap }))),
     steel: keep(nearRoom(new MeshStandardMaterial({ color: "#dcd7d0", metalness: 1, roughness: 0.3 }), 0.05)),
     black: keep(new MeshStandardMaterial({ color: "#0d0b0a", roughness: 0.55, metalness: 0.3 })),
@@ -100,13 +99,27 @@ export const makeKit = ({ plate: from, chrome, screw: screws }: Materials) => {
         ...spots.map(([a, b], i) => makeScrew(x + a * (wide / 2 - 0.17), y + b * up, deep, 0.4 + i * 1.1)),
       ];
     },
-    /** Printed letters are black, engraved ones stay steel. `x` is where they begin, or their middle. */
-    letters: (text: string, size: number, x: number, y: number, z: number, { engraved = false, left = false } = {}) => {
+    /** Black letters. `x` is where they begin, or their middle. */
+    letters: (text: string, size: number, x: number, y: number, z: number, { left = false } = {}) => {
       const wide = text.length * size * 0.95 + 0.1;
       const line: [string, number, number, number, CanvasTextAlign] = [text, size, left ? -wide / 2 : 0, 0, left ? "left" : "center"];
-      const picture = keep(stamp([wide, size * 2], 480, engraved ? [] : [line], engraved ? [line] : []));
+      const picture = keep(stamp([wide, size * 2], 480, [line]));
       const material = keep(new MeshStandardMaterial({ map: picture, transparent: true, depthWrite: false, roughness: 0.7, envMapIntensity: 0.4 }));
       return put(new PlaneGeometry(wide, size * 2), material, left ? x + wide / 2 : x, y, z + 0.0014);
+    },
+    /** Quiet letters on the red wall itself, as if they had faded there. */
+    painted: (text: string, size: number, x: number, y: number) => {
+      const [wide, high, sharp] = [text.length * size * 0.7, size * 2, 480];
+      const picture = keep(paint(wide * sharp, high * sharp, (pen) => {
+        pen.textAlign = "center";
+        pen.textBaseline = "middle";
+        pen.font = `400 ${size * sharp}px "Funnel Display", Inter, sans-serif`;
+        pen.letterSpacing = `${size * 0.03 * sharp}px`;
+        pen.fillStyle = "#ffc9b0";
+        pen.fillText(text, (wide * sharp) / 2, (high * sharp) / 2);
+      }));
+      const faded = keep(new MeshBasicMaterial({ map: picture, transparent: true, depthWrite: false, opacity: 0.5 }));
+      return put(new PlaneGeometry(wide, high), faded, x, y, 0.004);
     },
     /** A small round button in a ring. `top` is the part that moves. */
     knob: (x: number, y: number, z: number, r: number, material: Material) => {

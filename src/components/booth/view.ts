@@ -17,13 +17,14 @@ const around = (boxes: number[][]): Box => [
 export const stopsFor = (layout: LayoutName): [camera: Box, tray: Box] => {
   const { window, flashes, plate, sign, tray } = SIZES[layout];
   const [base, low, ...more] = PANELS[layout].boards.map(({ area }) => area);
-  const camera = [window, ...flashes, plate, base];
+  const [under, end = under] = PANELS[layout].makers.map(({ x, y, size }) => [x, y, 13 * size, 1.4 * size]);
+  const camera = [window, ...flashes, plate, base, under];
   // Large screens show everything at once, so the view never has to move.
   if (layout === "wide") {
     const all = around([...camera, sign, tray, low]);
     return [all, all];
   }
-  const near = around([sign, tray, low, ...more]);
+  const near = around([sign, tray, low, ...more, end]);
   // The upper part of the sign may leave the picture, as if one stands close.
   return [around(camera), [near[0], near[1], near[2], near[3] - 0.18]];
 };

@@ -1,17 +1,18 @@
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { PANELS, spotsOf } from "./places";
+import { panelFor, PANELS, spotsOf } from "./places";
 import { SIZES } from "./parts";
 import { makeView } from "./view";
 
 describe.each([
-  ["tall", 343, 610, 1],
-  ["tall", 390, 640, 1],
-  ["wide", 970, 585, 0],
-  ["wide", 1440, 900, 0],
-] as const)("the parts of the %s booth on %i by %i", (layout, width, height, fingers) => {
+  ["tall", 343, 610, false],
+  ["tall", 343, 610, true],
+  ["tall", 390, 640, true],
+  ["wide", 970, 585, false],
+  ["wide", 1440, 900, true],
+] as const)("the parts of the %s booth on %i by %i, alone: %s", (layout, width, height, alone) => {
   const { camera, look } = makeView(layout);
-  const spots = spotsOf(layout);
+  const spots = spotsOf(layout, alone);
 
   it.each([0, 1])("are in the picture at stop %i, and large enough", (stop) => {
     look(width, height, { above: 26, below: 26, aside: 16 }, stop, [0, 0]);
@@ -27,7 +28,7 @@ describe.each([
       expect(y0, name).toBeGreaterThanOrEqual(0);
       expect(y1, name).toBeLessThanOrEqual(height);
       // A thumb needs more room than a mouse.
-      if (fingers) expect(Math.min(x1 - x0, (y1 - y0) * 1.5), name).toBeGreaterThanOrEqual(40);
+      if (layout === "tall") expect(Math.min(x1 - x0, (y1 - y0) * 1.5), name).toBeGreaterThanOrEqual(40);
     }
   });
 
@@ -43,10 +44,23 @@ describe.each([
 });
 
 it("lets everyone do everything at both stops of a phone", () => {
-  const spots = spotsOf("tall");
-  const at = (stop: number) => new Set(spots.filter(({ stops }) => stops.includes(stop)).map(({ name }) => name));
-  expect(at(0)).toEqual(new Set(["button", "dial", "stop", "key", "badge"]));
-  expect(at(1)).toEqual(new Set(["button", "dial", "save", "key", "badge"]));
+  const at = (stop: number, alone: boolean) =>
+    new Set(spotsOf("tall", alone).filter(({ stops }) => stops.includes(stop)).map(({ name }) => name));
+  expect(at(0, false)).toEqual(new Set(["button", "dial", "stop", "key"]));
+  expect(at(1, false)).toEqual(new Set(["button", "dial", "save", "key"]));
+  // A page of its own has nothing to fill, but it leads to the portfolio.
+  expect(at(0, true)).toEqual(new Set(["button", "dial", "stop", "maker"]));
+  expect(at(1, true)).toEqual(new Set(["button", "dial", "save", "maker"]));
+});
+
+it.each(["wide", "tall"] as const)("keeps the sign of the %s booth on its plate, next to the tiny button", (layout) => {
+  for (const alone of [false, true]) {
+    const { sign, boards, keys } = panelFor(layout, alone);
+    const [middle, , wide] = boards[0].area;
+    const right = keys.length ? keys[0].x - 0.15 : middle + wide / 2 - 0.3;
+    expect(sign[0] - sign[2] / 2).toBeGreaterThan(middle - wide / 2 + 0.3);
+    expect(sign[0] + sign[2] / 2).toBeLessThan(right);
+  }
 });
 
 it("has room for the new plates below the old ones", () => {

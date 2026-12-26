@@ -27,7 +27,7 @@ export const makeLetters = (layout: LayoutName, sizes: Sizes) => {
     print(
       stamp(sign.slice(2), 420, [
         ["PHOTOS", 0.2, 0, 0.42], ["DELIVERED HERE", 0.168, 0, 0.165], ["IN 4 SECONDS", 0.168, 0, -0.07],
-      ], [], (pen, unit) => {
+      ], (pen, unit) => {
         // An arrow, down to the tray.
         const y = 0.23 * unit;
         pen.beginPath();

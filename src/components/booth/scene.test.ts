@@ -27,7 +27,7 @@ const off = () => tracks.every((track) => track.stop.mock.calls.length > 0);
 const start = (still = false) => {
   const canvas = document.createElement("canvas");
   Object.defineProperties(canvas, { clientWidth: { value: 970 }, clientHeight: { value: 585 } });
-  const told = { onPhase: vi.fn(), onTrouble: vi.fn(), onPlaces: vi.fn(), onFilm: vi.fn(), onPrinted: vi.fn(), onSave: vi.fn(), onKey: vi.fn(), onBadge: vi.fn() };
+  const told = { onPhase: vi.fn(), onTrouble: vi.fn(), onPlaces: vi.fn(), onFilm: vi.fn(), onPrinted: vi.fn(), onSave: vi.fn(), onKey: vi.fn(), onMaker: vi.fn() };
   const sound = { unlock: vi.fn(), play: vi.fn(), hush: vi.fn(), stop: vi.fn() } satisfies Sound;
   const scene = startScene({
     canvas, veil: document.createElement("div"), files: {} as Files, layout: "wide", still, sound, film: 2,

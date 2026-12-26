@@ -121,7 +121,7 @@ export const Grip = styled.span`
   }
 `;
 
-/** The way out, for when there is no machine with a badge on it. */
+/** The way out, for when there is no machine. */
 export const Tools = styled.div`
   position: absolute;
   top: calc(16px + env(safe-area-inset-top));

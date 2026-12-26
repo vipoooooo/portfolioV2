@@ -27,15 +27,15 @@ interface Parts {
   spare: (width: number) => Spare;
   onSave: () => void;
   onKey: () => void;
-  onBadge: () => void;
-  /** Nobody else on the page has to wait. */
-  first?: boolean;
+  onMaker: () => void;
+  /** It is a page of its own, so nobody else has to wait. */
+  alone?: boolean;
   /** Nothing is on paper any more. */
   onAnew: () => void;
 }
 
 /** Loads the booth, and follows what it does. */
-export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, first, ...calls }: Parts) => {
+export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...calls }: Parts) => {
   const boothRef = React.useRef<BoothScene | null>(null);
   /** The strip as a file, made ahead of the press on save. Only in memory. */
   const fileRef = React.useRef<Promise<File> | null>(null);
@@ -54,7 +54,7 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, first, ...cal
   const piece = usePiece({
     ref: sectionRef,
     files,
-    first,
+    first: alone,
     code: () => Promise.all([import("./scene"), import("./model"), import("./sound")]),
     start: async ([{ startScene }, { loadFiles }, { makeSound }], gone) => {
       const model = await loadFiles(layout!);
@@ -64,7 +64,7 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, first, ...cal
       if (gone() || !canvas || !veil) return null;
       const sound = makeSound();
       const booth = startScene({
-        canvas, veil, files: model, layout: layout!, sound,
+        canvas, veil, files: model, layout: layout!, alone, sound,
         still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
         spare: (width) => callsRef.current.spare(width),
         // A phone that is turned gets another machine, with the same film in it.
@@ -75,7 +75,7 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, first, ...cal
         },
         onSave: () => callsRef.current.onSave(),
         onKey: () => callsRef.current.onKey(),
-        onBadge: () => callsRef.current.onBadge(),
+        onMaker: () => callsRef.current.onMaker(),
         onPhase: (phase, taken) => {
           setMoment((was) => ({ state: phase, taken, trouble: phase === "asking" ? null : was.trouble }));
           if (phase !== "asking") return;

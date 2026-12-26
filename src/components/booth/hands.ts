@@ -11,6 +11,7 @@ interface Parts {
   still: boolean;
   camera: Camera;
   layout: LayoutName;
+  alone: boolean;
   /** Sound may only start from a touch. */
   unlock: () => void;
   press: (part: PartName) => void;
@@ -34,10 +35,10 @@ const CLOSE = 0.1;
 
 /** Mouse and fingers on the picture: every part of the machine, the strip, and the eye. */
 export const watchHands = ({
-  canvas, signal, still, camera, layout, unlock, press, release, turn, works, strip, onSave, wake,
+  canvas, signal, still, camera, layout, alone, unlock, press, release, turn, works, strip, onSave, wake,
 }: Parts) => {
   const rays = new Raycaster();
-  const spots = spotsOf(layout);
+  const spots = spotsOf(layout, alone);
   const plane = new Plane(new Vector3(0, 0, 1), -FACE);
   /** Where on the machine it is. */
   const meet = (event: PointerEvent) => {

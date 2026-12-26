@@ -4,18 +4,12 @@ import { SHOTS } from "./parts";
 import type { Saved } from "./save";
 import type { Phase } from "./session";
 
-/** Whether the link was copied, or could not be. */
-export type Copied = "yes" | "no" | null;
-
 interface Moment {
   phase: Phase;
   taken: number;
   trouble: Trouble | null;
   saved: Saved | null;
-  copied: Copied;
   film: number;
-  /** Where the link leads. */
-  link: string;
 }
 
 interface Words {
@@ -42,9 +36,7 @@ const TROUBLES: Record<Trouble, Words> = {
 };
 
 /** What the booth says, for every moment. */
-export const wordsFor = ({ phase, taken, trouble, saved, copied, film, link }: Moment): Words => {
-  if (copied === "yes") return { sign: ["Link copied"], spoken: "Link copied." };
-  if (copied === "no") return { sign: [link], spoken: `The link could not be copied. It is ${link}` };
+export const wordsFor = ({ phase, taken, trouble, saved, film }: Moment): Words => {
   if (phase === "asking")
     return { sign: ["Say yes to the camera", "Only you see the photos"], spoken: "Say yes to the camera. Your photos stay on your device." };
   if (phase === "ready")

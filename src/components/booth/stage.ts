@@ -63,7 +63,7 @@ const EVERYTHING: Show = { ...AT_REST, lamps: Array(SHOTS).fill(1), strip: 1, ti
 const TRAVEL = 0.075;
 
 /** Everything that is seen. It keeps no state of its own but the picture. */
-export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: LayoutName) => {
+export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: LayoutName, alone = false) => {
   const sizes = SIZES[layout];
   const { window: pane, opening } = sizes;
   let shadows = "";
@@ -91,7 +91,7 @@ export const makeStage = (canvas: HTMLCanvasElement, files: Files, layout: Layou
   const lamps = sizes.lamps.map(([x, y], i) => hold(model.lamps[i], x, y, sizes.face));
 
   const letters = makeLetters(layout, sizes);
-  const panel = makePanel(layout, materials);
+  const panel = makePanel(layout, materials, alone);
   const glass = new Mesh(new PlaneGeometry(opening[0], opening[1]), materials.glass);
   glass.position.set(pane[0], pane[1], sizes.glass);
 

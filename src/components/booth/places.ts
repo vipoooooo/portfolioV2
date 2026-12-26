@@ -1,7 +1,7 @@
 import { SIZES, type LayoutName } from "./parts";
 
 /** Parts that hands can use, besides the strip. */
-export type PartName = "button" | "dial" | "stop" | "save" | "key" | "badge";
+export type PartName = "button" | "dial" | "stop" | "save" | "key" | "maker";
 
 /** The middle of something, then its width and its height, as in `Sizes`. */
 type Area = [x: number, y: number, wide: number, high: number];
@@ -29,9 +29,10 @@ interface Panel {
   dials: Dial[];
   stop: { x: number; y: number; r: number };
   save: { area: Area; word: string; size: number };
-  /** The tiny button that fills the screen, and there copies the link. */
-  keys: { x: number; y: number; r: number; words: [page: string, full: string]; size: number; says: boolean }[];
-  badges: Area[];
+  /** The tiny button that fills the screen, and lets go of it again. */
+  keys: { x: number; y: number; r: number; words: [page: string, full: string]; size: number }[];
+  /** Who made it, painted on the wall below the machine. */
+  makers: { x: number; y: number; size: number }[];
   /** The big button once more, for four more photos. */
   again: { x: number; y: number; r: number; low: number } | null;
 }
@@ -48,12 +49,12 @@ export const PANELS: Record<LayoutName, Panel> = {
       { area: [WIDE.plate[0], -4.785, 7.8, 0.72], screws: 2 },
       { area: [WIDE.tray[0], -4.785, 2.75, 0.72], screws: 2 },
     ],
-    sign: [-3.395, -4.785, 3.9, 0.42],
+    sign: [-2.63, -4.785, 5.47, 0.42],
     dials: [{ x: 0.985, y: -3.065, r: 0.35, label: [0.985, -3.805, 1.1, 0.25], face: WIDE.face }],
     stop: { x: lampsOf("wide") - 0.3, y: -3.705, r: 0.115 },
     save: { area: [WIDE.tray[0], -4.785, 1.7, 0.4], word: "SAVE STRIP", size: 0.19 },
-    keys: [{ x: -1.015, y: -4.785, r: 0.095, words: ["FULL SCREEN", "COPY LINK"], size: 0.125, says: false }],
-    badges: [[1.025, -4.785, 1.26, 0.48]],
+    keys: [{ x: 0.36, y: -4.785, r: 0.095, words: ["FULL SCREEN", "CLOSE"], size: 0.125 }],
+    makers: [{ x: 0, y: -5.43, size: 0.16 }],
     again: null,
   },
   tall: {
@@ -62,7 +63,7 @@ export const PANELS: Record<LayoutName, Panel> = {
       { area: [0, -16.82, 5.3, 1.5], screws: 4 },
       { area: [-1.93, TALL.sign[1], 1.24, 0.62], screws: 0 },
     ],
-    sign: [-1.15, -5.5, 2.24, 0.46],
+    sign: [-0.565, -5.5, 3.41, 0.46],
     dials: [
       { x: 1.68, y: -3.83, r: 0.33, label: [1.68, -4.52, 1.12, 0.25], face: TALL.face },
       { x: -1.72, y: -16.63, r: 0.33, label: [-1.72, -17.31, 1.12, 0.25], face: FACE },
@@ -70,12 +71,21 @@ export const PANELS: Record<LayoutName, Panel> = {
     stop: { x: lampsOf("tall") - 0.3, y: -4.45, r: 0.115 },
     save: { area: [0, -16.84, 1.7, 0.72], word: "SAVE", size: 0.3 },
     keys: [
-      { x: 0.29, y: -5.5, r: 0.105, words: ["FULL", "LINK"], size: 0.14, says: false },
-      { x: -2.33, y: TALL.sign[1], r: 0.105, words: ["FULL", "LINK"], size: 0.14, says: true },
+      { x: 1.42, y: -5.5, r: 0.105, words: ["FULL", "CLOSE"], size: 0.14 },
+      { x: -2.33, y: TALL.sign[1], r: 0.105, words: ["FULL", "CLOSE"], size: 0.14 },
     ],
-    badges: [[1.7, -5.5, 1.16, 0.52], [1.93, TALL.sign[1], 1.24, 0.62]],
+    makers: [{ x: 0, y: -6.2, size: 0.19 }, { x: 0, y: -17.87, size: 0.19 }],
     again: { x: 1.72, y: -16.68, r: 0.3, low: -17.31 },
   },
+};
+
+/** On a page of its own the booth is as large as it gets, so nothing has to fill the screen, and the sign gets that room. */
+export const panelFor = (layout: LayoutName, alone: boolean): Panel => {
+  const panel = PANELS[layout];
+  if (!alone) return panel;
+  const [x, y, wide, high] = panel.sign;
+  const middle = panel.boards[0].area[0];
+  return { ...panel, keys: [], boards: panel.boards.slice(0, 2), sign: [middle, y, wide + 2 * (middle - x), high] };
 };
 
 /** Where a finger finds a part. Tiny parts are found from further away. */
@@ -86,8 +96,8 @@ export interface Spot {
   stops: number[];
 }
 
-export const spotsOf = (layout: LayoutName): Spot[] => {
-  const { boards, dials, stop, save, keys, badges, again } = PANELS[layout];
+export const spotsOf = (layout: LayoutName, alone = false): Spot[] => {
+  const { boards, dials, stop, save, keys, makers, again } = panelFor(layout, alone);
   const [x, y, r] = SIZES[layout].button;
   /** On large screens everything is seen all the time. */
   const at = (i: number) => (layout === "wide" ? [0, 1] : [i]);
@@ -105,6 +115,7 @@ export const spotsOf = (layout: LayoutName): Spot[] => {
       const wide = 0.3 + Math.max(...words.map((word) => word.length)) * size * 0.92;
       return { name: "key", area: [x - 0.18 + wide / 2, y, wide, high], stops: at(i) };
     }),
-    ...badges.map(([x, y, wide], i): Spot => ({ name: "badge", area: [x, y, wide, high], stops: at(i) })),
+    // It leads to the portfolio, and there it is only a name.
+    ...(alone ? makers : []).map(({ x, y, size }, i): Spot => ({ name: "maker", area: [x, y - 0.02, size * 13, 0.54], stops: at(i) })),
   ];
 };

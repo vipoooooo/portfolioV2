@@ -38,6 +38,8 @@ interface Parts {
   veil: HTMLElement;
   files: Files;
   layout: LayoutName;
+  /** It is a page of its own. */
+  alone?: boolean;
   /** Without motion, things are simply where they end up. */
   still: boolean;
   sound: Sound;
@@ -52,9 +54,9 @@ interface Parts {
   onPrinted: (strip: Promise<HTMLCanvasElement>) => void;
   /** Someone wants to keep the strip. */
   onSave: () => void;
-  /** Someone pressed the tiny button, or the badge. */
+  /** Someone pressed the tiny button, or the name of the maker. */
   onKey: () => void;
-  onBadge: () => void;
+  onMaker: () => void;
 }
 
 export interface Photo {
@@ -82,12 +84,12 @@ const REST = 60;
 const VEIL = { quick: 0.6, still: 0.35 };
 
 export const startScene = ({
-  canvas, veil, files, layout, still, sound, spare, onPhase, onTrouble, onPlaces, onFilm, onPrinted, onSave, onKey, onBadge, film,
+  canvas, veil, files, layout, alone = false, still, sound, spare, onPhase, onTrouble, onPlaces, onFilm, onPrinted, onSave, onKey, onMaker, film,
 }: Parts) => {
   const session = new Session(still);
   const controls = new Controls(film, still);
   const evening = new Evening(isNight(), still);
-  const stage = makeStage(canvas, files, layout);
+  const stage = makeStage(canvas, files, layout, alone);
   const listeners = new AbortController();
   const { signal } = listeners;
   let warm = false;
@@ -307,7 +309,7 @@ export const startScene = ({
     const stop = isPrinted() ? 1 : 0;
     stage.look(stop);
     const places: Places = {};
-    for (const { name, area: [x, y, wide, high], stops } of spotsOf(layout)) {
+    for (const { name, area: [x, y, wide, high], stops } of spotsOf(layout, alone)) {
       if (!stops.includes(stop) || places[name]) continue;
       const from = stage.onPicture(new Vector3(x - wide / 2, y + high / 2, FACE));
       const to = stage.onPicture(new Vector3(x + wide / 2, y - high / 2, FACE));
@@ -326,13 +328,11 @@ export const startScene = ({
   };
 
   // --- What hands do.
-  /** What the tiny button and the badge are for now. */
-  let meaning: Meaning = { full: false, copied: false };
   const works = (part: PartName) => {
     if (part === "stop") return isSitting();
     if (part === "save") return session.phase === "done";
     if (part === "button") return ["idle", "ready", "done"].includes(session.phase);
-    return part !== "badge" || meaning.full;
+    return true;
   };
   const release = (meant: boolean) => {
     if (!session.held) return;
@@ -359,16 +359,16 @@ export const startScene = ({
     if (part === "stop") leave();
     if (part === "save") save();
     if (part === "key") onKey();
-    if (part === "badge") onBadge();
+    if (part === "maker") onMaker();
   };
 
   const hands = watchHands({
-    canvas, signal, still, camera: stage.camera, layout, unlock: sound.unlock, works, turn, wake,
+    canvas, signal, still, camera: stage.camera, layout, alone, unlock: sound.unlock, works, turn, wake,
     press: (part) => {
       prepare();
       if (part === "button") return press();
-      // The dial turns, and a badge that leads nowhere is only a badge.
-      if (part === "dial" || (part === "badge" && !works(part))) return;
+      // The dial turns, and the name is only paint.
+      if (part === "dial" || part === "maker") return;
       controls.held = part;
       sound.play("key");
       wake();
@@ -448,9 +448,8 @@ export const startScene = ({
       const all = FILMS.length;
       turn(((next - controls.film + 1.5 * all) % all) - all / 2);
     },
-    /** What stands on the sign, and what the tiny button and the badge are for. */
+    /** What stands on the sign, and what the tiny button is for. */
     say: ({ text, ...now }: Say) => {
-      meaning = now;
       stage.mean(now);
       stage.say(text);
       draw();

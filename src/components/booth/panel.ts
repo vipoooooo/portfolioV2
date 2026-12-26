@@ -11,24 +11,22 @@ import type { Panel } from "./controls";
 import { makeDials } from "./dial";
 import type { Materials } from "./model";
 import { SIZES, type LayoutName } from "./parts";
-import { FACE, PANELS, type PartName } from "./places";
+import { FACE, panelFor, type PartName } from "./places";
 import { nearRoom } from "./shaders";
 import { makeSign } from "./sign";
 import { makeKit, PUSH } from "./solid";
 
-/** What the tiny button and the badge are for. */
+/** What the tiny button is for. */
 export interface Meaning {
   /** The booth fills the window. */
   full: boolean;
-  /** The link has just been copied. */
-  copied: boolean;
 }
 
 /** Everything that can be done, as parts of the machine; see `PANELS`. */
-export const makePanel = (layout: LayoutName, materials: Materials) => {
+export const makePanel = (layout: LayoutName, materials: Materials, alone: boolean) => {
   const kit = makeKit(materials);
   const { put, keep } = kit;
-  const { boards, sign: glass, dials, stop, save, keys, badges, again } = PANELS[layout];
+  const { boards, sign: glass, dials, stop, save, keys, makers, again } = panelFor(layout, alone);
   const { face } = SIZES[layout];
   const objects: Object3D[] = boards.flatMap(({ area, screws }) => kit.board(area, screws, FACE));
   /** What moves when a part is pushed, and how far it can. */
@@ -76,31 +74,15 @@ export const makePanel = (layout: LayoutName, materials: Materials) => {
 
   /** Words that only stand there at some times. */
   const signs: { thing: Object3D; when: (now: Meaning) => boolean }[] = [];
-  for (const { x, y, r, words, size, says } of keys) {
+  for (const { x, y, r, words, size } of keys) {
     const pin = kit.knob(x, y, FACE, r, kit.steel);
     objects.push(...pin.still);
     moves("key", pin.top);
     const word = (text: string) => kit.letters(text, size, x + r + 0.09, y, FACE, { left: true });
-    const [page, link] = words.map(word);
-    signs.push({ thing: page, when: ({ full }) => !full }, { thing: link, when: ({ full, copied }) => full && !(says && copied) });
-    if (says) signs.push({ thing: word("COPIED"), when: ({ full, copied }) => full && copied });
+    const [page, back] = words.map(word);
+    signs.push({ thing: page, when: ({ full }) => !full }, { thing: back, when: ({ full }) => full });
   }
-
-  // Whose machine it is; and, once it fills the window, the way out.
-  for (const [x, y, wide, high] of badges) {
-    const badge = new Group();
-    const [name, small, way] = [
-      kit.letters("VIPHOU", 0.21, 0, 0, FACE, { engraved: true }),
-      kit.letters("VIPHOU", 0.18, 0, 0.085, FACE, { engraved: true }),
-      kit.letters("PORTFOLIO", 0.105, 0, -0.115, FACE, { engraved: true }),
-    ];
-    badge.add(put(kit.slab(kit.box(wide, high, 0.06), FACE, 0.018), kit.badge, 0, 0, 0, true), name, small, way);
-    // A badge with a plate below it stands on that.
-    badge.position.set(x, y, boards.some(({ area }) => area[1] === y && Math.abs(area[0] - x) < area[2] / 2) ? FACE : 0);
-    moves("badge", badge, 0.02);
-    signs.push({ thing: name, when: ({ full }) => !full }, ...[small, way].map((thing) => ({ thing, when: ({ full }: Meaning) => full })));
-  }
-  objects.push(...signs.map(({ thing }) => thing).filter((thing) => !thing.parent));
+  objects.push(...signs.map(({ thing }) => thing), ...makers.map(({ x, y, size }) => kit.painted("Manufactured by Viphou", size, x, y)));
 
   if (again) {
     const dome = kit.knob(again.x, again.y, FACE, again.r, materials.button);
@@ -111,7 +93,7 @@ export const makePanel = (layout: LayoutName, materials: Materials) => {
   const mean = (now: Meaning) => {
     for (const { thing, when } of signs) thing.visible = when(now);
   };
-  mean({ full: false, copied: false });
+  mean({ full: false });
 
   return {
     objects,
@@ -122,7 +104,7 @@ export const makePanel = (layout: LayoutName, materials: Materials) => {
     set: ({ knob, pushed, stop, save }: Panel, dark: number) => {
       dial.set(knob, dark);
       for (const { name, thing, from, deep } of movers) thing.position.z = from - deep * (pushed[name] ?? 0);
-      kit.boards.emissiveIntensity = kit.badge.emissiveIntensity = 0.13 * dark;
+      kit.boards.emissiveIntensity = 0.13 * dark;
       red.emissiveIntensity = 1.1 * stop;
       shine.opacity = stop * (0.8 + 0.4 * dark);
       milk.emissiveIntensity = save * (0.75 - 0.05 * dark);

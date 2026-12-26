@@ -14,7 +14,7 @@ interface Parts {
   onPlaces: (places: Record<string, { x: number; y: number; width: number; height: number }>) => void;
   onFilm: (film: number) => void;
   onKey: () => void;
-  onBadge: () => void;
+  onMaker: () => void;
   onPrinted: (strip: Promise<HTMLCanvasElement>) => void;
   onSave: () => void;
 }
@@ -39,7 +39,7 @@ const arrive = async (alone = false) => {
   render(<PhotoBooth alone={alone} />);
   act(() => near());
   await settle();
-  act(() => parts().onPlaces(Object.fromEntries(["button", "dial", "stop", "save", "key", "badge"].map((name) => [name, spot]))));
+  act(() => parts().onPlaces(Object.fromEntries(["button", "dial", "stop", "save", "key", "maker"].map((name) => [name, spot]))));
 };
 const finish = () => {
   act(() => parts().onPhase("done", 4));
@@ -188,34 +188,27 @@ describe("PhotoBooth", () => {
     expect(said().text).toBe(FILMS[0].text);
   });
 
-  it("copies the link once it fills the screen, and says so on the machine", async () => {
-    const writeText = vi.fn(async (link: string) => void link);
-    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  it("fills the screen with the tiny button, and lets go of it with the same one", async () => {
     prepare(true);
     await arrive();
-    act(() => parts().onKey());
-    expect(writeText).not.toHaveBeenCalled();
-    expect(said().full).toBe(true);
-    await act(async () => parts().onKey());
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/booth`);
-    expect(said()).toMatchObject({ text: "Link copied", copied: true });
-    writeText.mockRejectedValueOnce(new Error("not allowed"));
-    await act(async () => parts().onKey());
-    expect(said()).toMatchObject({ text: `${window.location.host}/booth`, copied: false });
-    act(() => parts().onBadge());
     expect(said().full).toBe(false);
-    Reflect.deleteProperty(navigator, "clipboard");
+    act(() => parts().onKey());
+    expect(said().full).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /^Close/ }));
+    expect(said().full).toBe(false);
+    // On Play the name is only a name.
+    expect(screen.queryByRole("link", { name: /Viphou/ })).toBeNull();
   });
 
   it("leads to the portfolio from a page of its own, and has nothing to fill there", async () => {
     await arrive(true);
     expect(screen.getByRole("heading", { level: 1, name: "Photo booth" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Fill the screen" })).toBeNull();
-    const way = screen.getByRole("link", { name: "See my portfolio" });
+    const way = screen.getByRole("link", { name: "Manufactured by Viphou. See my portfolio" });
     expect(way.getAttribute("href")).toBe("/");
     const went = vi.fn((event: Event) => event.preventDefault());
     way.addEventListener("click", went);
-    act(() => parts().onBadge());
+    act(() => parts().onMaker());
     expect(went).toHaveBeenCalledOnce();
   });
 
