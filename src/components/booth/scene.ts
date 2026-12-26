@@ -7,7 +7,6 @@ import { makeExposure, makeKeepsake, printOn, takePhoto, type Light } from "./de
 import { cubeOf, FILMS } from "./films";
 import { watchHands } from "./hands";
 import type { Files } from "./model";
-import type { Meaning } from "./panel";
 import { SHOTS, SIZES, type LayoutName } from "./parts";
 import { Stack } from "./stack";
 import { FACE, spotsOf, type PartName } from "./places";
@@ -29,8 +28,10 @@ export interface Place {
 export type Places = Partial<Record<PartName | "strips", Place>>;
 
 /** What the page tells the machine. */
-export interface Say extends Meaning {
+export interface Say {
   text: string;
+  /** The booth fills the window. */
+  full: boolean;
 }
 
 interface Parts {
@@ -60,7 +61,6 @@ interface Parts {
   /** Someone wants to keep these, from old to new. */
   onSave: (slots: number[]) => void;
   /** Someone pressed the tiny button, or the name of the maker. */
-  onKey: () => void;
   onMaker: () => void;
 }
 
@@ -105,12 +105,12 @@ const STIFF = 0.22;
 const VEIL = { quick: 0.6, still: 0.35 };
 
 export const startScene = ({
-  canvas, veil, files, layout, alone = false, still, sound, spare, onPhase, onTrouble, onPlaces, onFilm, onPrinted, onView, onPick, onSave, onKey, onMaker, film,
+  canvas, veil, files, layout, alone = false, still, sound, spare, onPhase, onTrouble, onPlaces, onFilm, onPrinted, onView, onPick, onSave, onMaker, film,
 }: Parts) => {
   const session = new Session(still);
   const controls = new Controls(film, still);
   const evening = new Evening(isNight(), still);
-  const stage = makeStage(canvas, files, layout, alone);
+  const stage = makeStage(canvas, files, layout);
   const listeners = new AbortController();
   const { signal } = listeners;
   const stack = new Stack(still);
@@ -496,7 +496,6 @@ export const startScene = ({
     if (part === "save") save();
     if (part === "all") save(true);
     if (part === "look") lookAway();
-    if (part === "key") onKey();
     if (part === "maker") onMaker();
   };
 
@@ -595,11 +594,10 @@ export const startScene = ({
       const all = FILMS.length;
       turn(((next - controls.film + 1.5 * all) % all) - all / 2);
     },
-    /** What stands on the sign, and what the tiny button is for. */
-    say: ({ text, ...now }: Say) => {
-      stage.mean(now);
-      if (full !== now.full) {
-        full = now.full;
+    /** What stands on the sign, and whether the booth fills the window. */
+    say: ({ text, full: now }: Say) => {
+      if (full !== now) {
+        full = now;
         place();
       }
       stage.say(text);

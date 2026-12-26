@@ -8,7 +8,7 @@ import type { Sound } from "./sound";
 
 const stage = vi.hoisted(() => ({
   fit: vi.fn(), warm: vi.fn(async (_: boolean, show: () => void) => show()), draw: vi.fn(), look: vi.fn(), dispose: vi.fn(), showLive: vi.fn(),
-  setLight: vi.fn(), printStrip: vi.fn(), setFilm: vi.fn(), say: vi.fn(), mean: vi.fn(), onPicture: () => ({ x: 1, y: 1 }), travel: () => 700,
+  setLight: vi.fn(), printStrip: vi.fn(), setFilm: vi.fn(), say: vi.fn(), onPicture: () => ({ x: 1, y: 1 }), travel: () => 700,
 }));
 vi.mock("./stage", () => ({
   makeStage: () => ({ ...stage, camera: new PerspectiveCamera(), strips: [0, 1, 2].map(() => new Object3D()) }),
@@ -28,7 +28,7 @@ const start = (still = false, layout: "wide" | "tall" = "wide") => {
   const canvas = document.createElement("canvas");
   canvas.setPointerCapture = () => {};
   Object.defineProperties(canvas, { clientWidth: { value: 970 }, clientHeight: { value: 585 } });
-  const told = { onPhase: vi.fn(), onTrouble: vi.fn(), onPlaces: vi.fn(), onFilm: vi.fn(), onPrinted: vi.fn(), onView: vi.fn(), onPick: vi.fn(), onSave: vi.fn(), onKey: vi.fn(), onMaker: vi.fn() };
+  const told = { onPhase: vi.fn(), onTrouble: vi.fn(), onPlaces: vi.fn(), onFilm: vi.fn(), onPrinted: vi.fn(), onView: vi.fn(), onPick: vi.fn(), onSave: vi.fn(), onMaker: vi.fn() };
   const sound = { unlock: vi.fn(), play: vi.fn(), hush: vi.fn(), stop: vi.fn() } satisfies Sound;
   const scene = startScene({
     canvas, veil: document.createElement("div"), files: {} as Files, layout, still, sound, film: 2,

@@ -99,13 +99,13 @@ export const makeKit = ({ plate: from, chrome, screw: screws }: Materials) => {
         ...spots.map(([a, b], i) => makeScrew(x + a * (wide / 2 - 0.17), y + b * up, deep, 0.4 + i * 1.1)),
       ];
     },
-    /** Black letters. `x` is where they begin, or their middle. */
-    letters: (text: string, size: number, x: number, y: number, z: number, { left = false } = {}) => {
+    /** Black letters. `x` is their middle. */
+    letters: (text: string, size: number, x: number, y: number, z: number) => {
       const wide = text.length * size * 0.95 + 0.1;
-      const line: [string, number, number, number, CanvasTextAlign] = [text, size, left ? -wide / 2 : 0, 0, left ? "left" : "center"];
+      const line: [string, number, number, number, CanvasTextAlign] = [text, size, 0, 0, "center"];
       const picture = keep(stamp([wide, size * 2], 480, [line]));
       const material = keep(new MeshStandardMaterial({ map: picture, transparent: true, depthWrite: false, roughness: 0.7, envMapIntensity: 0.4 }));
-      return put(new PlaneGeometry(wide, size * 2), material, left ? x + wide / 2 : x, y, z + 0.0014);
+      return put(new PlaneGeometry(wide, size * 2), material, x, y, z + 0.0014);
     },
     /** Quiet letters on the red wall itself, as if they had faded there. */
     painted: (text: string, size: number, x: number, y: number, strong: number) => {

@@ -13,7 +13,6 @@ interface Parts {
   film: number;
   onPlaces: (places: Record<string, { x: number; y: number; width: number; height: number }>) => void;
   onFilm: (film: number) => void;
-  onKey: () => void;
   onMaker: () => void;
   onPrinted: (slot: number, strip: Promise<HTMLCanvasElement>) => void;
   onView: (strips: number, stop: 0 | 1 | null) => void;
@@ -40,7 +39,7 @@ const arrive = async (alone = false) => {
   render(<PhotoBooth alone={alone} />);
   act(() => near());
   await settle();
-  act(() => parts().onPlaces(Object.fromEntries(["button", "dial", "save", "all", "look", "strips", "key", "maker"].map((name) => [name, spot]))));
+  act(() => parts().onPlaces(Object.fromEntries(["button", "dial", "save", "all", "look", "strips", "maker"].map((name) => [name, spot]))));
 };
 const finish = () => {
   act(() => parts().onPhase("done", 4));
@@ -213,13 +212,13 @@ describe("PhotoBooth", () => {
     expect(said().text).toBe("Press the big button");
   });
 
-  it("fills the screen with the tiny button, and lets go of it with the same one", async () => {
+  it("fills the screen with the arrow in the corner, and lets go of it with the same one", async () => {
     prepare(true);
     await arrive();
     expect(said().full).toBe(false);
-    act(() => parts().onKey());
+    fireEvent.click(screen.getByRole("button", { name: "Fill the screen" }));
     expect(said().full).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: /^Close/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to the page" }));
     expect(said().full).toBe(false);
     // On Play the name is only a name.
     expect(screen.queryByRole("link", { name: /Viphou/ })).toBeNull();

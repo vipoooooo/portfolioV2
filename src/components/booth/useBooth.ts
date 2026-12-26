@@ -26,7 +26,6 @@ interface Parts {
   layout: LayoutName | null;
   spare: (width: number) => Spare;
   onSave: (slots: number[]) => void;
-  onKey: () => void;
   onMaker: () => void;
   /** It is a page of its own, so nobody else has to wait. */
   alone?: boolean;
@@ -76,7 +75,6 @@ export const useBooth = ({ sectionRef, canvasRef, veilRef, layout, alone, ...cal
           setFilm(next);
         },
         onSave: (slots) => callsRef.current.onSave(slots),
-        onKey: () => callsRef.current.onKey(),
         onMaker: () => callsRef.current.onMaker(),
         onPhase: (phase, taken) => {
           setMoment((was) => ({ state: phase, taken, trouble: phase === "asking" ? null : was.trouble }));

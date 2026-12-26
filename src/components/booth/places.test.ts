@@ -1,6 +1,6 @@
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { panelFor, PANELS, spotsOf } from "./places";
+import { PANELS, spotsOf } from "./places";
 import { SIZES } from "./parts";
 import { makeView } from "./view";
 
@@ -46,32 +46,30 @@ describe.each([
 it("has what belongs to each half of the machine on a phone", () => {
   const at = (stop: number, alone: boolean) =>
     new Set(spotsOf("tall", alone).filter(({ stops }) => stops.includes(stop)).map(({ name }) => name));
-  expect(at(0, false)).toEqual(new Set(["button", "dial", "look", "key"]));
-  expect(at(1, false)).toEqual(new Set(["dial", "save", "all", "look", "key"]));
-  // A page of its own has nothing to fill, but it leads to the portfolio.
+  expect(at(0, false)).toEqual(new Set(["button", "dial", "look"]));
+  expect(at(1, false)).toEqual(new Set(["dial", "save", "all", "look"]));
+  // A page of its own leads to the portfolio.
   expect(at(0, true)).toEqual(new Set(["button", "dial", "look", "maker"]));
   expect(at(1, true)).toEqual(new Set(["dial", "save", "all", "look"]));
 });
 
-it.each(["wide", "tall"] as const)("keeps every sign of the %s booth on a plate, next to the tiny button", (layout) => {
-  for (const alone of [false, true]) {
-    const { signs, boards, keys } = panelFor(layout, alone);
-    signs.forEach(([x, y, wide], i) => {
-      const [middle, , long] = boards.find(({ area }) => area[1] === y)!.area;
-      const right = keys.length ? keys[i].x - 0.15 : middle + long / 2 - 0.3;
-      expect(x - wide / 2).toBeGreaterThan(middle - long / 2 + 0.3);
-      expect(x + wide / 2).toBeLessThan(right);
-    });
+it.each(["wide", "tall"] as const)("keeps every sign of the %s booth in the middle of a plate, between its screws", (layout) => {
+  const { signs, boards } = PANELS[layout];
+  for (const [x, y, wide] of signs) {
+    const [middle, , long] = boards.find(({ area }) => area[1] === y)!.area;
+    expect(x).toBe(middle);
+    expect(wide / 2).toBeLessThan(long / 2 - 0.3);
   }
 });
 
-describe.each([
-  [343, 610], [320, 568], [360, 800], [390, 664], [390, 844], [430, 932], [600, 1000],
-])("a phone of %i by %i", (width, height) => {
+const PHONES = [[343, 610], [320, 568], [360, 800], [390, 664], [390, 844], [430, 932], [600, 1000]];
+// On Play there is more room above it, for the arrow in the corner.
+describe.each(PHONES.flatMap(([width, height]) => [26, 40].map((above) => [width, height, above])))
+("a phone of %i by %i, with %i above the machine", (width, height, above) => {
   const { camera, look } = makeView("tall");
   /** How far down the picture something is, from 0 to 1. */
   const at = (stop: number, y: number) => {
-    look(width, height, { above: 26, below: 26, aside: 16 }, stop, [0, 0]);
+    look(width, height, { above, below: 26, aside: 16 }, stop, [0, 0]);
     return (1 - new Vector3(0, y, 0.05).project(camera).y) / 2;
   };
   const { signs } = PANELS.tall;
@@ -81,6 +79,11 @@ describe.each([
     expect(at(0, sign[1] + sign[3] / 2)).toBeGreaterThan(1);
     expect(at(1, signs[0][1] - 0.4)).toBeLessThan(0);
     expect(at(1, plate[1] - plate[3] / 2)).toBeLessThan(0);
+  });
+
+  it.runIf(above === 40)("leaves the corner to the arrow", () => {
+    const [, y, , high] = SIZES.tall.flashes[0];
+    expect(at(0, y + high / 2) * height).toBeGreaterThanOrEqual(56);
   });
 
   it("has a sign at the same height at both stops, though both hang still", () => {

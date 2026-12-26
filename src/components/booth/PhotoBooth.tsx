@@ -11,9 +11,9 @@ import { useBooth } from "./useBooth";
 import { useTurns } from "./useTurns";
 import { wordsFor } from "./words";
 
-/** Room around the machine, in pixels. */
-const roomFor = (width: number): Spare =>
-  layoutFor(width) === "tall" ? { above: 26, below: 26, aside: 16 } : { above: 40, below: 40, aside: 40 };
+/** Room around the machine, in pixels. On phones the arrow in the corner fits above it. */
+const roomFor = (width: number, alone: boolean): Spare =>
+  layoutFor(width) === "tall" ? { above: alone ? 26 : 40, below: 26, aside: 16 } : { above: 40, below: 40, aside: 40 };
 
 const LABEL =
   "A red wall with a photo booth in it: a dark glass between two flash lamps, a big steel button, a dial for the film, and a tray where the photos arrive";
@@ -49,7 +49,7 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
   const fitRef = React.useRef(() => {});
   const { full, enter, leave, extraRef } = useFull({ slotRef, cardRef, onRoom: React.useCallback(() => fitRef.current(), []) });
   const spare = (width: number) => {
-    const [room, extra] = [roomFor(width), extraRef.current];
+    const [room, extra] = [roomFor(width, alone), extraRef.current];
     return { above: room.above + extra.above, below: room.below + extra.below, aside: room.aside + extra.aside };
   };
   const save = async (slots: number[]) => {
@@ -57,10 +57,9 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
     const files = made.flatMap((file) => file ?? []).map((file, i, { length }) => new File([file], nameFor(i, length), { type: file.type }));
     if (files.length) setSaved(await saveStrips(files));
   };
-  const pressKey = () => (full ? leave() : enter());
   const booth = useBooth({
     sectionRef, canvasRef, veilRef, spare, layout, alone,
-    onSave: (slots) => void save(slots), onAnew: () => setSaved(null), onKey: pressKey,
+    onSave: (slots) => void save(slots), onAnew: () => setSaved(null),
     onMaker: () => exitRef.current?.click(),
   });
   const { boothRef, filesRef, strips, stop, phase, state, places, film, fit, say } = booth;
@@ -90,6 +89,7 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
     say({ text, full });
   }, [say, text, full]);
 
+  const act = full ? "Back to the page" : "Fill the screen";
   const isKey = ({ key }: React.KeyboardEvent) => key === "Enter" || key === " ";
   /** What the keyboard uses lies over the part that it stands for. */
   const over = (part: PartName | "strips", control: React.ReactNode, round = false) => {
@@ -165,18 +165,17 @@ const PhotoBooth: React.FC<Props> = ({ alone = false }) => {
               {stop === 1 ? "Back to the camera" : "Look into the tray"}
             </button>
           ))}
-          {!alone && over("key", (
-            <button type="button" data-expand="" onClick={pressKey}>
-              {full ? "Close, back to the page" : "Fill the screen"}
-            </button>
-          ))}
           {/* A whole new visit, so that the portfolio begins with its opening. */}
           {alone && over("maker", <a ref={exitRef} href="/">Manufactured by Viphou. See my portfolio</a>)}
-          {(full || alone) && ["asked", "lost", "never"].includes(phase) && (
+          {/* The way out, for when there is no machine. */}
+          {alone && ["asked", "lost", "never"].includes(phase) && <Tools><a href="/">See my portfolio</a></Tools>}
+          {!alone && (
             <Tools>
-              {alone
-                ? <a href="/">See my portfolio</a>
-                : <button type="button" onClick={leave}>Back to the page</button>}
+              <button type="button" data-expand="" aria-label={act} title={act} onClick={full ? leave : enter}>
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d={full ? "M5 5l10 10M15 5 5 15" : "M11.5 4H16v4.5M16 4l-5 5M8.5 16H4v-4.5M4 16l5-5"} />
+                </svg>
+              </button>
             </Tools>
           )}
           <Spoken role="status">{words.spoken}</Spoken>

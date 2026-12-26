@@ -10,22 +10,16 @@ import type { Panel } from "./controls";
 import { makeDials } from "./dial";
 import type { Materials } from "./model";
 import { SIZES, type LayoutName } from "./parts";
-import { FACE, panelFor, type PartName } from "./places";
+import { FACE, PANELS, type PartName } from "./places";
 import { nearRoom } from "./shaders";
 import { makeSign } from "./sign";
 import { makeKit, PUSH } from "./solid";
 
-/** What the tiny button is for. */
-export interface Meaning {
-  /** The booth fills the window. */
-  full: boolean;
-}
-
 /** Everything that can be done, as parts of the machine; see `PANELS`. */
-export const makePanel = (layout: LayoutName, materials: Materials, alone: boolean) => {
+export const makePanel = (layout: LayoutName, materials: Materials) => {
   const kit = makeKit(materials);
   const { put, keep } = kit;
-  const { boards, signs: glasses, dials, save, all, keys, maker } = panelFor(layout, alone);
+  const { boards, signs: glasses, dials, save, all, maker } = PANELS[layout];
   const { face } = SIZES[layout];
   const objects: Object3D[] = boards.flatMap(({ area, screws }) => kit.board(area, screws, FACE));
   /** What moves when a part is pushed, and how far it can. */
@@ -70,27 +64,11 @@ export const makePanel = (layout: LayoutName, materials: Materials, alone: boole
     moves(i ? "all" : "save", plastic, 0.06);
   });
 
-  /** Words that only stand there at some times. */
-  const labels: { thing: Object3D; when: (now: Meaning) => boolean }[] = [];
-  for (const { x, y, r, words, size } of keys) {
-    const pin = kit.knob(x, y, FACE, r, kit.steel);
-    objects.push(...pin.still);
-    moves("key", pin.top);
-    const word = (text: string) => kit.letters(text, size, x + r + 0.09, y, FACE, { left: true });
-    const [page, back] = words.map(word);
-    labels.push({ thing: page, when: ({ full }) => !full }, { thing: back, when: ({ full }) => full });
-  }
-  objects.push(...labels.map(({ thing }) => thing), kit.painted("Manufactured by Viphou", maker.size, maker.x, maker.y, maker.strong));
-
-  const mean = (now: Meaning) => {
-    for (const { thing, when } of labels) thing.visible = when(now);
-  };
-  mean({ full: false });
+  objects.push(kit.painted("Manufactured by Viphou", maker.size, maker.x, maker.y, maker.strong));
 
   return {
     objects,
     say: (text: string) => signs.forEach(({ say }) => say(text)),
-    mean,
     setFilm: dial.write,
     /** `dark` is how dark the room is. */
     set: ({ knob, pushed, stop, save, all }: Panel, dark: number) => {

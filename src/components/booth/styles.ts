@@ -121,12 +121,17 @@ export const Grip = styled.span`
   }
 `;
 
-/** The way out, for when there is no machine. */
+/** In the corner: lets the booth fill the window, or leads to the portfolio. */
 export const Tools = styled.div`
   position: absolute;
   top: calc(16px + env(safe-area-inset-top));
   right: 16px;
   z-index: 1;
+
+  ${media.narrow} {
+    top: calc(10px + env(safe-area-inset-top));
+    right: 10px;
+  }
 
   > * {
     display: flex;
@@ -151,6 +156,23 @@ export const Tools = styled.div`
       outline: 2px solid #fff3e6;
       outline-offset: 3px;
     }
+  }
+
+  > button {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   @media (prefers-reduced-motion: reduce) {
