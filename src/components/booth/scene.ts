@@ -1,6 +1,7 @@
 import { Vector3, type Vector2 } from "three";
 import { isNight, onNight } from "../../theme/night";
 import { Evening } from "../shared/evening";
+import { lightMain } from "../shared/mainPiece";
 import { openCamera, troubleOf, type Picture, type Sitter, type Trouble } from "./camera";
 import { Carry, type Spot } from "./carry";
 import { Controls } from "./controls";
@@ -681,11 +682,15 @@ export const startScene = ({
     if (!isIntersecting) leave();
   }, { rootMargin: "50% 0px" });
   near.observe(canvas);
-  const stopListening = onNight(() => {
-    evening.turn(isNight());
+  const relight = () => {
     draw();
     wake();
+  };
+  const stopListening = onNight(() => {
+    evening.turn(isNight());
+    relight();
   });
+  const stopLight = lightMain(canvas, evening, relight);
 
   return {
     shown,
@@ -736,6 +741,7 @@ export const startScene = ({
       sendAway();
       listeners.abort();
       stopListening();
+      stopLight();
       clearTimeout(hidden);
       clearTimeout(preparing);
       ready = FILMS.length;

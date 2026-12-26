@@ -2,6 +2,7 @@ import type RAPIER from "@dimforge/rapier3d-compat";
 import { Vector3 } from "three";
 import { isNight, onNight } from "../../theme/night";
 import { Evening } from "../shared/evening";
+import { lightMain } from "../shared/mainPiece";
 import { makeBody } from "./body";
 import { makeHands } from "./hands";
 import { printBack, type Ink } from "./print";
@@ -232,11 +233,15 @@ export const startScene = ({ canvas, veil, engine, viphou, sound, still, onState
     if (!isIntersecting) work.leaveCamera();
   }, { rootMargin: "50% 0px" });
   near.observe(canvas);
-  const stopListening = onNight(() => {
-    evening.turn(isNight());
+  const relight = () => {
     draw();
     wake();
+  };
+  const stopListening = onNight(() => {
+    evening.turn(isNight());
+    relight();
   });
+  const stopLight = lightMain(canvas, evening, relight);
 
   const press = <Args extends unknown[]>(act: (...args: Args) => unknown) => (...args: Args) => {
     sound.unlock();
@@ -266,6 +271,7 @@ export const startScene = ({ canvas, veil, engine, viphou, sound, still, onState
       work.stop();
       listeners.abort();
       stopListening();
+      stopLight();
       clearTimeout(hidden);
       for (const observer of [sizing, sight, near]) observer.disconnect();
       cancelAnimationFrame(frame);
