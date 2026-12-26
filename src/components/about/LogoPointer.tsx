@@ -1,7 +1,7 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import styled from "@emotion/styled";
-import { atNight, color, ease, media } from "../../theme/tokens";
+import { color, ease, media } from "../../theme/tokens";
 
 const Spot = styled.div`
   display: none;
@@ -16,33 +16,17 @@ const Spot = styled.div`
   }
 `;
 
-/** Light on dark by day and dark on light at night, so it stands out from the page. */
-const Pill = styled.div`
+/** Only the logo, with a little of the page around it, so that the words below do not run into it. */
+const Mark = styled.div`
   position: absolute;
-  display: flex;
-  padding: 11px 18px;
-  border-radius: 99px;
-  background: ${color.ink};
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.8);
+  filter: drop-shadow(0 0 3px ${color.page}) drop-shadow(0 0 5px ${color.page}) drop-shadow(0 0 9px ${color.page});
   transition: opacity 0.15s ease, transform 0.25s ${ease.out};
 
   &[data-on] {
     opacity: 1;
     transform: translate(-50%, -50%);
-  }
-
-  img {
-    width: auto;
-    max-width: none;
-    height: 26px;
-    filter: brightness(1.35);
-  }
-
-  ${atNight} {
-    img {
-      filter: invert(1) brightness(0.5);
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -51,8 +35,31 @@ const Pill = styled.div`
   }
 `;
 
+/** Cut out of the colour of the text, whatever colour the file has. The picture inside only gives it its size. */
+const Ink = styled.span`
+  display: block;
+  background: ${color.ink};
+  mask: var(--logo) center / 100% 100% no-repeat;
+
+  img {
+    display: block;
+    width: auto;
+    max-width: none;
+    visibility: hidden;
+  }
+`;
+
+/** So high a logo is, in pixels, unless it says otherwise. */
+const HIGH = 28;
+
+export interface Logo {
+  logo: string;
+  /** A round one has to be larger than a line of letters. */
+  high?: number;
+}
+
 interface Props {
-  logos: string[];
+  logos: Logo[];
   logo?: string;
   spot: React.Ref<HTMLDivElement>;
 }
@@ -61,10 +68,12 @@ interface Props {
 const LogoPointer: React.FC<Props> = ({ logos, logo, spot }) =>
   createPortal(
     <Spot ref={spot} aria-hidden="true">
-      {logos.map((src) => (
-        <Pill key={src} data-on={src === logo ? "" : undefined}>
-          <img src={src} alt="" loading="lazy" />
-        </Pill>
+      {logos.map(({ logo: src, high = HIGH }) => (
+        <Mark key={src} data-on={src === logo ? "" : undefined}>
+          <Ink style={{ "--logo": `url("${src}")` } as React.CSSProperties}>
+            <img src={src} alt="" loading="lazy" style={{ height: high }} />
+          </Ink>
+        </Mark>
       ))}
     </Spot>,
     document.body

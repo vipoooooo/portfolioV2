@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { jobs } from "../data/portfolio.data";
+import { education, jobs } from "../data/portfolio.data";
 import AboutPage from "./AboutPage";
 
 afterEach(cleanup);
@@ -29,9 +29,9 @@ describe("AboutPage", () => {
     ]);
   });
 
-  it("links every job to its website, in a new tab", () => {
+  it("links every job and the university to their websites, in a new tab", () => {
     render(<AboutPage />);
-    for (const { where, site } of jobs) {
+    for (const { where, site } of [...jobs, ...education]) {
       const link = screen.getByRole<HTMLAnchorElement>("link", { name: where });
       expect(link.href).toBe(site?.href);
       expect(link.target).toBe("_blank");
@@ -51,5 +51,7 @@ describe("AboutPage", () => {
     expect(shown()).toBe("/company/smart.svg");
     fireEvent.pointerLeave(list);
     expect(shown()).toBeUndefined();
+    fireEvent.pointerMove(within(screen.getByRole("list", { name: "Education" })).getByRole("listitem"), { pointerType: "mouse" });
+    expect(shown()).toBe("/company/num.webp");
   });
 });

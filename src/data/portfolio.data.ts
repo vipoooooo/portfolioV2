@@ -323,8 +323,8 @@ interface Milestone {
   when: string;
   where: string;
   role: string;
-  /** Their website, and their logo in light grey, for the pointer. */
-  site?: { href: string; logo: string };
+  /** Their website, and their logo for the pointer: only its shape counts. `high` is in pixels. */
+  site?: { href: string; logo: string; high?: number };
 }
 
 export const jobs: Milestone[] = [
@@ -366,6 +366,7 @@ export const education: Milestone[] = [
     when: "Since Mar 2026",
     where: "National University of Management",
     role: "Master in Global Innovation Management",
+    site: { href: "https://num.edu.kh/", logo: "/company/num.webp", high: 84 },
   },
 ];
 

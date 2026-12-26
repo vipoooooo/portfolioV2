@@ -96,6 +96,15 @@ const Milestones = styled.ul`
     &[data-logo] a {
       cursor: none;
     }
+
+    /* It lies on the words of its row, so those step back. */
+    li > * {
+      transition: opacity 0.2s ease;
+    }
+
+    &[data-logo] li:hover > * {
+      opacity: 0.14;
+    }
   }
 
   ${media.narrow} {
@@ -128,7 +137,7 @@ const Timeline: React.FC<{ title: string; items: typeof jobs }> = ({
   items,
 }) => {
   const { logo, spot, follow, leave } = usePointerLogo();
-  const logos = items.flatMap(({ site }) => site?.logo ?? []);
+  const logos = items.flatMap(({ site }) => site ?? []);
 
   return (
     <>
