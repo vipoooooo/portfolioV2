@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Link preview</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500&family=Inter:wght@400;500;600&display=block"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        margin: 0;
+        overflow: hidden;
+        background: #13110e;
+      }
+      canvas {
+        position: absolute;
+        width: 1200px;
+        height: 630px;
+      }
+      div {
+        position: absolute;
+        top: 50%;
+        left: 72px;
+        transform: translateY(-50%);
+      }
+      h1 {
+        margin: 0;
+        font: 500 132px/0.98 "Funnel Display";
+        letter-spacing: -0.035em;
+        color: #f4efe6;
+      }
+      p {
+        margin: 30px 0 0;
+        font: 500 36px/1.28 "Funnel Display";
+        letter-spacing: -0.01em;
+        color: #c9c2b6;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas></canvas>
+    <div>
+      <h1>Viphou<br />Chhun</h1>
+      <p>UXUI Designer in Cambodia<br />who also builds things</p>
+    </div>
+    <script type="module" src="./render.ts"></script>
+  </body>
+</html>

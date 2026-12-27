@@ -12,6 +12,7 @@ const NEW: [tag: RegExp, value: string][] = [
   [/(<meta\s+property="og:title"\s+content=")[^"]*/, TITLE],
   [/(<meta\s+property="og:description"\s+content=")[^"]*/, TEXT],
   [/(<meta\s+property="og:image"\s+content=")[^"]*/, `${HOME}global/og-booth.jpg`],
+  [/(<meta\s+property="og:image:alt"\s+content=")[^"]*/, "Viphou’s photo booth"],
 ];
 
 export const forBooth = (page: string) =>
