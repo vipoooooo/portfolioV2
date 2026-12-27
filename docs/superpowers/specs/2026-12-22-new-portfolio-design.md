@@ -227,6 +227,6 @@ The API key lives only in Vercel's settings. It never reaches the browser or the
 - **No picture twice.** ECCC shows four of its pages instead of the laptop again; Filelog no longer repeats its devices.
 - **One job title.** The present job is "UXUI designer" everywhere. Past jobs keep their own titles.
 - **Old site.** `/legacy` still works, but nothing on the new site links to it.
-- **Share picture.** `public/global/og-card.jpg`: the ID card on its wall, with the name large enough to read in a chat.
+- **Share picture.** `public/global/link-preview.jpg`: the ID card on its wall, with the name large enough to read in a chat.
 - **Statue.** While it loads, its card says so.
 - **Still missing**, because only Viphou knows them: a CV, results in numbers, their own part in SmartNas, the start at ABA Bank, a bachelor's degree, and whether the three SmartNas quotes are real reviews.

@@ -13,6 +13,7 @@ it("gives the link to the booth its own title, text and picture", () => {
   expect(of("og:url")).toBe("https://viphou.vercel.app/booth");
   expect(of("og:description")).toBe(of("description"));
   expect(existsSync(`public/${new URL(of("og:image")!).pathname}`)).toBe(true);
+  expect(of("og:image:alt")).toBe("Viphou’s photo booth");
   // Everything else is the same page.
   expect(page.slice(page.indexOf("<body>"))).toBe(home.slice(home.indexOf("<body>")));
 });
