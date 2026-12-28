@@ -47,6 +47,27 @@ describe("Arriving", () => {
     expect(Number(bar.getAttribute("aria-valuenow"))).toBeLessThan(100);
   });
 
+  it("does not look like loading when it was here before", () => {
+    const { rerender } = show("here");
+    come(1);
+    for (const phase of ["away", "coming"] as const)
+      rerender(<Arriving piece="badge" files={["badge.glb"]} phase={phase} again={again} />);
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    // Unless something really has to come once more.
+    come(0.4);
+    expect(screen.queryByRole("progressbar")).not.toBeNull();
+  });
+
+  it("does not blame the connection when everything has come", () => {
+    vi.useFakeTimers();
+    show("coming");
+    come(1);
+    act(() => void vi.advanceTimersByTime(SLOW + 10));
+    expect(screen.queryByText(/connection/)).toBeNull();
+    expect(screen.queryByText(/Almost there/)).not.toBeNull();
+    vi.useRealTimers();
+  });
+
   it("only speaks up when it takes long", () => {
     show("coming");
     expect(screen.queryByText(/slow/i)).toBeNull();

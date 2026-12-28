@@ -8,10 +8,10 @@ it("keeps every piece on a computer, whatever happens", async () => {
   on(false);
   const { reach, runShort } = await import("./reach");
   runShort();
-  expect(reach()).toEqual({ near: 700, far: Infinity });
+  expect(reach()).toEqual({ near: 700, far: Infinity, most: Infinity });
 });
 
-it("keeps only the neighbours on a phone, and fewer after it ran short", async () => {
+it("keeps only a few on a phone, and fewer after it ran short", async () => {
   on(true);
   const { reach, runShort } = await import("./reach");
   const before = reach();
@@ -20,6 +20,7 @@ it("keeps only the neighbours on a phone, and fewer after it ran short", async (
   runShort();
   expect(reach().near).toBeLessThan(0);
   expect(reach().far).toBeLessThan(before.far);
+  expect(reach().most).toBeLessThan(before.most);
 });
 
 it("knows how far something is, above and below", async () => {
