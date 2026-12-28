@@ -1,6 +1,7 @@
 import React from "react";
-import { bring, bringLater, loadCode, OutdatedPage, release, savesData } from "./files";
-import { farFrom, reach, runShort } from "./reach";
+import { bring, bringLater, loadCode, OutdatedPage, savesData } from "./files";
+import { runShort } from "./reach";
+import { keep, makeRoom } from "./room";
 import { afterOthers, whenNear } from "./whenNear";
 
 /**
@@ -34,6 +35,8 @@ interface Parts<Code> {
   onCrash?: () => void;
   /** Someone is in the middle of something, so it must not be put away. */
   busy?: () => boolean;
+  /** It takes so little memory that it always stays. */
+  small?: boolean;
 }
 
 /** So far away the files begin to come. The piece itself is set up much later. */
@@ -66,7 +69,7 @@ const whenVisible = () =>
     : Promise.resolve();
 
 /** Brings a heavy piece of the page when someone comes near, and looks after it. */
-export const usePiece = <Code>({ ref, files, code, start, already, first = false, onCrash, busy }: Parts<Code>) => {
+export const usePiece = <Code>({ ref, files, code, start, already, first = false, onCrash, busy, small = false }: Parts<Code>) => {
   const [phase, setPhase] = React.useState<Phase>("away");
   /** Goes up with every new start. The canvas has to be a new one then. */
   const [turn, setTurn] = React.useState(0);
@@ -89,12 +92,14 @@ export const usePiece = <Code>({ ref, files, code, start, already, first = false
     let running: Running | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let leave = () => {};
+    let forget = () => {};
 
     /** Clears it away. Whatever is still on its way is stopped when it comes. */
     const clear = () => {
       gone = true;
       clearTimeout(timer);
       leave();
+      forget();
       soon.disconnect();
       window.removeEventListener("scroll", tidy);
       section.removeEventListener("webglcontextlost", crash, true);
@@ -113,15 +118,18 @@ export const usePiece = <Code>({ ref, files, code, start, already, first = false
       setPhase(now);
       timer = setTimeout(anew, pause);
     };
-    /** Far away it only takes up memory that the others need. */
+    const away = () => {
+      clear();
+      setPhase("away");
+      anew();
+    };
+    const count = () => {
+      if (!small) forget = keep({ section, busy: () => callsRef.current.busy?.() ?? false, away });
+    };
+    /** Once the scrolling rests, those far away may have to make room. */
     const tidy = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => {
-        if (!running || farFrom(section) <= reach().far || callsRef.current.busy?.()) return;
-        clear();
-        setPhase("away");
-        anew();
-      }, REST);
+      timer = setTimeout(() => makeRoom(), REST);
     };
 
     const go = async () => {
@@ -131,15 +139,16 @@ export const usePiece = <Code>({ ref, files, code, start, already, first = false
         const [module] = await Promise.all([loadCode(() => callsRef.current.code()), ...names.map(bring)]);
         await whenVisible();
         if (gone) return;
+        if (!small) makeRoom(1);
         const made = await callsRef.current.start(module, () => gone).catch((error) => {
           if (gone) return null;
           if (!isGraphics(error) || !knows3D()) throw error;
           trip("coming");
           return null;
         });
-        release(names.filter((name) => name !== "engine.wasm"));
         if (gone) return made?.stop();
         running = made;
+        if (made) count();
         await made?.shown;
         if (gone || !made) return;
         sinceRef.current = performance.now();
@@ -158,8 +167,10 @@ export const usePiece = <Code>({ ref, files, code, start, already, first = false
       if (!savesData()) void afterOthers().then(() => !gone && bringLater(names));
     }, { rootMargin: SOON });
     running = callsRef.current.already?.() ?? null;
-    if (running) setPhase("here");
-    else {
+    if (running) {
+      count();
+      setPhase("here");
+    } else {
       soon.observe(section);
       leave = whenNear(section, () => void go(), first);
     }
@@ -172,7 +183,7 @@ export const usePiece = <Code>({ ref, files, code, start, already, first = false
     section.addEventListener("webglcontextlost", crash, true);
     window.addEventListener("scroll", tidy, { passive: true });
     return clear;
-  }, [ref, list, turn, first]);
+  }, [ref, list, turn, first, small]);
 
   /** Someone wants it now, or once more. */
   const again = React.useCallback(() => {

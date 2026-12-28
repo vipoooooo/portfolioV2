@@ -228,13 +228,19 @@ const Arriving: React.FC<Props> = ({ piece, files, phase, again }) => {
     };
   }, [phase]);
 
+  /** It was here before, and only has to be set up again: that is not loading. */
+  const [known, setKnown] = React.useState(false);
+  if (phase === "here" && !known) setKnown(true);
+  const all = React.useSyncExternalStore(watchFiles, () => !!files && partOf(files) >= 1);
+  const quiet = known && all;
+
   const name = NAMES[piece];
   const words = {
     away: "",
     asked: "",
     coming: !online
       ? `You’re offline. The ${name} comes as soon as you’re back.`
-      : slow ? "Slow connection. It’s still on its way." : "",
+      : !slow ? "" : all ? "Almost there." : "Slow connection. It’s still on its way.",
     here: "",
     lost: `The ${name} did not load.`,
     never: `Your browser can’t show 3D, so the ${name} stays away.`,
@@ -244,9 +250,9 @@ const Arriving: React.FC<Props> = ({ piece, files, phase, again }) => {
       <Stage data-phase={phase} aria-hidden="true">
         <Preview style={previews[piece] as React.CSSProperties} />
       </Stage>
-      {(phase === "coming" || phase === "asked" || words) && (
+      {((phase === "coming" && !quiet) || phase === "asked" || words) && (
         <Say data-large={words || phase === "asked" ? "" : undefined}>
-          {phase === "coming" && files && <Progress piece={piece} files={files} />}
+          {phase === "coming" && files && !quiet && <Progress piece={piece} files={files} />}
           {phase === "asked" && files && <Load piece={piece} files={files} onClick={again} />}
           {words && <p role={phase === "lost" ? "alert" : undefined}>{words}</p>}
           {phase === "lost" && <button type="button" onClick={again}>Try again</button>}

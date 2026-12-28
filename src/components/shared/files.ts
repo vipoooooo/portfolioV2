@@ -27,7 +27,7 @@ const insist = async <Result>(go: () => Promise<Result>): Promise<Result> => {
 
 /** How many bytes of each file are here. */
 const here = new Map<string, number>();
-/** What is coming, or has come and is still needed. */
+/** What is coming, or has come. It stays, as a piece may be put away and come back: all of it is a few MB. */
 const coming = new Map<string, Promise<ArrayBuffer>>();
 
 const listeners = new Set<() => void>();
@@ -140,9 +140,6 @@ export const savesData = () => {
   const { connection } = navigator as { connection?: { saveData?: boolean; effectiveType?: string } };
   return Boolean(connection?.saveData || connection?.effectiveType?.endsWith("2g"));
 };
-
-/** They are in use now, so there is no need to keep a second copy. The browser does. */
-export const release = (names: string[]) => names.forEach((name) => coming.delete(name));
 
 /** The code of this page is not on the server any more: there is a newer one. */
 export class OutdatedPage extends Error {}

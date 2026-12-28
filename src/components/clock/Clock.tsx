@@ -57,6 +57,7 @@ const Clock: React.FC = () => {
   const piece = usePiece({
     ref: standRef,
     files: FILES,
+    small: true,
     code: () => Promise.all([import("./scene"), import("./model")]),
     start: async ([{ startScene }, { loadFiles }], gone) => {
       // The dial is printed with the site's own typeface.

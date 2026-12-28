@@ -8,7 +8,7 @@ const { bring, bringLater, savesData } = vi.hoisted(() => ({
   bring: vi.fn(async () => new ArrayBuffer(0)), bringLater: vi.fn(), savesData: vi.fn(() => false),
 }));
 vi.mock("./files", async () => ({
-  bring, bringLater, savesData, release: vi.fn(), loadCode: (load: () => Promise<unknown>) => load(), OutdatedPage: class extends Error {},
+  bring, bringLater, savesData, loadCode: (load: () => Promise<unknown>) => load(), OutdatedPage: class extends Error {},
 }));
 
 const seers: { margin?: string; see: (seen: boolean) => void }[] = [];
@@ -23,7 +23,7 @@ const FILES = ["one.glb"];
 const busy = vi.fn(() => false);
 /** How far the page is from it, in pixels. */
 let far = 0;
-const { reach, runShort } = vi.hoisted(() => ({ reach: vi.fn(() => ({ near: 700, far: Infinity })), runShort: vi.fn() }));
+const { reach, runShort } = vi.hoisted(() => ({ reach: vi.fn(() => ({ near: 700, far: Infinity, most: Infinity })), runShort: vi.fn() }));
 vi.mock("./reach", () => ({ reach, runShort, farFrom: () => far }));
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 const come = async () => {
@@ -63,7 +63,7 @@ afterEach(() => {
   vi.useRealTimers();
   restoreBrowser();
   far = 0;
-  reach.mockReturnValue({ near: 700, far: Infinity });
+  reach.mockReturnValue({ near: 700, far: Infinity, most: Infinity });
   busy.mockReturnValue(false);
 });
 
@@ -171,9 +171,9 @@ it("comes back when the phone took the picture away, but not for ever", async ()
   }
 });
 
-it("is put away far from the window, unless someone is busy with it, and comes back", async () => {
+it("is put away when there is no room for it far from the window, unless someone is busy with it", async () => {
   vi.useFakeTimers();
-  reach.mockReturnValue({ near: 700, far: 520 });
+  reach.mockReturnValue({ near: 700, far: 520, most: 0 });
   render(<Piece />);
   await come();
   const scroll = async (to: number) => {
@@ -196,6 +196,18 @@ it("is put away far from the window, unless someone is busy with it, and comes b
   far = 0;
   await come();
   expect(phase()).toBe("here");
+});
+
+it("stays when someone scrolls away and there is room for it", async () => {
+  vi.useFakeTimers();
+  reach.mockReturnValue({ near: 700, far: 520, most: 1 });
+  render(<Piece />);
+  await come();
+  far = 5000;
+  window.dispatchEvent(new Event("scroll"));
+  await wait(400);
+  expect(phase()).toBe("here");
+  expect(stop).not.toHaveBeenCalled();
 });
 
 it("asks first when someone saves data", async () => {
